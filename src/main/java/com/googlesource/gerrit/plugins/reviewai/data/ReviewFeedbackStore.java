@@ -78,6 +78,36 @@ public final class ReviewFeedbackStore {
     }
   }
 
+  /**
+   * Returns the comments waiting for classification with their authors, as {@link #claimPending}
+   * would claim them, without claiming them.
+   */
+  public Map<String, Integer> listPending() {
+    try (Connection connection = db.getConnection();
+        PreparedStatement statement =
+            connection.prepareStatement(
+                """
+                SELECT comment_id, author_account_id
+                FROM review_feedback_comments
+                WHERE change_id = ? AND processing_state = ?
+                ORDER BY updated_at, comment_id
+                """)) {
+      statement.setString(1, changeId);
+      statement.setString(2, PENDING);
+      try (ResultSet results = statement.executeQuery()) {
+        Map<String, Integer> comments = new LinkedHashMap<>();
+        while (results.next()) {
+          int authorAccountId = results.getInt(2);
+          comments.put(results.getString(1), results.wasNull() ? null : authorAccountId);
+        }
+        return comments;
+      }
+    } catch (SQLException e) {
+      throw new RuntimeException(
+          "Failed to list pending review feedback for change " + changeId, e);
+    }
+  }
+
   public void enqueue(Collection<String> commentIds) {
     Set<String> normalizedIds = normalizeCommentIds(commentIds);
     if (normalizedIds.isEmpty()) {

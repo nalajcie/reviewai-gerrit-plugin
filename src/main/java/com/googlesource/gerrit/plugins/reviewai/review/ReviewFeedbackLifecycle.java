@@ -29,6 +29,7 @@ import com.googlesource.gerrit.plugins.reviewai.permissions.AiAction;
 import com.googlesource.gerrit.plugins.reviewai.permissions.AiRolePolicy;
 import com.googlesource.gerrit.plugins.reviewai.permissions.AiRoleResolver;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
@@ -77,10 +78,31 @@ public final class ReviewFeedbackLifecycle {
     return claim.isEmpty() ? Session.empty() : new Session(claim);
   }
 
+  /**
+   * Sets the feedback that {@link #begin} would claim, without claiming it: for a review context
+   * preview, which must not change the feedback queue.
+   */
+  void peek(GerritChange change, ChangeSetData changeSetData) {
+    if (Boolean.TRUE.equals(change.getIsCommentEvent())
+        && !Boolean.TRUE.equals(changeSetData.getForcedReview())) {
+      return;
+    }
+    Map<String, Integer> pending = publisher.listPending(change);
+    changeSetData.setPendingReviewFeedbackCommentIds(List.copyOf(pending.keySet()));
+    Set<String> moderatorAuthorizedCommentIds = moderatorAuthorizedCommentIds(change, pending);
+    changeSetData.setReviewFeedbackDismissalAuthorizedCommentIds(moderatorAuthorizedCommentIds);
+    changeSetData.setReviewFeedbackControlAuthorizedCommentIds(moderatorAuthorizedCommentIds);
+  }
+
   private Set<String> moderatorAuthorizedCommentIds(
       GerritChange change, ReviewFeedbackStore.Claim claim) {
+    return moderatorAuthorizedCommentIds(change, claim.authorAccountIds());
+  }
+
+  private Set<String> moderatorAuthorizedCommentIds(
+      GerritChange change, Map<String, Integer> authorAccountIds) {
     Change.Id changeId = change.getChangeNumber().map(Change::id).orElse(null);
-    return claim.authorAccountIds().entrySet().stream()
+    return authorAccountIds.entrySet().stream()
         .filter(entry -> canUseModeratorFeatures(change, changeId, entry.getValue()))
         .map(java.util.Map.Entry::getKey)
         .collect(Collectors.toUnmodifiableSet());

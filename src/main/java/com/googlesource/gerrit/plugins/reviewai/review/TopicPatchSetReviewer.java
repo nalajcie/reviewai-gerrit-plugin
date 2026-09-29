@@ -104,7 +104,8 @@ class TopicPatchSetReviewer {
         primaryChange,
         topicPatchSetReviewMerger.buildMergedPatchSet(patchSets),
         patchSets,
-        includeAiFailureDetails);
+        includeAiFailureDetails,
+        false);
   }
 
   /**
@@ -114,6 +115,20 @@ class TopicPatchSetReviewer {
    * triggering change is reviewed, with the member list prepended to its patch.
    */
   void reviewGroup(List<ReviewGroupMember> members, boolean includeAiFailureDetails)
+      throws Exception {
+    reviewGroup(members, includeAiFailureDetails, false);
+  }
+
+  /**
+   * Builds the AI requests of {@link #reviewGroup(List, boolean)} for the change set's request
+   * preview, without publishing anything.
+   */
+  void previewGroup(List<ReviewGroupMember> members) throws Exception {
+    reviewGroup(members, false, true);
+  }
+
+  private void reviewGroup(
+      List<ReviewGroupMember> members, boolean includeAiFailureDetails, boolean preview)
       throws Exception {
     log.debug("Starting review group process for {} changes", members.size());
     List<TopicReviewPatchSet> patchSets = new ArrayList<>();
@@ -146,7 +161,8 @@ class TopicPatchSetReviewer {
             ? triggeringChange
             : publishedPatchSets.getFirst().change();
     if (patchSets.size() < 2) {
-      reviewSingleGroupMember(members, patchSets, singleReviewedChange, includeAiFailureDetails);
+      reviewSingleGroupMember(
+          members, patchSets, singleReviewedChange, includeAiFailureDetails, preview);
       return;
     }
     String mergedPatchSet =
@@ -167,9 +183,12 @@ class TopicPatchSetReviewer {
               mergedPatchSetLines,
               config.getMaxReviewLines()));
       changeSetData.reportProgress(changeSetData.getReviewScopeNote());
+      if (preview) {
+        changeSetData.getRequestPreview().note(changeSetData.getReviewScopeNote());
+      }
       try {
         reviewSingleGroupMember(
-            members, patchSets, singleReviewedChange, includeAiFailureDetails);
+            members, patchSets, singleReviewedChange, includeAiFailureDetails, preview);
       } finally {
         changeSetData.setReviewScopeNote(null);
       }
@@ -179,12 +198,22 @@ class TopicPatchSetReviewer {
     Map<String, GerritChange> changesByPrefix = new LinkedHashMap<>();
     patchSets.forEach(patchSet -> changesByPrefix.put(patchSet.prefix(), patchSet.change()));
     changeSetData.setReviewGroupChangesByPrefix(changesByPrefix);
+    if (preview) {
+      changeSetData
+          .getRequestPreview()
+          .note(
+              String.format(
+                  "The review group of %d changes is reviewed as one merged patch of %d lines"
+                      + " (maxReviewLines %d).",
+                  patchSets.size(), mergedPatchSetLines, config.getMaxReviewLines()));
+    }
     try {
       reviewAndPublish(
           publishedPatchSets.getFirst().change(),
           mergedPatchSet,
           publishedPatchSets,
-          includeAiFailureDetails);
+          includeAiFailureDetails,
+          preview);
     } finally {
       changeSetData.setReviewGroupChangesByPrefix(Map.of());
     }
@@ -194,7 +223,8 @@ class TopicPatchSetReviewer {
       List<ReviewGroupMember> members,
       List<TopicReviewPatchSet> patchSets,
       GerritChange reviewedChange,
-      boolean includeAiFailureDetails)
+      boolean includeAiFailureDetails,
+      boolean preview)
       throws Exception {
     Map<String, GerritChange> otherChangesByPrefix = new LinkedHashMap<>();
     patchSets.stream()
@@ -211,7 +241,11 @@ class TopicPatchSetReviewer {
     // client state; reload them for the change that is reviewed (pending feedback, history).
     gerritClient.retrievePatchSetInfo(reviewedChange);
     try {
-      patchSetReviewer.review(reviewedChange, includeAiFailureDetails);
+      if (preview) {
+        patchSetReviewer.preview(reviewedChange);
+      } else {
+        patchSetReviewer.review(reviewedChange, includeAiFailureDetails);
+      }
     } finally {
       changeSetData.setReviewGroupChangesByPrefix(Map.of());
       changeSetData.setReviewGroupHeader(null);
@@ -222,11 +256,16 @@ class TopicPatchSetReviewer {
       GerritChange primaryChange,
       String mergedPatchSet,
       List<TopicReviewPatchSet> publishedPatchSets,
-      boolean includeAiFailureDetails)
+      boolean includeAiFailureDetails,
+      boolean preview)
       throws Exception {
     gerritClient.retrievePatchSetInfo(primaryChange);
     gerritClient.getPatchSet(primaryChange);
     ChangeSetDataHandler.update(config, primaryChange, gerritClient, changeSetData, localizer);
+    if (preview) {
+      patchSetReviewer.getReviewReply(primaryChange, mergedPatchSet);
+      return;
+    }
     AiResponseContent reviewReply = null;
     try {
       reviewReply = patchSetReviewer.getReviewReply(primaryChange, mergedPatchSet);

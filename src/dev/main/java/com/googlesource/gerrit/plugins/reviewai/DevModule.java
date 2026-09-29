@@ -18,6 +18,7 @@ package com.googlesource.gerrit.plugins.reviewai;
 
 import com.google.gerrit.extensions.restapi.RestApiModule;
 import com.google.gerrit.server.change.ChangeResource;
+import com.google.gerrit.server.change.RevisionResource;
 import com.google.inject.Inject;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.commands.ClientCommandExtension;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.commands.DevClientCommandExtension;
@@ -27,6 +28,7 @@ import com.googlesource.gerrit.plugins.reviewai.listener.LoggingConfigurator;
 import com.googlesource.gerrit.plugins.reviewai.permissions.AiRoleResolver;
 import com.googlesource.gerrit.plugins.reviewai.permissions.DevAiRoleResolver;
 import com.googlesource.gerrit.plugins.reviewai.web.DevAiReviewConfig;
+import com.googlesource.gerrit.plugins.reviewai.web.DevReviewContext;
 
 public class DevModule extends Module {
   @Inject
@@ -57,6 +59,7 @@ public class DevModule extends Module {
           @Override
           protected void configure() {
             get(ChangeResource.CHANGE_KIND, "ai-review-config").to(DevAiReviewConfig.class);
+            get(RevisionResource.REVISION_KIND, "review-context").to(DevReviewContext.class);
           }
         });
   }

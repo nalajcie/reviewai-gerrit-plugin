@@ -21,6 +21,7 @@ import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerr
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.review.ReviewFeedbackMemory;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public final class ReviewFeedbackPublisher {
@@ -42,6 +43,11 @@ public final class ReviewFeedbackPublisher {
 
   public List<ReviewFeedbackStore.FeedbackComment> listComments(GerritChange change) {
     return store(change).listComments();
+  }
+
+  /** The pending feedback comments and their authors, read without claiming them. */
+  public Map<String, Integer> listPending(GerritChange change) {
+    return store(change).listPending();
   }
 
   public ReviewFeedbackStore.Claim claimPending(GerritChange change) {

@@ -200,6 +200,34 @@ public class PatchSetReviewer {
     }
   }
 
+  /**
+   * Runs the steps of {@link #review(GerritChange, boolean)} that build the AI request, with the
+   * change set's {@code AiRequestPreview} recording the requests instead of sending them. Nothing
+   * is published or stored: pending review feedback is read, not claimed. Keep in sync with
+   * review().
+   */
+  public void preview(GerritChange change) throws Exception {
+    if (changeSetData.getRequestPreview() == null) {
+      throw new IllegalStateException("preview() needs an AiRequestPreview on the ChangeSetData");
+    }
+    gerritClient.requireCurrentRevision(change);
+    changeSetData.setReviewRepeatedCommentsMessage(null);
+    reviewFeedbackLifecycle.reset(changeSetData);
+    if (!changeSetData.shouldRequestAiReview()) {
+      return;
+    }
+    String patchSet = gerritClient.getPatchSet(change);
+    prepareConcernContext(change);
+    if (shouldSkipAiReviewForEmptyPatchSet(change)) {
+      changeSetData.setReviewSystemMessage(
+          SystemMessageFormatter.getLocalizedMessage(localizer, "message.review.skipped"));
+      return;
+    }
+    ChangeSetDataHandler.update(config, change, gerritClient, changeSetData, localizer);
+    reviewFeedbackLifecycle.peek(change, changeSetData);
+    getReviewReply(change, withReviewGroupHeader(patchSet));
+  }
+
   private void prepareConcernContext(GerritChange change) throws Exception {
     changeSetData.setPreviousReviewConcernLedger(null);
     changeSetData.setIncrementalPatchSet(null);
@@ -219,6 +247,15 @@ public class PatchSetReviewer {
   public void reviewGroup(List<ReviewGroupMember> members, boolean includeAiFailureDetails)
       throws Exception {
     topicPatchSetReviewer.reviewGroup(members, includeAiFailureDetails);
+  }
+
+  /** Like {@link #preview(GerritChange)}, for the review of a multi-project review group. */
+  public void previewGroup(List<ReviewGroupMember> members) throws Exception {
+    if (changeSetData.getRequestPreview() == null) {
+      throw new IllegalStateException(
+          "previewGroup() needs an AiRequestPreview on the ChangeSetData");
+    }
+    topicPatchSetReviewer.previewGroup(members);
   }
 
   private String withReviewGroupHeader(String patchSet) {

@@ -36,6 +36,7 @@ import com.google.gerrit.entities.Project;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritChange;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritClient;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.api.ai.AiResponseContent;
+import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.AiRequestPreview;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.ChangeSetData;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.CommentData;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.GerritClientData;
@@ -48,8 +49,8 @@ import java.util.List;
 import java.util.Map;
 import org.junit.Before;
 import org.junit.Test;
-import org.mockito.InOrder;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 
 public class ReviewGroupReviewerTest {
   private static final String SUPERPROJECT_PATCH =
@@ -195,6 +196,39 @@ public class ReviewGroupReviewerTest {
 
     verify(patchSetReviewer, never()).review(any(), anyBoolean());
     verify(patchSetReviewer, never()).getReviewReply(any(), anyString());
+  }
+
+  @Test
+  public void previewOfMergedGroupBuildsTheRequestAndPublishesNothing() throws Exception {
+    AiRequestPreview preview = new AiRequestPreview(false);
+    changeSetData.setRequestPreview(preview);
+
+    reviewer.previewGroup(members());
+
+    ArgumentCaptor<String> mergedPatch = ArgumentCaptor.forClass(String.class);
+    verify(patchSetReviewer).getReviewReply(eq(superproject), mergedPatch.capture());
+    assertTrue(mergedPatch.getValue().contains("ReviewAI review group members:"));
+    verify(patchSetReviewer, never()).publishTopicReviewPart(any(), any(), any(), any());
+    verify(patchSetReviewer, never()).getReviewScores(any());
+    assertTrue(preview.getNotes().getFirst().startsWith("The review group of 3 changes"));
+    assertEquals(Map.of(), changeSetData.getReviewGroupChangesByPrefix());
+  }
+
+  @Test
+  public void previewOfTooLargeGroupPreviewsOnlyTheTriggeringChange() throws Exception {
+    when(config.getMaxReviewLines()).thenReturn(5);
+    when(localizer.getText("message.review.group.over.limit"))
+        .thenReturn("Only this change: %d changes, %d lines, limit %d");
+    AiRequestPreview preview = new AiRequestPreview(false);
+    changeSetData.setRequestPreview(preview);
+
+    reviewer.previewGroup(members());
+
+    verify(patchSetReviewer).preview(superproject);
+    verify(patchSetReviewer, never()).review(any(), anyBoolean());
+    verify(patchSetReviewer, never()).publishTopicReviewPart(any(), any(), any(), any());
+    assertTrue(preview.getNotes().getFirst().startsWith("Only this change: 3 changes"));
+    assertNull(changeSetData.getReviewScopeNote());
   }
 
   private List<ReviewGroupMember> members() {

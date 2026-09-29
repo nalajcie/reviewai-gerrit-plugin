@@ -16,10 +16,13 @@
 
 package com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.client.api;
 
+import static com.googlesource.gerrit.plugins.reviewai.utils.GsonUtils.getGson;
 import static com.googlesource.gerrit.plugins.reviewai.utils.JsonUtils.isJsonObjectAsString;
 import static com.googlesource.gerrit.plugins.reviewai.utils.JsonUtils.unwrapJsonCode;
 
 import com.google.common.annotations.VisibleForTesting;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.ai.AiClientBase;
@@ -28,14 +31,17 @@ import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerr
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritClient;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.git.GitRepoFiles;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.code.context.CodeContextPolicyBase.CodeContextPolicies;
+import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.code.context.ondemand.OnDemandCodeContextTools;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.commands.ClientCommandBase.CommandSet;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.prompt.AiHistory;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.prompt.AiPromptFactory;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.prompt.ProjectInstructionsAppender;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.api.ai.AiResponseContent;
+import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.AiRequestPreview;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.ChangeSetData;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.GerritClientData;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.ReviewAssistantStage;
+import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.review.ConcernWorkflowInput;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.review.ReviewFeedbackMemory;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.review.ReviewerConcerns;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.memory.LangChainMemoryId;
@@ -58,17 +64,22 @@ import com.googlesource.gerrit.plugins.reviewai.localization.Localizer;
 import com.googlesource.gerrit.plugins.reviewai.metrics.ReviewAiMetrics;
 import com.googlesource.gerrit.plugins.reviewai.metrics.cost.AiCostTracker;
 import com.googlesource.gerrit.plugins.reviewai.settings.AiProviderType;
-import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.code.context.ondemand.OnDemandCodeContextTools;
 import dev.langchain4j.agent.tool.ToolSpecification;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.SystemMessage;
+import dev.langchain4j.data.message.ToolExecutionResultMessage;
+import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.memory.ChatMemory;
 import dev.langchain4j.memory.chat.TokenWindowChatMemory;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.request.ResponseFormat;
 import dev.langchain4j.model.chat.request.ResponseFormatType;
+import dev.langchain4j.model.chat.request.json.JsonObjectSchema;
+import dev.langchain4j.model.chat.request.json.JsonStringSchema;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import lombok.Getter;
@@ -537,6 +548,9 @@ public class LangChainClient extends AiClientBase implements IAiClient {
       String patchSet,
       boolean rebuildToolExecutor)
       throws Exception {
+    if (changeSetData.getRequestPreview() != null) {
+      return previewRequest(changeSetData, change, patchSet);
+    }
     AiProviderType providerType = config.getAiProviderType();
     ReviewAiMetrics.MetricTimer requestTimer =
         metrics.startAiRequest(
@@ -548,9 +562,7 @@ public class LangChainClient extends AiClientBase implements IAiClient {
     try {
       boolean useOpenAiResponses = shouldUseOpenAiResponses(providerType);
       var prompt = AiPromptFactory.getAiPrompt(config, changeSetData, change, codeContextPolicy);
-      String systemInstructions =
-          projectInstructionsAppender.append(
-              prompt, change, prompt.getDefaultAiAssistantInstructions());
+      String systemInstructions = getSystemInstructions(prompt, change);
       Object memoryId = LangChainMemoryId.from(changeSetData, change);
       boolean forgetThreadRequested = isForgetThreadRequested(changeSetData);
       if (forgetThreadRequested && chatMemoryStore != null) {
@@ -578,23 +590,12 @@ public class LangChainClient extends AiClientBase implements IAiClient {
           prepareMemoryForRequest(memory, useOpenAiResponses, systemInstructions);
 
       if (!hasStoredMemory && shouldIncludeInitialHistory(changeSetData)) {
-        GerritClientData gerritClientData = gerritClient.getClientData(change);
-        AiHistory aiHistory = new AiHistory(config, changeSetData, gerritClientData, localizer);
-        List<ChatMessage> history =
-            useOpenAiResponses
-                ? LangChainChatMessages.buildNonAiDiscussion(aiHistory, gerritClientData, change)
-                : LangChainChatMessages.build(aiHistory, gerritClientData, change);
-        for (ChatMessage message : history) {
-          memory.add(message);
-        }
+        addInitialHistory(memory, useOpenAiResponses, changeSetData, change);
       }
 
       memory.add(LangChainChatMessages.userMessage(userMessage));
 
-      double temperature =
-          change.getIsCommentEvent()
-              ? Double.parseDouble(config.getAiCommentTemperature())
-              : Double.parseDouble(config.getAiReviewTemperature());
+      double temperature = getTemperature(change);
 
       ILangChainProvider provider = LangChainProviderFactory.get(providerType);
       LangChainProvider providerModel =
@@ -619,8 +620,7 @@ public class LangChainClient extends AiClientBase implements IAiClient {
 
       AiMessage ai =
           (rebuildToolExecutor ? buildToolExecutor(changeSetData) : getToolExecutor(changeSetData))
-              .execute(
-                  model, providerModel.getFinalAnswerModel(), change, changeSetData, memory);
+              .execute(model, providerModel.getFinalAnswerModel(), change, changeSetData, memory);
       String responseText = ai != null ? ai.text() : null;
 
       if (responseText == null) {
@@ -650,6 +650,158 @@ public class LangChainClient extends AiClientBase implements IAiClient {
       log.warn("Error while processing LangChain request", e);
       throw new AiConnectionFailException(e);
     }
+  }
+
+  private String getSystemInstructions(IAiPrompt prompt, GerritChange change) {
+    return projectInstructionsAppender.append(
+        prompt, change, prompt.getDefaultAiAssistantInstructions());
+  }
+
+  /** Adds the change's earlier discussion to a memory that holds only the system message. */
+  private void addInitialHistory(
+      ChatMemory memory,
+      boolean useOpenAiResponses,
+      ChangeSetData changeSetData,
+      GerritChange change) {
+    GerritClientData gerritClientData = gerritClient.getClientData(change);
+    AiHistory aiHistory = new AiHistory(config, changeSetData, gerritClientData, localizer);
+    List<ChatMessage> history =
+        useOpenAiResponses
+            ? LangChainChatMessages.buildNonAiDiscussion(aiHistory, gerritClientData, change)
+            : LangChainChatMessages.build(aiHistory, gerritClientData, change);
+    for (ChatMessage message : history) {
+      memory.add(message);
+    }
+  }
+
+  private double getTemperature(GerritChange change) {
+    return change.getIsCommentEvent()
+        ? Double.parseDouble(config.getAiCommentTemperature())
+        : Double.parseDouble(config.getAiReviewTemperature());
+  }
+
+  /**
+   * Builds the request of {@link #doAskSingleRawRequest} the same way, records it in the change
+   * set's {@link AiRequestPreview} and answers it with an empty result. Nothing is sent and nothing
+   * is written: the stored conversation is only read, into a transient memory, and an OpenAI
+   * server-side conversation is not looked up (that could create one), so an OpenAI request is
+   * shown with its full context.
+   */
+  private RawReviewRequestResult previewRequest(
+      ChangeSetData changeSetData, GerritChange change, String patchSet) {
+    AiRequestPreview preview = changeSetData.getRequestPreview();
+    AiProviderType providerType = config.getAiProviderType();
+    boolean useOpenAiResponses = shouldUseOpenAiResponses(providerType);
+    var prompt = AiPromptFactory.getAiPrompt(config, changeSetData, change, codeContextPolicy);
+    String systemInstructions = getSystemInstructions(prompt, change);
+    LangChainMemoryId memoryId = LangChainMemoryId.from(changeSetData, change);
+    String userMessage = getUserMessageForRequest(prompt, patchSet, false);
+
+    ChatMemory memory = buildTransientMemory(memoryId);
+    boolean persistentMemory =
+        shouldUseConversationHistory(changeSetData)
+            && !shouldUseOpenAiConversation(providerType)
+            && chatMemoryStore != null;
+    List<ChatMessage> storedMessages =
+        persistentMemory ? chatMemoryStore.getMessages(memoryId) : List.of();
+    boolean storedMemoryUsed = preview.useStoredMemory() && !storedMessages.isEmpty();
+    if (storedMemoryUsed) {
+      storedMessages.forEach(memory::add);
+    }
+    boolean hasStoredMemory =
+        prepareMemoryForRequest(memory, useOpenAiResponses, systemInstructions);
+    if (!hasStoredMemory && shouldIncludeInitialHistory(changeSetData)) {
+      addInitialHistory(memory, useOpenAiResponses, changeSetData, change);
+    }
+    memory.add(LangChainChatMessages.userMessage(userMessage));
+
+    LangChainExecutor executor = getToolExecutor(changeSetData);
+    preview.record(
+        new AiRequestPreview.Request(
+            Objects.toString(changeSetData.getReviewAssistantStage(), null),
+            changeSetData.getSpecializedAgentName(),
+            memoryId.toString(),
+            config.getAiModel(),
+            getTemperature(change),
+            systemInstructions,
+            storedMessages.size(),
+            storedMemoryUsed,
+            memory.messages().stream().map(LangChainClient::toPreviewMessage).toList(),
+            executor.getOnDemandTools().stream().map(LangChainClient::toPreviewTool).toList(),
+            executor.getOnDemandTools().isEmpty() ? null : executor.getInitialToolChoice().name()));
+    log.debug("Recorded preview of the AI request for {}", memoryId);
+    return new RawReviewRequestResult(previewAnswer(changeSetData), userMessage);
+  }
+
+  /** An answer that lets the review continue as if the model found nothing new. */
+  private static String previewAnswer(ChangeSetData changeSetData) {
+    ReviewAssistantStage stage = changeSetData.getReviewAssistantStage();
+    if (stage == ReviewAssistantStage.REVIEW_CONCERNS) {
+      // Every known concern unchanged: the concern reviewer requires exactly the existing IDs.
+      ConcernWorkflowInput input = changeSetData.getConcernWorkflowInput();
+      return getGson().toJson(input == null ? new ReviewerConcerns() : input.getConcerns());
+    }
+    if (stage == ReviewAssistantStage.CLASSIFY_REVIEW_FEEDBACK) {
+      return "{\"classifications\": []}";
+    }
+    return "{\"replies\": []}";
+  }
+
+  private static AiRequestPreview.Message toPreviewMessage(ChatMessage message) {
+    if (message instanceof SystemMessage) {
+      return new AiRequestPreview.Message("system", LangChainChatMessages.content(message));
+    }
+    if (message instanceof UserMessage) {
+      return new AiRequestPreview.Message("user", LangChainChatMessages.content(message));
+    }
+    if (message instanceof AiMessage aiMessage) {
+      List<String> parts = new ArrayList<>();
+      if (aiMessage.text() != null && !aiMessage.text().isBlank()) {
+        parts.add(aiMessage.text());
+      }
+      if (aiMessage.hasToolExecutionRequests()) {
+        aiMessage
+            .toolExecutionRequests()
+            .forEach(
+                request -> parts.add("[tool call] " + request.name() + " " + request.arguments()));
+      }
+      return new AiRequestPreview.Message("assistant", String.join("\n", parts));
+    }
+    if (message instanceof ToolExecutionResultMessage result) {
+      return new AiRequestPreview.Message("tool", result.toolName() + ": " + result.text());
+    }
+    return new AiRequestPreview.Message(
+        message.type().name().toLowerCase(Locale.ROOT), message.toString());
+  }
+
+  private static AiRequestPreview.Tool toPreviewTool(ToolSpecification tool) {
+    JsonObject parameters = new JsonObject();
+    JsonObjectSchema schema = tool.parameters();
+    if (schema != null) {
+      JsonObject properties = new JsonObject();
+      schema
+          .properties()
+          .forEach(
+              (name, element) -> {
+                JsonObject property = new JsonObject();
+                if (element instanceof JsonStringSchema string) {
+                  property.addProperty("type", "string");
+                  if (string.description() != null) {
+                    property.addProperty("description", string.description());
+                  }
+                } else {
+                  property.addProperty("type", element.getClass().getSimpleName());
+                }
+                properties.add(name, property);
+              });
+      parameters.add("properties", properties);
+      JsonArray required = new JsonArray();
+      if (schema.required() != null) {
+        schema.required().forEach(required::add);
+      }
+      parameters.add("required", required);
+    }
+    return new AiRequestPreview.Tool(tool.name(), tool.description(), parameters.toString());
   }
 
   @VisibleForTesting

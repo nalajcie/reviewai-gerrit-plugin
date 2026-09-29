@@ -281,7 +281,8 @@ class LangChainExecutor {
   }
 
   /** The original request plus one user message with the tool results, and no tools. */
-  static ChatRequest buildDigestRequest(List<ChatMessage> initialMessages, List<String> transcript) {
+  static ChatRequest buildDigestRequest(
+      List<ChatMessage> initialMessages, List<String> transcript) {
     StringBuilder digest = new StringBuilder(DIGEST_INSTRUCTION);
     int omitted = 0;
     for (String entry : transcript) {
@@ -358,7 +359,12 @@ class LangChainExecutor {
     return requestBuilder.build();
   }
 
-  private ToolChoice getInitialToolChoice() {
+  /** The tools offered to the model, none without {@code codeContextPolicy = ON_DEMAND}. */
+  List<ToolSpecification> getOnDemandTools() {
+    return onDemandTools == null ? List.of() : onDemandTools;
+  }
+
+  ToolChoice getInitialToolChoice() {
     return requireInitialToolUse ? ToolChoice.REQUIRED : ToolChoice.AUTO;
   }
 

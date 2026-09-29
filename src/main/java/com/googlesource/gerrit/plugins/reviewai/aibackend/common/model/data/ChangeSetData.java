@@ -25,10 +25,10 @@ import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.review.Co
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.review.ReviewConcernLedger;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.review.ReviewFeedbackClassificationInput;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.review.ReviewFeedbackMemory;
+import com.googlesource.gerrit.plugins.reviewai.metrics.cost.AiUsageSummary;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import com.googlesource.gerrit.plugins.reviewai.metrics.cost.AiUsageSummary;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -86,6 +86,8 @@ public class ChangeSetData {
   private transient Consumer<String> reviewProgressListener;
   // Read-only repositories exposed to the on-demand code context tools, resolved once per review.
   private transient List<CodeContextProject> codeContextProjects = List.of();
+  // Set to record the AI requests of the review instead of sending them (review context preview).
+  private transient AiRequestPreview requestPreview;
 
   // Command variables
   private Boolean forcedReview = false;
@@ -200,6 +202,7 @@ public class ChangeSetData {
     copy.setReviewProgressListener(reviewProgressListener);
     copy.setSuggestionReviewPass(suggestionReviewPass);
     copy.setCodeContextProjects(codeContextProjects);
+    copy.setRequestPreview(requestPreview);
     copy.setForcedReview(forcedReview);
     copy.setForcedTopicReview(forcedTopicReview);
     copy.setReplyFilterEnabled(replyFilterEnabled);
