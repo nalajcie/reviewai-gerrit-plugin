@@ -18,8 +18,8 @@ package com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.command
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -100,7 +100,8 @@ public class ClientCommandExecutorTest {
     assertTrue(help.contains("message.command.help.review.nodebug"));
     assertTrue(help.contains("message.command.help.suggest"));
     for (String hidden :
-        List.of("configure", "show", "directives", "forget_thread", "notes.debug", "help.review\n")) {
+        List.of(
+            "configure", "show", "directives", "forget_thread", "notes.debug", "help.review\n")) {
       assertFalse(hidden, help.contains("message.command.help." + hidden));
     }
   }
@@ -125,10 +126,10 @@ public class ClientCommandExecutorTest {
 
   @Test
   public void helpForAnUnavailableCommandSaysWhy() {
-    assertTrue(help(AiRole.ADMINISTRATOR, false, "show").contains("message.command.dev.build.required"));
     assertTrue(
-        help(AiRole.USER, true, "configure")
-            .contains(AiRole.ADMINISTRATOR.requiredMessageKey()));
+        help(AiRole.ADMINISTRATOR, false, "show").contains("message.command.dev.build.required"));
+    assertTrue(
+        help(AiRole.USER, true, "configure").contains(AiRole.ADMINISTRATOR.requiredMessageKey()));
     assertTrue(
         help(AiRole.USER, false, "review")
             .contains("message.command.help.command.review.options.nodebug"));

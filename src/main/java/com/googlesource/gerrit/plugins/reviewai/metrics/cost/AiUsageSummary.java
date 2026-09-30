@@ -24,8 +24,8 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * Token usage and estimated cost of the AI requests of one review, shared by its stages (which
- * run in parallel) and reported once in the review message.
+ * Token usage and estimated cost of the AI requests of one review, shared by its stages (which run
+ * in parallel) and reported once in the review message.
  */
 public final class AiUsageSummary {
   private final Set<String> models = new TreeSet<>();
@@ -68,11 +68,11 @@ public final class AiUsageSummary {
   }
 
   /**
-   * The usage line for the review message, the first time only: a review group publishes to
-   * several changes but spends once.
+   * The usage line for the review message, the first time only: a review group publishes to several
+   * changes but spends once.
    *
-   * @param format a format with the placeholders models, requests, input tokens, output tokens
-   *     and estimated USD
+   * @param format a format with the placeholders models, requests, input tokens, output tokens and
+   *     estimated USD
    */
   public synchronized Optional<String> takeReportLine(String format) {
     if (reported || requests == 0 || format == null) {

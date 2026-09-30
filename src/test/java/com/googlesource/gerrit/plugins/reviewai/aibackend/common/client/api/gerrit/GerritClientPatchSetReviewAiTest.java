@@ -189,15 +189,15 @@ public class GerritClientPatchSetReviewAiTest extends TestBase {
     entry.b =
         new ArrayList<>(
             List.of(
-            "Parent:     1234567 (base)",
-            "Author:     A <a@example.com>",
-            "AuthorDate: 2026-09-28 10:00:00 +0200",
-            "Commit:     A <a@example.com>",
-            "CommitDate: 2026-09-28 10:00:00 +0200",
-            "",
-            "fix: update the board",
-            "",
-            "Change-Id: I0123"));
+                "Parent:     1234567 (base)",
+                "Author:     A <a@example.com>",
+                "AuthorDate: 2026-09-28 10:00:00 +0200",
+                "Commit:     A <a@example.com>",
+                "CommitDate: 2026-09-28 10:00:00 +0200",
+                "",
+                "fix: update the board",
+                "",
+                "Change-Id: I0123"));
     commitMessageDiff.content = new ArrayList<>(List.of(entry));
     when(commitMessageApi.diff(0)).thenReturn(commitMessageDiff);
 
@@ -207,7 +207,11 @@ public class GerritClientPatchSetReviewAiTest extends TestBase {
     Assert.assertTrue(client.getFileDiffsProcessed().containsKey("/COMMIT_MSG"));
     Assert.assertEquals(
         7,
-        client.getFileDiffsProcessed().get("/COMMIT_MSG").getCommitMessageRange().orElseThrow()
+        client
+            .getFileDiffsProcessed()
+            .get("/COMMIT_MSG")
+            .getCommitMessageRange()
+            .orElseThrow()
             .getStartLine());
   }
 

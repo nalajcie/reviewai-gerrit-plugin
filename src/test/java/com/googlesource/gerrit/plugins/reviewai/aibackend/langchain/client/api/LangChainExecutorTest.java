@@ -191,8 +191,11 @@ public class LangChainExecutorTest {
 
     assertEquals("done", result.text());
     assertEquals(4, model.requests.size());
-    assertTrue(toolResultText(model.requests.get(1).messages(), "call_1").contains("round 1 of 2 used, 1 left"));
-    assertTrue(toolResultText(model.requests.get(2).messages(), "call_2").contains("last tool round"));
+    assertTrue(
+        toolResultText(model.requests.get(1).messages(), "call_1")
+            .contains("round 1 of 2 used, 1 left"));
+    assertTrue(
+        toolResultText(model.requests.get(2).messages(), "call_2").contains("last tool round"));
     assertEquals(ToolChoice.NONE, model.requests.get(3).toolChoice());
     assertTrue(toolResultText(model.requests.get(3).messages(), "call_3").startsWith("REJECTED"));
   }
@@ -249,7 +252,8 @@ public class LangChainExecutorTest {
     assertEquals(2, model.requests.size());
     // the rejection round and the digest go to the quick-answer model
     assertEquals(2, answerModel.requests.size());
-    assertTrue(toolResultText(answerModel.requests.get(0).messages(), "call_2").startsWith("REJECTED"));
+    assertTrue(
+        toolResultText(answerModel.requests.get(0).messages(), "call_2").startsWith("REJECTED"));
     ChatRequest digest = answerModel.requests.get(1);
     assertTrue(digest.toolSpecifications() == null || digest.toolSpecifications().isEmpty());
     assertTrue(digest.messages().stream().noneMatch(ToolExecutionResultMessage.class::isInstance));
@@ -358,7 +362,8 @@ public class LangChainExecutorTest {
     String large = "x".repeat(LangChainExecutor.DIGEST_MAX_TOTAL_CHARS);
     List<String> transcript = new ArrayList<>();
     for (int i = 0; i < 10; i++) {
-      transcript.add("### grep {}\n" + large.substring(0, LangChainExecutor.DIGEST_MAX_RESULT_CHARS));
+      transcript.add(
+          "### grep {}\n" + large.substring(0, LangChainExecutor.DIGEST_MAX_RESULT_CHARS));
     }
 
     ChatRequest digest =

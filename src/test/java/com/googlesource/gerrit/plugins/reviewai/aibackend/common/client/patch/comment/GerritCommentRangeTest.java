@@ -47,8 +47,7 @@ public class GerritCommentRangeTest {
     GerritPatchSetFileDiff.Content content = new GerritPatchSetFileDiff.Content();
     content.b = new ArrayList<>(COMMIT_MESSAGE_FILE);
     diff.setContent(List.of(content));
-    FileDiffProcessed commitMessage =
-        new FileDiffProcessed(mock(Configuration.class), true, diff);
+    FileDiffProcessed commitMessage = new FileDiffProcessed(mock(Configuration.class), true, diff);
     HashMap<String, FileDiffProcessed> fileDiffs = new HashMap<>();
     fileDiffs.put("/COMMIT_MSG", commitMessage);
     fileDiffs.put("src/a.c", mock(FileDiffProcessed.class));

@@ -115,8 +115,8 @@ public class FileDiffProcessed {
 
   /**
    * Returns the commit-message lines that contain the given snippet, or the whole message when the
-   * snippet is missing or not found. Models quote the subject or a trailer they comment on; a
-   * range over the whole message would hide which line the comment is about.
+   * snippet is missing or not found. Models quote the subject or a trailer they comment on; a range
+   * over the whole message would hide which line the comment is about.
    */
   public Optional<GerritCodeRange> findCommitMessageRange(String codeSnippet) {
     if (commitMessageRange.isEmpty() || codeSnippet == null) {

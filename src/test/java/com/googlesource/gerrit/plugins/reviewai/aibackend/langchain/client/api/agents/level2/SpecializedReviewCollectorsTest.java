@@ -619,8 +619,7 @@ public class SpecializedReviewCollectorsTest {
     // Stages run in parallel: the lists are appended from several threads.
     private final List<ReviewAssistantStage> stages =
         java.util.Collections.synchronizedList(new ArrayList<>());
-    private final List<String> inputs =
-        java.util.Collections.synchronizedList(new ArrayList<>());
+    private final List<String> inputs = java.util.Collections.synchronizedList(new ArrayList<>());
     private final List<String> verificationInputs =
         java.util.Collections.synchronizedList(new ArrayList<>());
     private final List<String> verificationConversationSuffixes =

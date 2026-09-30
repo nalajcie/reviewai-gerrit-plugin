@@ -36,7 +36,8 @@ final class AiTokenUsageNormalizer {
     // to the output count and drops thoughtsTokenCount), but bills them as output. Other
     // providers' totals are input + output, so this changes nothing for them.
     if (tokenUsage.totalTokenCount() != null) {
-      outputTokens = Math.max(outputTokens, nonNegative(tokenUsage.totalTokenCount()) - inputTokens);
+      outputTokens =
+          Math.max(outputTokens, nonNegative(tokenUsage.totalTokenCount()) - inputTokens);
     }
     long cachedTokens = 0;
     long cacheWriteTokens = 0;

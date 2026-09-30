@@ -32,15 +32,19 @@ public class LangChainToolScopeTest {
   public void changedFilesScopeIsStatedInGrepAndTree() {
     Configuration config = config(CodeContextSearchScope.CHANGED_FILES);
 
-    assertTrue(describe("config/grepTool.json", config).startsWith("Scope: ONLY the files changed"));
-    assertTrue(describe("config/treeTool.json", config).startsWith("Scope: ONLY the files changed"));
+    assertTrue(
+        describe("config/grepTool.json", config).startsWith("Scope: ONLY the files changed"));
+    assertTrue(
+        describe("config/treeTool.json", config).startsWith("Scope: ONLY the files changed"));
   }
 
   @Test
   public void repositoryScopeIsStatedInGrepAndTree() {
     Configuration config = config(CodeContextSearchScope.REPOSITORY);
 
-    assertTrue(describe("config/grepTool.json", config).startsWith("Scope: all text files of the repository"));
+    assertTrue(
+        describe("config/grepTool.json", config)
+            .startsWith("Scope: all text files of the repository"));
     assertTrue(describe("config/treeTool.json", config).startsWith("Scope: the whole repository"));
   }
 

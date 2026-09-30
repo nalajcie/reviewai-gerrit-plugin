@@ -30,7 +30,8 @@ public class CodeContextSearchScopeConfigTest {
 
   @Test
   public void defaultsToChangedFiles() {
-    assertEquals(CodeContextSearchScope.CHANGED_FILES, config(null, null).getCodeContextSearchScope());
+    assertEquals(
+        CodeContextSearchScope.CHANGED_FILES, config(null, null).getCodeContextSearchScope());
   }
 
   @Test
@@ -43,7 +44,8 @@ public class CodeContextSearchScopeConfigTest {
   @Test
   public void unknownValueFallsBackToChangedFiles() {
     assertEquals(
-        CodeContextSearchScope.CHANGED_FILES, config("EVERYTHING", null).getCodeContextSearchScope());
+        CodeContextSearchScope.CHANGED_FILES,
+        config("EVERYTHING", null).getCodeContextSearchScope());
   }
 
   private static Configuration config(String globalValue, String projectValue) {

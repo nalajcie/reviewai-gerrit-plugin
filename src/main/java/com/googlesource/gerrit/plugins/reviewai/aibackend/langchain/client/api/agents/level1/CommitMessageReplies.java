@@ -16,10 +16,10 @@
 
 package com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.client.api.agents.level1;
 
+import com.google.gson.Gson;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritChange;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.api.ai.AiReplyItem;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.api.ai.AiResponseContent;
-import com.google.gson.Gson;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -29,9 +29,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Pins the replies of the commit-message agent to the commit message. The agent only reviews
- * commit messages, but models name the file inconsistently (`COMMIT_MSG`, a code file, nothing),
- * and such replies ended up at patch-set level.
+ * Pins the replies of the commit-message agent to the commit message. The agent only reviews commit
+ * messages, but models name the file inconsistently (`COMMIT_MSG`, a code file, nothing), and such
+ * replies ended up at patch-set level.
  */
 final class CommitMessageReplies {
   static final String COMMIT_MESSAGE_PATH = "/COMMIT_MSG";
@@ -46,8 +46,8 @@ final class CommitMessageReplies {
 
   /**
    * @param change the change the request was made for
-   * @param changesByPrefix review group members by their origin prefix; in a merged group review
-   *     it contains {@code change}, whose prefix is used for replies without one
+   * @param changesByPrefix review group members by their origin prefix; in a merged group review it
+   *     contains {@code change}, whose prefix is used for replies without one
    */
   static void pin(
       AiResponseContent response, GerritChange change, Map<String, GerritChange> changesByPrefix) {
@@ -107,9 +107,9 @@ final class CommitMessageReplies {
   }
 
   /**
-   * The member whose commit message contains the reply's code snippet or, failing that, most of
-   * the text the reply quotes. Models often write plain {@code /COMMIT_MSG} in a group review
-   * while quoting the subject they mean.
+   * The member whose commit message contains the reply's code snippet or, failing that, most of the
+   * text the reply quotes. Models often write plain {@code /COMMIT_MSG} in a group review while
+   * quoting the subject they mean.
    */
   private static Optional<String> quotedMember(
       AiReplyItem reply, Map<String, String> commitMessagesByPrefix) {
@@ -162,7 +162,9 @@ final class CommitMessageReplies {
       }
       int lineEnd = section.indexOf('\n');
       String prefix =
-          section.substring(ORIGIN_MARKER.length(), lineEnd < 0 ? section.length() : lineEnd).strip();
+          section
+              .substring(ORIGIN_MARKER.length(), lineEnd < 0 ? section.length() : lineEnd)
+              .strip();
       if (!changesByPrefix.containsKey(prefix)) {
         continue;
       }

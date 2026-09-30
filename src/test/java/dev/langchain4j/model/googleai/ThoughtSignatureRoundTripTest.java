@@ -30,7 +30,8 @@ public class ThoughtSignatureRoundTripTest {
     assertNull(functionCallSignatureSentBack(null, false));
   }
 
-  private static String functionCallSignatureSentBack(Boolean returnThinking, boolean sendThinking) {
+  private static String functionCallSignatureSentBack(
+      Boolean returnThinking, boolean sendThinking) {
     GeminiContent.GeminiPart functionCall =
         GeminiContent.GeminiPart.builder()
             .functionCall(new GeminiContent.GeminiPart.GeminiFunctionCall("tree", Map.of()))

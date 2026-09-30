@@ -181,7 +181,8 @@ public class PluginDataTest extends TestBase {
     statusStore.completed("request-1", "done");
     statusStore.notice("request-1", "late note");
     assertEquals("Only this change was reviewed.", statusStore.get("request-1").notice);
-    assertEquals(ReviewAgentRequestStatusStore.STATUS_COMPLETED, statusStore.get("request-1").status);
+    assertEquals(
+        ReviewAgentRequestStatusStore.STATUS_COMPLETED, statusStore.get("request-1").status);
   }
 
   @Test

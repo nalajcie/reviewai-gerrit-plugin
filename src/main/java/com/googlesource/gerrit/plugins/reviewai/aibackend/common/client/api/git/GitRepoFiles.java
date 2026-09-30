@@ -220,8 +220,8 @@ public class GitRepoFiles {
    * files, so the output is bounded: {@link #REPOSITORY_GREP_MAX_MATCHES} matches, {@link
    * #REPOSITORY_GREP_MAX_MATCHES_PER_FILE} per file, lines cut at {@link
    * #REPOSITORY_GREP_MAX_LINE_LENGTH}, at most {@link #CONTEXT_MAX_GREP_FILES} files searched.
-   * Binary, LFS and files above {@link #CONTEXT_MAX_FILE_BYTES} are skipped, as are file types
-   * the configuration excludes.
+   * Binary, LFS and files above {@link #CONTEXT_MAX_FILE_BYTES} are skipped, as are file types the
+   * configuration excludes.
    */
   public BoundedGrep grepPatchSetRepository(
       Configuration config, GerritChange change, String subdir, String searchString)

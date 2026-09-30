@@ -246,7 +246,8 @@ public class GitRepoFilesTest extends TestBase {
       // 5 matches in one file: 3 are kept; 12 files x 3 = 36 > 30 in total
       for (int i = 0; i < 12; i++) {
         Files.writeString(
-            workTree.resolve("src/f" + i + ".c"), "upsert a\nupsert b\nupsert c\nupsert d\nupsert e\n");
+            workTree.resolve("src/f" + i + ".c"),
+            "upsert a\nupsert b\nupsert c\nupsert d\nupsert e\n");
       }
       Files.writeString(workTree.resolve("long.c"), "upsert " + "x".repeat(400) + "\n");
       Files.write(workTree.resolve("loader.c"), new byte[] {'u', 'p', 's', 'e', 'r', 't', 0, 1});
@@ -263,7 +264,9 @@ public class GitRepoFilesTest extends TestBase {
 
       assertEquals(GitRepoFiles.REPOSITORY_GREP_MAX_MATCHES, all.matches().size());
       assertEquals(12 * 5 + 1 - GitRepoFiles.REPOSITORY_GREP_MAX_MATCHES, all.omittedMatches());
-      assertTrue(all.matches().stream().noneMatch(m -> m.startsWith("loader.c") || m.startsWith("data.json")));
+      assertTrue(
+          all.matches().stream()
+              .noneMatch(m -> m.startsWith("loader.c") || m.startsWith("data.json")));
       assertEquals(
           GitRepoFiles.REPOSITORY_GREP_MAX_MATCHES_PER_FILE,
           all.matches().stream().filter(m -> m.startsWith("src/f0.c:")).count());
@@ -278,7 +281,8 @@ public class GitRepoFilesTest extends TestBase {
     try (Git git = createRepository()) {
       Path workTree = git.getRepository().getWorkTree().toPath();
       Files.write(workTree.resolve("loader.stldr"), new byte[] {0x7f, 'E', 'L', 'F', 0, 0, 1});
-      Files.writeString(workTree.resolve("big.txt"), "a".repeat(GitRepoFiles.TOOL_MAX_FILE_BYTES + 100));
+      Files.writeString(
+          workTree.resolve("big.txt"), "a".repeat(GitRepoFiles.TOOL_MAX_FILE_BYTES + 100));
       Files.writeString(workTree.resolve("small.txt"), "hello\n");
       GerritChange change = commitPatchSet(git, "Tool files");
       GitRepoFiles files = new GitRepoFiles(patchSetRepositoryManager(git));
