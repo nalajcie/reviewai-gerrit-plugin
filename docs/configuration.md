@@ -312,6 +312,12 @@ repository is reviewed on its own, so the AI never sees the other half of such a
 - The merged patch is first fitted to `patchContextBudgetLines` (when set). When it still exceeds `maxReviewLines`,
   each reviewable member is reviewed on its own, the triggering change first, with the member list prepended and the
   other members as context. A member whose review fails does not stop the others. The review message says so.
+- Each member section starts with `ReviewAI origin: <prefix>` and `Commit message path: <prefix>COMMIT_MSG`.
+  Commit-message replies are published on the member of that path. A reply with a plain `/COMMIT_MSG` goes to the member
+  whose commit message it quotes, else to the one whose patch contains the names it mentions (`msp_init()`, `snake_case`
+  identifiers), else to the triggering change (logged: "names no member").
+- Merge commits are not reviewed (a requested review says why); as members they get a patch header built from the
+  commit and their diff against the first parent.
 
 ## Optional Parameters
 

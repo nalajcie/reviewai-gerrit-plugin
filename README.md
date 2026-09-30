@@ -17,13 +17,17 @@
 | telemetry | A `project` field on review-run and cost metrics, plus `ai_request/project_count`. See [telemetry](docs/telemetry.md). |
 | `codeContextSearchScope = REPOSITORY` | ON_DEMAND `grep` and `tree` cover the whole repository at the patch set instead of only the changed files, with bounded results; the tool descriptions state the scope. See [codeContextSearchScope](docs/configuration.md#optional-parameters). |
 | `patchFullFileMaxBytes` | Changed text files up to this size go into the patch with their whole content, instead of `patchContextLines` around each hunk; `get_content` for them points back to the patch. Off by default. The model otherwise saw 3 lines around each hunk and spent its tool rounds fetching the changed files. |
+| `patchContextBudgetLines` | Context gating: a line budget for the patch sent to the AI. Above it, the file whose shortening saves the most lines gets 25, then 10, then `patchContextLines` lines of context (whole files stay whole while the patch fits); changed lines are never dropped. The patch lists the shortened files and `get_content` returns them; `maxReviewLines` applies to the fitted patch, also for review groups. Every review message and the Review Agent panel say what was sent ("Sent to the AI: the merged patch of 4 changes, 7 changed files in 1447 patch lines (about 8.7k tokens); …"). Off by default. On 50 real review groups a 3000-line budget cut the patch lines by 40 % (groups over 5000 lines: 12 → 5). See [patchContextBudgetLines](docs/configuration.md#optional-parameters). |
+| `aiReviewedLabel`, `aiReviewedLabelValue` | Votes a label (e.g. `AI-Review+1`) on every change a review completed, every member of a review group included; with a `copyCondition` limited to trivial rebases it shows which patch sets the AI has not seen. A refused vote does not lose the review. |
+| `aiReviewWorkInProgress` | Automatic and deferred reviews also cover Work In Progress changes (the plugin skips them in code, so dropping `-is:wip` from `aiReviewApplicableIf` alone does nothing). |
 | `aiReviewUsageInMessage` | Ends the review message with the review's models, number of AI requests, input/output tokens and estimated cost. |
 | tool budget | Every tool result tells the model how many tool rounds are left; calls past `aiMaxToolResponseRounds` are rejected with a request for the final answer. If that brings more tool calls or an empty reply, the model is asked again (twice at most) in a fresh request without tools that carries the tool results as text. On Gemini 3 these final-answer requests use `thinking_level=LOW`. Always on. |
 | Review Agent action | "Review With Related Changes" runs `/review --topic`; its hover text shows the `maxReviewLines` limit. |
 | `/help` | Lists only the commands the user can run in this build and role. |
-| Review Agent chat | Waits up to 10 minutes for an answer (was 2). An answer that is still running when the panel stops waiting is filled in when the conversation is opened again. A note from the running review (a group review limited to this change) is shown at once; a review dropped for a newer patch set says so. |
+| Review Agent chat | Waits up to 10 minutes for an answer (was 2). An answer that is still running when the panel stops waiting is filled in when the conversation is opened again. Notes from the running review (what is sent to the AI, a group reviewed change by change) are shown at once and add up; a review dropped for a newer patch set says so. When the answer is in, the change view reloads (Gerrit's `reload` event), so new comments and votes show without a page reload. |
 | review without comments | Says what was reviewed and on which patch set ("ReviewAI reviewed the code and the commit message of patch set 11 and found no new issues."), instead of "No update to show for this Change Set", so nobody requests the same review again. A review whose only comments are on the commit message also says the code had no new issues; "Review With Related Changes" on a change without related changes says only it was reviewed. |
-| group review over `maxReviewLines` | When a review group is reduced to the triggering change, the review message says so, with the group's size and the limit. |
+| group review over `maxReviewLines` | A review group still too long after `patchContextBudgetLines` is reviewed change by change (each with the others as context), and the review messages say so; a failing member does not stop the others. |
+| requested reviews | `/review` runs also where `aiReviewPatchSet = false` and on WIP changes; when it cannot run (disabled author, merge commit) it posts why instead of "No update to show". |
 | Maven dev build | `mvn -Pdev package` builds the development variant (`DevModule`: `/show`, `/directives`, `/configure`, `--debug`). |
 
 Bug fixes also in this fork, submitted upstream:
@@ -39,7 +43,8 @@ Fixes kept in this fork for now (fork-specific code paths or not yet proposed up
   total). The estimate now bills `total - input` as output, and each priced response is logged with its token usage.
 - Commit-message comments ended up at patch-set level: `/COMMIT_MSG` is now anchored in reviews (not only in suggest
   mode), replies of the commit-message agent are pinned to the commit message (in a merged review group to the member
-  whose commit message they quote), `COMMIT_MSG` without the slash is accepted, and a comment is anchored to the lines
+  whose commit message they quote, else whose patch contains the names they mention; each member section of the
+  merged patch names its `Commit message path:`), `COMMIT_MSG` without the slash is accepted, and a comment is anchored to the lines
   it quotes (e.g. the subject) instead of the whole message; suggested edits still cover the whole message.
 - `get_content` returned binary files as text (a 500 KB flash loader added 155k tokens to every later request) and did
   not limit size; binary and LFS files are now reported without content and text is cut at 64 KB.
@@ -47,6 +52,8 @@ Fixes kept in this fork for now (fork-specific code paths or not yet proposed up
   NullPointerException; `{}` after tool rounds is now also asked again like an empty reply.
 - Group reviews used the comments of the last group member for the reviewed change ("Pending review feedback comment is
   missing from Gerrit" on `/review --topic`).
+- Merge commits failed the review: Gerrit refuses their `git format-patch` ("Revision has more than 1 parent"). Merges
+  are not reviewed now, and a merge in a review group gets a patch header built from the commit.
 - Empty `grep`/`tree` results now say that they only cover the changed files, instead of `CONTEXT NOT PROVIDED`, which
   made the model retry the same search.
 
