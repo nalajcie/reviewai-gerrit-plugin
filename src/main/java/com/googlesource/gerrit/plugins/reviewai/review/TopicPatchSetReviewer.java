@@ -168,10 +168,12 @@ class TopicPatchSetReviewer {
           members, patchSets, singleReviewedChange, includeAiFailureDetails, preview);
       return;
     }
+    int changedLines = changedLines(publishedPatchSets);
     if (config.getReviewGroupSplitSingleProject()
         && publishedPatchSets.size() > 1
         && patchSets.stream().map(patchSet -> patchSet.change().getProjectName()).distinct().count()
-            == 1) {
+            == 1
+        && changedLines > config.getReviewGroupSplitMinChangedLines()) {
       // A relation chain in one project: one merged request reviewed mostly its first change.
       List<GerritChange> individualChanges = new ArrayList<>();
       individualChanges.add(singleReviewedChange);
@@ -180,9 +182,11 @@ class TopicPatchSetReviewer {
           .filter(memberChange -> memberChange != singleReviewedChange)
           .forEach(individualChanges::add);
       log.info(
-          "Review group of change {} is in one project; reviewing its {} reviewable changes one by"
-              + " one",
+          "Review group of change {} is in one project with {} changed lines (more than {});"
+              + " reviewing its {} reviewable changes one by one",
           triggeringChange.getFullChangeId(),
+          changedLines,
+          config.getReviewGroupSplitMinChangedLines(),
           individualChanges.size());
       changeSetData.setReviewScopeNote(
           String.format(
@@ -265,6 +269,20 @@ class TopicPatchSetReviewer {
       changeSetData.setReviewGroupChangesByPrefix(Map.of());
       changeSetData.setReviewedChangeCount(null);
     }
+  }
+
+  /** Lines the patches add or remove, without context and file headers. */
+  static int changedLines(List<TopicReviewPatchSet> patchSets) {
+    int count = 0;
+    for (TopicReviewPatchSet patchSet : patchSets) {
+      for (String line : patchSet.patchSet().split("\n")) {
+        if ((line.startsWith("+") && !line.startsWith("+++"))
+            || (line.startsWith("-") && !line.startsWith("---"))) {
+          count++;
+        }
+      }
+    }
+    return count;
   }
 
   /**

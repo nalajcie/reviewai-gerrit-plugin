@@ -308,6 +308,71 @@ public class ReviewGroupReviewerTest {
   }
 
   @Test
+  public void smallSingleProjectChainStaysMergedBelowTheChangedLinesThreshold() throws Exception {
+    // sat-core 19490 (2026-09-30): 5 changes of 10-18 lines cost 23 requests when split
+    when(config.getReviewGroupSplitSingleProject()).thenReturn(true);
+    when(config.getReviewGroupSplitMinChangedLines()).thenReturn(400);
+    GerritChange first = change("sat-core", 30, "adcs: fix fifo reference");
+    GerritChange second = change("sat-core", 31, "senslog: init cond var");
+    when(gerritClient.getPatchSet(first)).thenReturn(CORE_LIBS_PATCH);
+    when(gerritClient.getPatchSet(second)).thenReturn(CORE_LIBS_PATCH.replace("span.h", "b.c"));
+
+    reviewer.reviewGroup(
+        List.of(
+            new ReviewGroupMember(first, config, true),
+            new ReviewGroupMember(second, config, true)),
+        false);
+
+    verify(patchSetReviewer).getReviewReply(eq(first), anyString());
+    verify(patchSetReviewer, never()).review(any(), anyBoolean());
+  }
+
+  @Test
+  public void singleProjectChainAboveTheThresholdIsSplit() throws Exception {
+    when(config.getReviewGroupSplitSingleProject()).thenReturn(true);
+    when(config.getReviewGroupSplitMinChangedLines()).thenReturn(3);
+    GerritChange first = change("sensorbox", 40, "conf: add helpers");
+    GerritChange second = change("sensorbox", 41, "conf: use helpers");
+    when(gerritClient.getPatchSet(first)).thenReturn(CORE_LIBS_PATCH);
+    when(gerritClient.getPatchSet(second)).thenReturn(CORE_LIBS_PATCH.replace("span.h", "b.c"));
+
+    reviewer.reviewGroup(
+        List.of(
+            new ReviewGroupMember(first, config, true),
+            new ReviewGroupMember(second, config, true)),
+        false);
+
+    // 2 changed lines per change, 4 > 3
+    verify(patchSetReviewer).review(first, false);
+    verify(patchSetReviewer).review(second, false);
+    verify(patchSetReviewer, never()).getReviewReply(any(), anyString());
+  }
+
+  @Test
+  public void changedLinesCountAddedAndRemovedLinesOnly() {
+    GerritChange change = change("p", 1, "s");
+    String patch =
+        String.join(
+            "\n",
+            "Subject: [PATCH] s",
+            "---",
+            "diff --git a/f b/f",
+            "--- a/f",
+            "+++ b/f",
+            "@@ -1,3 +1,3 @@",
+            " same",
+            "-old",
+            "+new",
+            "+added");
+    assertEquals(
+        3,
+        TopicPatchSetReviewer.changedLines(
+            List.of(
+                new com.googlesource.gerrit.plugins.reviewai.review.topic.TopicReviewPatchSet(
+                    change, "p/", patch))));
+  }
+
+  @Test
   public void groupAcrossProjectsStaysMergedWhenSingleProjectSplitIsOn() throws Exception {
     when(config.getReviewGroupSplitSingleProject()).thenReturn(true);
 

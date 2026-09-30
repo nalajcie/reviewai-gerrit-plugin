@@ -357,6 +357,10 @@ repository is reviewed on its own, so the AI never sees the other half of such a
   in one project (a relation chain) is reviewed change by change, each with the member list and the other members as
   context, instead of as one merged patch. Groups across projects stay merged. In merged reviews of long chains the
   model reported findings almost only on the first change.
+- `reviewGroupSplitMinChangedLines` (fork): The default value is 0. With `reviewGroupSplitSingleProject`, a
+  single-project group is split only when its reviewable changes add and remove more lines than this (context lines
+  not counted). Smaller chains stay one merged review, which is cheaper: a split chain of 5 changes of 10-18 lines each
+  took 23 AI requests, mostly whole-file context.
 - `aiReviewWorkInProgress` (fork): The default value is false. When true, automatic and deferred reviews also cover Work
   In Progress changes, so that for example `aiReviewApplicableIf = label:Verified>=1` reviews a change as soon as CI
   verifies it, WIP or not. A review requested with `/review` always runs on WIP changes.

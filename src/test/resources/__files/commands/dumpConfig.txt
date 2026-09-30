@@ -80,6 +80,7 @@ ollamaThink: false
 patchContextBudgetLines: 0
 patchContextLines: 3
 patchFullFileMaxBytes: 0
+reviewGroupSplitMinChangedLines: 0
 reviewGroupSplitSingleProject: false
 selectiveLogLevelOverride:
 storePassword:

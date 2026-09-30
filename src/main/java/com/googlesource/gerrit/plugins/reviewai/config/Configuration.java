@@ -94,6 +94,7 @@ public class Configuration extends ConfigCore {
   private static final int DEFAULT_PATCH_CONTEXT_BUDGET_LINES = 0;
   private static final boolean DEFAULT_AI_REVIEW_WORK_IN_PROGRESS = false;
   private static final boolean DEFAULT_REVIEW_GROUP_SPLIT_SINGLE_PROJECT = false;
+  private static final int DEFAULT_REVIEW_GROUP_SPLIT_MIN_CHANGED_LINES = 0;
   private static final int DEFAULT_AI_REVIEWED_LABEL_VALUE = 1;
   private static final boolean DEFAULT_ENABLED_VOTING = false;
   private static final boolean DEFAULT_AI_PROJECT_INSTRUCTIONS_IN_REVIEWS = false;
@@ -168,6 +169,8 @@ public class Configuration extends ConfigCore {
   private static final String KEY_AI_REVIEW_WORK_IN_PROGRESS = "aiReviewWorkInProgress";
   private static final String KEY_REVIEW_GROUP_SPLIT_SINGLE_PROJECT =
       "reviewGroupSplitSingleProject";
+  private static final String KEY_REVIEW_GROUP_SPLIT_MIN_CHANGED_LINES =
+      "reviewGroupSplitMinChangedLines";
   private static final String KEY_AI_REVIEWED_LABEL = "aiReviewedLabel";
   private static final String KEY_AI_REVIEWED_LABEL_VALUE = "aiReviewedLabelValue";
   private static final String KEY_ENABLED_FILE_EXTENSIONS = "enabledFileExtensions";
@@ -414,6 +417,19 @@ public class Configuration extends ConfigCore {
   public boolean getReviewGroupSplitSingleProject() {
     return getBoolean(
         KEY_REVIEW_GROUP_SPLIT_SINGLE_PROJECT, DEFAULT_REVIEW_GROUP_SPLIT_SINGLE_PROJECT);
+  }
+
+  /**
+   * With {@link #getReviewGroupSplitSingleProject()}, a single-project group is split only when its
+   * reviewable changes add and remove more lines than this (context not counted); smaller chains
+   * stay one merged review. 0 (default) splits every single-project group.
+   */
+  public int getReviewGroupSplitMinChangedLines() {
+    return Math.max(
+        0,
+        getInt(
+            KEY_REVIEW_GROUP_SPLIT_MIN_CHANGED_LINES,
+            DEFAULT_REVIEW_GROUP_SPLIT_MIN_CHANGED_LINES));
   }
 
   /** Whether automatic reviews also cover Work In Progress changes; manual reviews always do. */
