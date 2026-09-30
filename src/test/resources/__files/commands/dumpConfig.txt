@@ -29,6 +29,9 @@ aiReviewCommitMessages: true
 aiReviewPatchSet: true
 aiReviewTemperature: 0.2
 aiReviewUsageInMessage: false
+aiReviewWorkInProgress: false
+aiReviewedLabel:
+aiReviewedLabelValue: 1
 aiSystemPromptInstructions: Act as a PatchSet Reviewer
 aiUploadedChunkSizeMb: 5
 codeContextPolicy: ON_DEMAND
@@ -74,6 +77,7 @@ ollamaContextWindow: 16384
 ollamaDomain: http://localhost:11434
 ollamaResponseLength: -1
 ollamaThink: false
+patchContextBudgetLines: 0
 patchContextLines: 3
 patchFullFileMaxBytes: 0
 selectiveLogLevelOverride:

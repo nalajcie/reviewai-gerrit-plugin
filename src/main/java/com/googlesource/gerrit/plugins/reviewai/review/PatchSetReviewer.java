@@ -25,6 +25,7 @@ import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerr
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.code.context.ondemand.CodeContextProjectResolver;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.messages.debug.DebugCodeBlocksReview;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.messages.review.RepeatedCommentReferenceFormatter;
+import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.patch.PatchContextBudget;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.patch.comment.GerritCommentRange;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.patch.filename.FilenameSanitizer;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.api.ai.AiReplyItem;
@@ -123,6 +124,7 @@ public class PatchSetReviewer {
     reviewBatches = new ArrayList<>();
     reviewScores = new ArrayList<>();
     changeSetData.setReviewRepeatedCommentsMessage(null);
+    changeSetData.setReviewContextSummary(null);
     reviewFeedbackLifecycle.reset(changeSetData);
     if (!changeSetData.shouldRequestAiReview()) {
       log.debug(
@@ -425,11 +427,15 @@ public class PatchSetReviewer {
 
   AiResponseContent getReviewReply(GerritChange change, String patchSet) throws Exception {
     log.debug("Generating review reply for patch set.");
-    List<String> patchLines = Arrays.asList(patchSet.split("\n"));
-    if (patchLines.size() > config.getMaxReviewLines()) {
+    PatchContextBudget.Result fitted = fitToContextBudget(change, patchSet);
+    patchSet =
+        fitted.shortened()
+            ? ReviewContextSummary.patchNote(fitted) + "\n\n" + fitted.patch()
+            : fitted.patch();
+    if (fitted.lines() > config.getMaxReviewLines()) {
       log.warn(
           "Patch set too large for review, size: {}, max allowed: {}",
-          patchLines.size(),
+          fitted.lines(),
           config.getMaxReviewLines());
       changeSetData.setReviewSystemMessage(
           String.format(SPLIT_REVIEW_MSG, config.getMaxReviewLines()));
@@ -451,6 +457,40 @@ public class PatchSetReviewer {
     AiResponseContent response = openAiClient.ask(changeSetData, change, patchSet);
     changeSetData.getAiRequestCancellation().throwIfSupersessionRequested();
     return response;
+  }
+
+  /**
+   * Shortens the patch and the incremental patch of a follow-up review to {@code
+   * patchContextBudgetLines}, and records what the AI gets: the shortened files for the code
+   * context tools and a summary for the review message and the request preview.
+   */
+  private PatchContextBudget.Result fitToContextBudget(GerritChange change, String patchSet) {
+    int budget = config.getPatchContextBudgetLines();
+    int minContextLines = config.getPatchContextLines();
+    PatchContextBudget.Result fitted = PatchContextBudget.fit(patchSet, budget, minContextLines);
+    Set<String> shortenedFiles = new LinkedHashSet<>(fitted.shortenedFiles().keySet());
+    String incrementalPatchSet = changeSetData.getIncrementalPatchSet();
+    if (incrementalPatchSet != null && !incrementalPatchSet.isBlank()) {
+      PatchContextBudget.Result incremental =
+          PatchContextBudget.fit(incrementalPatchSet, budget, minContextLines);
+      changeSetData.setIncrementalPatchSet(incremental.patch());
+      shortenedFiles.addAll(incremental.shortenedFiles().keySet());
+    }
+    changeSetData.setPatchContextShortenedFiles(Set.copyOf(shortenedFiles));
+    String summary =
+        ReviewContextSummary.format(
+            localizer, config, fitted, changeSetData.getReviewedChangeCount());
+    changeSetData.setReviewContextSummary(summary);
+    if (summary != null && changeSetData.getRequestPreview() != null) {
+      changeSetData.getRequestPreview().note(summary.replace("_", ""));
+    }
+    log.info(
+        "Review context for {}: {} of {} patch lines sent, shortened files: {}",
+        change.getFullChangeId(),
+        fitted.lines(),
+        fitted.originalLines(),
+        fitted.shortenedFiles());
+    return fitted;
   }
 
   Integer getReviewScore(GerritChange change, AiResponseContent reviewReply) {

@@ -135,7 +135,10 @@ public class GerritClientReviewTest {
     ArgumentCaptor<ReviewInput> reviewInputCaptor = ArgumentCaptor.forClass(ReviewInput.class);
     verify(revisionApi).review(reviewInputCaptor.capture());
     assertTrue(
-        reviewInputCaptor.getValue().message.endsWith("usage: gemini-3.8-flash, 1, 23k, 1.4k, $0.019"));
+        reviewInputCaptor
+            .getValue()
+            .message
+            .endsWith("usage: gemini-3.8-flash, 1, 23k, 1.4k, $0.019"));
   }
 
   @Test
@@ -215,9 +218,125 @@ public class GerritClientReviewTest {
     assertTrue(capturedMessage().contains("No update to show"));
   }
 
+  @Test
+  public void completedReviewVotesTheReviewedLabel() throws Exception {
+    when(config.getAiReviewedLabel()).thenReturn("AI-Review");
+    when(config.getAiReviewedLabelValue()).thenReturn(1);
+
+    client.setReview(change, List.of(), changeSetData);
+
+    assertEquals(Map.of("AI-Review", (short) 1), capturedInput().labels);
+  }
+
+  @Test
+  public void requestedReviewOnACommentEventVotesTheReviewedLabel() throws Exception {
+    when(config.getAiReviewedLabel()).thenReturn("AI-Review");
+    when(config.getAiReviewedLabelValue()).thenReturn(1);
+    change.setIsCommentEvent(true);
+    changeSetData.setForcedReview(true);
+
+    client.setReview(change, List.of(new ReviewBatch("Review comment")), changeSetData);
+
+    assertEquals(Map.of("AI-Review", (short) 1), capturedInput().labels);
+  }
+
+  @Test
+  public void chatReplyDoesNotVoteTheReviewedLabel() throws Exception {
+    lenient().when(config.getAiReviewedLabel()).thenReturn("AI-Review");
+    change.setIsCommentEvent(true);
+
+    client.setReview(change, List.of(new ReviewBatch("Answer")), changeSetData);
+
+    assertNull(capturedInput().labels);
+  }
+
+  @Test
+  public void failedReviewDoesNotVoteTheReviewedLabel() throws Exception {
+    lenient().when(config.getAiReviewedLabel()).thenReturn("AI-Review");
+    changeSetData.setReviewSystemMessage("AI request failed");
+
+    client.setReview(change, List.of(), changeSetData);
+
+    assertNull(capturedInput().labels);
+  }
+
+  @Test
+  public void commitMessageOnlyReviewDoesNotVoteTheReviewedLabel() throws Exception {
+    lenient().when(config.getAiReviewedLabel()).thenReturn("AI-Review");
+    changeSetData.setReviewScope(ReviewScope.COMMIT_MESSAGE);
+
+    client.setReview(change, List.of(new ReviewBatch("Subject is vague")), changeSetData);
+
+    assertNull(capturedInput().labels);
+  }
+
+  @Test
+  public void refusedReviewedLabelVoteStillPostsTheReview() throws Exception {
+    when(config.getAiReviewedLabel()).thenReturn("AI-Review");
+    when(config.getAiReviewedLabelValue()).thenReturn(1);
+    List<Map<String, Short>> postedLabels = new ArrayList<>();
+    when(revisionApi.review(any(ReviewInput.class)))
+        .thenAnswer(
+            invocation -> {
+              ReviewInput input = invocation.getArgument(0);
+              postedLabels.add(input.labels == null ? null : new LinkedHashMap<>(input.labels));
+              if (input.labels != null && input.labels.containsKey("AI-Review")) {
+                throw new com.google.gerrit.extensions.restapi.AuthException(
+                    "Applying label \"AI-Review\": 1 is restricted");
+              }
+              return reviewResult;
+            });
+
+    client.setReview(change, List.of(new ReviewBatch("Review comment")), changeSetData);
+
+    assertEquals(2, postedLabels.size());
+    assertEquals(Map.of("AI-Review", (short) 1), postedLabels.get(0));
+    assertNull(postedLabels.get(1));
+  }
+
+  @Test
+  public void noReviewedLabelConfiguredVotesNothing() throws Exception {
+    client.setReview(change, List.of(new ReviewBatch("Review comment")), changeSetData);
+
+    assertNull(capturedInput().labels);
+  }
+
+  @Test
+  public void reviewMessageSaysWhatWasSentToTheAi() throws Exception {
+    changeSetData.setReviewContextSummary("_Sent to the AI: the patch of this change._");
+    ReviewBatch inlineComment = new ReviewBatch("Inline comment");
+    inlineComment.setFilename("src/Example.java");
+    inlineComment.setLine(42);
+
+    client.setReview(change, List.of(inlineComment), changeSetData);
+
+    assertTrue(capturedMessage().contains("_Sent to the AI: the patch of this change._"));
+  }
+
+  @Test
+  public void chatReplyDoesNotRepeatWhatWasSentToTheAi() throws Exception {
+    lenient().when(localizer.getText("message.empty.review")).thenReturn("No update to show");
+    changeSetData.setReviewContextSummary("_Sent to the AI: the patch of this change._");
+    change.setIsCommentEvent(true);
+
+    client.setReview(change, List.of(new ReviewBatch("Answer")), changeSetData);
+
+    String message = capturedMessage();
+    assertTrue(message == null || !message.contains("Sent to the AI"));
+  }
+
+  private ReviewInput capturedInput() throws Exception {
+    ArgumentCaptor<ReviewInput> reviewInputCaptor = ArgumentCaptor.forClass(ReviewInput.class);
+    verify(revisionApi).review(reviewInputCaptor.capture());
+    return reviewInputCaptor.getValue();
+  }
+
   private void stubNoIssuesTexts() {
-    when(localizer.getText("message.review.no.issues")).thenReturn("Reviewed %s of patch set %s: no new issues.");
-    lenient().when(localizer.getText("message.review.no.issues.full")).thenReturn("the code and the commit message");
+    when(localizer.getText("message.review.no.issues"))
+        .thenReturn("Reviewed %s of patch set %s: no new issues.");
+    lenient()
+        .when(localizer.getText("message.review.no.issues.full"))
+        .thenReturn("the code and the commit message");
     lenient().when(localizer.getText("message.review.no.issues.code")).thenReturn("the code");
   }
 

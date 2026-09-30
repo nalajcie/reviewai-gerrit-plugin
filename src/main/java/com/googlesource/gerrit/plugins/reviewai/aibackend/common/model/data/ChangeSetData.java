@@ -82,6 +82,13 @@ public class ChangeSetData {
   private transient String reviewGroupHeader;
   // Tells the user why a group review covered less than they asked for; shown in the message.
   private transient String reviewScopeNote;
+  // What the AI got in the last review request, for the review message ("Sent to the AI: ...")
+  private transient String reviewContextSummary;
+  // Changed files whose patch context was shortened to fit patchContextBudgetLines, as their
+  // paths appear in the patch; the code context tools return them instead of pointing at the patch
+  private transient Set<String> patchContextShortenedFiles = Set.of();
+  // Number of changes whose patches the reviewed patch merges (a review group), null for one
+  private transient Integer reviewedChangeCount;
   // Receives notes for the Review Agent panel while the review runs (the pending request's notice)
   private transient Consumer<String> reviewProgressListener;
   // Read-only repositories exposed to the on-demand code context tools, resolved once per review.
@@ -199,6 +206,9 @@ public class ChangeSetData {
     copy.setReviewGroupChangesByPrefix(reviewGroupChangesByPrefix);
     copy.setReviewGroupHeader(reviewGroupHeader);
     copy.setReviewScopeNote(reviewScopeNote);
+    copy.setReviewContextSummary(reviewContextSummary);
+    copy.setPatchContextShortenedFiles(patchContextShortenedFiles);
+    copy.setReviewedChangeCount(reviewedChangeCount);
     copy.setReviewProgressListener(reviewProgressListener);
     copy.setSuggestionReviewPass(suggestionReviewPass);
     copy.setCodeContextProjects(codeContextProjects);

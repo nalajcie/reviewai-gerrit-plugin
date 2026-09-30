@@ -153,22 +153,22 @@ public class ReviewGroupReviewerTest {
   }
 
   @Test
-  public void reviewsOnlyTriggeringChangeWithMemberListWhenGroupIsTooLarge() throws Exception {
+  public void reviewsEachReviewableMemberOnItsOwnWhenGroupIsTooLarge() throws Exception {
     when(config.getMaxReviewLines()).thenReturn(5);
     when(localizer.getText("message.review.group.over.limit"))
-        .thenReturn("Only this change: %d changes, %d lines, limit %d");
-    List<String> headers = new ArrayList<>();
+        .thenReturn("One by one: %d changes, %d lines, limit %d");
+    Map<GerritChange, String> headers = new java.util.LinkedHashMap<>();
     List<String> scopeNotes = new ArrayList<>();
     List<String> progress = new ArrayList<>();
     changeSetData.setReviewProgressListener(progress::add);
     doAnswer(
             invocation -> {
-              headers.add(changeSetData.getReviewGroupHeader());
+              headers.put(invocation.getArgument(0), changeSetData.getReviewGroupHeader());
               scopeNotes.add(changeSetData.getReviewScopeNote());
               return null;
             })
         .when(patchSetReviewer)
-        .review(superproject, false);
+        .review(any(), eq(false));
 
     reviewer.reviewGroup(members(), false);
 
@@ -176,15 +176,99 @@ public class ReviewGroupReviewerTest {
     order.verify(gerritClient).getPatchSet(coreLibs);
     order.verify(gerritClient).retrievePatchSetInfo(superproject);
     order.verify(patchSetReviewer).review(superproject, false);
+    order.verify(gerritClient).retrievePatchSetInfo(coreLibs);
+    order.verify(patchSetReviewer).review(coreLibs, false);
+    // the context-only member gets no review of its own
+    verify(patchSetReviewer, never()).review(eq(prime), anyBoolean());
     verify(patchSetReviewer, never()).getReviewReply(any(), anyString());
     verify(patchSetReviewer, never()).publishTopicReviewPart(any(), any(), any(), any());
-    assertTrue(headers.getFirst().contains("ReviewAI review group members:"));
-    assertTrue(headers.getFirst().contains("Only the patch of change 10 is included below"));
+    assertEquals(List.of(superproject, coreLibs), new ArrayList<>(headers.keySet()));
+    assertTrue(headers.get(superproject).contains("ReviewAI review group members:"));
+    assertTrue(headers.get(superproject).contains("Only the patch of change 10 is included below"));
+    assertTrue(headers.get(coreLibs).contains("Only the patch of change 11 is included below"));
     assertNull(changeSetData.getReviewGroupHeader());
-    assertTrue(scopeNotes.getFirst().matches("Only this change: \\d changes, \\d+ lines, limit 5"));
+    assertEquals(2, scopeNotes.size());
+    assertTrue(scopeNotes.getFirst().matches("One by one: \\d changes, \\d+ lines, limit 5"));
     assertNull(changeSetData.getReviewScopeNote());
-    // reported before the review runs, for the waiting Review Agent panel
+    // reported before the reviews run, for the waiting Review Agent panel
     assertEquals(List.of(scopeNotes.getFirst()), progress);
+  }
+
+  @Test
+  public void failingMemberReviewDoesNotStopTheOtherMembers() throws Exception {
+    when(config.getMaxReviewLines()).thenReturn(5);
+    when(localizer.getText("message.review.group.over.limit")).thenReturn("%d %d %d");
+    IllegalStateException failure = new IllegalStateException("Gerrit refused the review");
+    doAnswer(
+            invocation -> {
+              throw failure;
+            })
+        .when(patchSetReviewer)
+        .review(superproject, false);
+
+    try {
+      reviewer.reviewGroup(members(), false);
+      org.junit.Assert.fail("the member failure is rethrown after the other reviews");
+    } catch (IllegalStateException e) {
+      assertEquals(failure, e);
+    }
+
+    verify(patchSetReviewer).review(coreLibs, false);
+    assertNull(changeSetData.getReviewScopeNote());
+  }
+
+  @Test
+  public void supersededMemberReviewStopsTheGroup() throws Exception {
+    when(config.getMaxReviewLines()).thenReturn(5);
+    when(localizer.getText("message.review.group.over.limit")).thenReturn("%d %d %d");
+    doAnswer(
+            invocation -> {
+              throw new com.googlesource.gerrit.plugins.reviewai.errors.exceptions
+                  .AiRequestSupersededException("new patch set");
+            })
+        .when(patchSetReviewer)
+        .review(superproject, false);
+
+    try {
+      reviewer.reviewGroup(members(), false);
+      org.junit.Assert.fail("supersession is rethrown");
+    } catch (
+        com.googlesource.gerrit.plugins.reviewai.errors.exceptions.AiRequestSupersededException
+            expected) {
+      // expected
+    }
+    verify(patchSetReviewer, never()).review(coreLibs, false);
+  }
+
+  @Test
+  public void contextBudgetDecidesWhetherTheGroupFitsAndCountsTheMergedChanges() throws Exception {
+    StringBuilder longFile = new StringBuilder("diff --git a/src/big.c b/src/big.c\n");
+    longFile.append("--- a/src/big.c\n+++ b/src/big.c\n@@ -1,200 +1,200 @@\n");
+    for (int i = 1; i <= 200; i++) {
+      longFile.append(i == 100 ? "-old\n+new\n" : " line" + i + "\n");
+    }
+    when(gerritClient.getPatchSet(coreLibs)).thenReturn(longFile.toString());
+    when(config.getMaxReviewLines()).thenReturn(80);
+    when(config.getPatchContextBudgetLines()).thenReturn(50);
+    when(config.getPatchContextLines()).thenReturn(3);
+    List<Integer> counts = new ArrayList<>();
+    doAnswer(
+            invocation -> {
+              counts.add(changeSetData.getReviewedChangeCount());
+              return reply;
+            })
+        .when(patchSetReviewer)
+        .getReviewReply(any(), anyString());
+
+    reviewer.reviewGroup(members(), false);
+
+    // without the budget the merged patch (header + 3 patches) is longer than 80 lines
+    ArgumentCaptor<String> mergedPatch = ArgumentCaptor.forClass(String.class);
+    verify(patchSetReviewer).getReviewReply(eq(superproject), mergedPatch.capture());
+    assertTrue(mergedPatch.getValue().split("\n").length > 80);
+    verify(patchSetReviewer, never()).review(any(), anyBoolean());
+    assertEquals(List.of(3), counts);
+    assertNull(changeSetData.getReviewedChangeCount());
   }
 
   @Test
@@ -215,19 +299,21 @@ public class ReviewGroupReviewerTest {
   }
 
   @Test
-  public void previewOfTooLargeGroupPreviewsOnlyTheTriggeringChange() throws Exception {
+  public void previewOfTooLargeGroupPreviewsEachReviewableMember() throws Exception {
     when(config.getMaxReviewLines()).thenReturn(5);
     when(localizer.getText("message.review.group.over.limit"))
-        .thenReturn("Only this change: %d changes, %d lines, limit %d");
+        .thenReturn("One by one: %d changes, %d lines, limit %d");
     AiRequestPreview preview = new AiRequestPreview(false);
     changeSetData.setRequestPreview(preview);
 
     reviewer.previewGroup(members());
 
     verify(patchSetReviewer).preview(superproject);
+    verify(patchSetReviewer).preview(coreLibs);
+    verify(patchSetReviewer, never()).preview(prime);
     verify(patchSetReviewer, never()).review(any(), anyBoolean());
     verify(patchSetReviewer, never()).publishTopicReviewPart(any(), any(), any(), any());
-    assertTrue(preview.getNotes().getFirst().startsWith("Only this change: 3 changes"));
+    assertTrue(preview.getNotes().getFirst().startsWith("One by one: 3 changes"));
     assertNull(changeSetData.getReviewScopeNote());
   }
 

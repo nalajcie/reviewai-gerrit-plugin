@@ -133,6 +133,113 @@ public class PatchSetReviewerTest {
     reviewer.getReviewReply(change, "diff");
   }
 
+  private static String wholeFileDiff(String path, int lines, int changedLine) {
+    StringBuilder diff = new StringBuilder("diff --git a/" + path + " b/" + path + "\n");
+    diff.append("--- a/").append(path).append("\n+++ b/").append(path).append('\n');
+    diff.append("@@ -1,").append(lines).append(" +1,").append(lines).append(" @@\n");
+    for (int i = 1; i <= lines; i++) {
+      diff.append(i == changedLine ? "-old\n+new\n" : " line " + i + "\n");
+    }
+    return diff.toString();
+  }
+
+  @Test
+  public void patchLongerThanTheLimitIsShortenedToTheBudgetAndReviewed() throws Exception {
+    Configuration config = mock(Configuration.class);
+    when(config.getLocaleDefault()).thenReturn(java.util.Locale.ROOT);
+    when(config.getMaxReviewLines()).thenReturn(100);
+    when(config.getPatchContextBudgetLines()).thenReturn(60);
+    when(config.getPatchContextLines()).thenReturn(3);
+    when(config.getPatchFullFileMaxBytes()).thenReturn(65536);
+    ChangeSetData changeSetData = new ChangeSetData(1);
+    changeSetData.setIncrementalPatchSet(wholeFileDiff("src/old.c", 300, 10));
+    GerritChange change = change();
+    IAiClient aiClient = mock(IAiClient.class);
+    org.mockito.ArgumentCaptor<String> sentPatch =
+        org.mockito.ArgumentCaptor.forClass(String.class);
+    when(aiClient.ask(
+            org.mockito.ArgumentMatchers.eq(changeSetData),
+            org.mockito.ArgumentMatchers.eq(change),
+            sentPatch.capture()))
+        .thenReturn(new AiResponseContent("ok"));
+    PatchSetReviewer reviewer =
+        new PatchSetReviewer(
+            mock(GerritClient.class),
+            config,
+            changeSetData,
+            Providers.of(mock(GerritClientReview.class)),
+            aiClient,
+            new Localizer(config),
+            mock(PatchSetReviewConversationRecorder.class),
+            mock(ReviewConcernPublisher.class),
+            mock(ReviewFeedbackLifecycle.class),
+            mock(AiReviewApplicabilityChecker.class),
+            null,
+            null);
+
+    AiResponseContent response =
+        reviewer.getReviewReply(change, wholeFileDiff("src/meter.c", 500, 250));
+
+    org.junit.Assert.assertNotNull(response);
+    assertNull(changeSetData.getReviewSystemMessage());
+    String patch = sentPatch.getValue();
+    org.junit.Assert.assertTrue(
+        patch.startsWith("NOTE: to fit the review budget, these changed files show only"));
+    org.junit.Assert.assertTrue(patch.contains("src/meter.c (25 lines)"));
+    org.junit.Assert.assertTrue(patch.contains("@@ -225,51 +225,51 @@"));
+    assertEquals(
+        java.util.Set.of("src/meter.c", "src/old.c"),
+        changeSetData.getPatchContextShortenedFiles());
+    org.junit.Assert.assertTrue(changeSetData.getIncrementalPatchSet().split("\n").length <= 60);
+    assertEquals(
+        "_Sent to the AI: the patch of this change, 1 changed files in 56 patch lines (about"
+            + " 110 tokens); changed files up to 64 KB with their whole content, and to fit the"
+            + " budget of 60 lines (`patchContextBudgetLines`) 1 file with 25 lines of context._",
+        changeSetData
+            .getReviewContextSummary()
+            .replaceAll("about \\d+ tokens", "about 110 tokens"));
+  }
+
+  @Test
+  public void patchWithinTheBudgetIsSentAsItIs() throws Exception {
+    Configuration config = mock(Configuration.class);
+    when(config.getLocaleDefault()).thenReturn(java.util.Locale.ROOT);
+    when(config.getMaxReviewLines()).thenReturn(1000);
+    when(config.getPatchContextBudgetLines()).thenReturn(600);
+    when(config.getPatchContextLines()).thenReturn(3);
+    ChangeSetData changeSetData = new ChangeSetData(1);
+    changeSetData.setReviewedChangeCount(3);
+    GerritChange change = change();
+    IAiClient aiClient = mock(IAiClient.class);
+    String diff = wholeFileDiff("src/meter.c", 50, 25);
+    when(aiClient.ask(changeSetData, change, diff)).thenReturn(new AiResponseContent("ok"));
+    PatchSetReviewer reviewer =
+        new PatchSetReviewer(
+            mock(GerritClient.class),
+            config,
+            changeSetData,
+            Providers.of(mock(GerritClientReview.class)),
+            aiClient,
+            new Localizer(config),
+            mock(PatchSetReviewConversationRecorder.class),
+            mock(ReviewConcernPublisher.class),
+            mock(ReviewFeedbackLifecycle.class),
+            mock(AiReviewApplicabilityChecker.class),
+            null,
+            null);
+
+    org.junit.Assert.assertNotNull(reviewer.getReviewReply(change, diff));
+    assertEquals(java.util.Set.of(), changeSetData.getPatchContextShortenedFiles());
+    org.junit.Assert.assertTrue(
+        changeSetData
+            .getReviewContextSummary()
+            .startsWith("_Sent to the AI: the merged patch of 3 changes, 1 changed files in 55"));
+    org.junit.Assert.assertTrue(
+        changeSetData
+            .getReviewContextSummary()
+            .endsWith("3 lines of context around each change._"));
+  }
+
   private static PatchSetReviewer reviewer() {
     Configuration config = mock(Configuration.class);
     when(config.isVotingEnabled()).thenReturn(true);

@@ -78,6 +78,18 @@ public class OnDemandCodeContextToolsTest extends TestBase {
   }
 
   @Test
+  public void getContentReturnsChangedFilesWhoseContextWasShortened() throws Exception {
+    when(config.getPatchFullFileMaxBytes()).thenReturn(64 * 1024);
+    when(config.getEnabledFileExtensions()).thenReturn(List.of("py"));
+    when(gitRepoFiles.getPatchSetFileForTool(change, "stats/demo.py"))
+        .thenReturn(new GitRepoFiles.ToolFileContent("print(1)", 40_000, false, false));
+    when(gitRepoFiles.getPatchSetChangedFiles(change)).thenReturn(Set.of("stats/demo.py"));
+    tools.withShortenedFiles(Set.of("reviewai-topic-change-0/stats/stats/demo.py"));
+
+    assertEquals("print(1)", tools.execute("get_content", "{\"file_path\":\"stats/demo.py\"}"));
+  }
+
+  @Test
   public void getContentPointsToThePatchForChangedFilesShownInFull() throws Exception {
     when(config.getPatchFullFileMaxBytes()).thenReturn(64 * 1024);
     when(config.getEnabledFileExtensions()).thenReturn(List.of("py"));
@@ -127,7 +139,8 @@ public class OnDemandCodeContextToolsTest extends TestBase {
     when(config.getCodeContextSearchScope()).thenReturn(CodeContextSearchScope.REPOSITORY);
     tools = new OnDemandCodeContextTools(config, change, gitRepoFiles);
     when(gitRepoFiles.grepPatchSetRepository(config, change, "", "def upsert"))
-        .thenReturn(new GitRepoFiles.BoundedGrep(List.of("lib/db.py:103: def upsert(cur):"), 4, false));
+        .thenReturn(
+            new GitRepoFiles.BoundedGrep(List.of("lib/db.py:103: def upsert(cur):"), 4, false));
 
     String output = tools.execute("grep", "{\"string\":\"def upsert\"}");
 
@@ -280,8 +293,7 @@ public class OnDemandCodeContextToolsTest extends TestBase {
     when(gitRepoFiles.getPatchSetChangedFiles(change)).thenReturn(Set.of("changed.py"));
     when(gitRepoFiles.grepPatchSet(config, change, "def upsert", Set.of("changed.py")))
         .thenReturn(List.of());
-    when(gitRepoFiles.getPatchSetFileTree(config, change, "lib"))
-        .thenReturn(List.of("lib/db.py"));
+    when(gitRepoFiles.getPatchSetFileTree(config, change, "lib")).thenReturn(List.of("lib/db.py"));
 
     assertTrue(
         tools

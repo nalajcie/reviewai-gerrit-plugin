@@ -980,8 +980,9 @@ public class LangChainClient extends AiClientBase implements IAiClient {
           case OnDemandCodeContextTools.GET_CONTENT ->
               config.getPatchFullFileMaxBytes() > 0
                   ? String.format(
-                      "Changed files up to %d KB are already shown in full in the patch: do not"
-                          + " request them, use this for other files.",
+                      "Changed files up to %d KB are already shown in full in the patch, unless"
+                          + " a note above the patch lists them as shortened: do not request the"
+                          + " ones shown in full, use this for other files.",
                       config.getPatchFullFileMaxBytes() / 1024)
                   : null;
           default -> null;

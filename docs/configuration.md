@@ -309,8 +309,9 @@ repository is reviewed on its own, so the AI never sees the other half of such a
   to. The ON_DEMAND tools resolve prefixed paths to that member's repository at its current Patch Set.
 - Gitlink updates are kept and rendered as `submodule <path>: <old> -> <new>`, followed by
   `(= change <N> in <project>)` when the new commit is the current revision of another member.
-- When the merged patch exceeds `maxReviewLines`, only the triggering change is reviewed, with the member list
-  prepended, and the fallback is logged.
+- The merged patch is first fitted to `patchContextBudgetLines` (when set). When it still exceeds `maxReviewLines`,
+  each reviewable member is reviewed on its own, the triggering change first, with the member list prepended and the
+  other members as context. A member whose review fails does not stop the others. The review message says so.
 
 ## Optional Parameters
 
@@ -345,7 +346,17 @@ repository is reviewed on its own, so the AI never sees the other half of such a
 - `aiCommentTemperature`: Specifies the temperature setting for AI when replying to a comment, with a default setting of
   1.0.
 - `aiReviewPatchSet`: Set to true by default. When switched to false, it disables the automatic review of Patch Sets as
-  they are created or updated.
+  they are created or updated. A review requested with `/review` (or the Review Agent panel) still runs (fork).
+- `aiReviewWorkInProgress` (fork): The default value is false. When true, automatic and deferred reviews also cover Work
+  In Progress changes, so that for example `aiReviewApplicableIf = label:Verified>=1` reviews a change as soon as CI
+  verifies it, WIP or not. A review requested with `/review` always runs on WIP changes.
+- `aiReviewedLabel` (fork): Empty by default. A label, for example `AI-Review`, that the plugin votes
+  `aiReviewedLabelValue` (default 1) on every change a review completed: automatic, deferred and requested reviews,
+  including reviews without findings and every member of a review group. Replies in comment threads,
+  commit-message-only reviews and failed reviews vote nothing. The label must exist and the AI user must be allowed to
+  vote it; when Gerrit refuses the vote, the review is posted without it and a warning is logged. Give the label a
+  `copyCondition` (for example `changekind:NO_CHANGE OR changekind:TRIVIAL_REBASE OR changekind:NO_CODE_CHANGE`) so
+  that it is kept on trivial rebases and dropped on new code.
 - `aiReviewCommitMessages`: The default value is true. When enabled, this option also verifies if the commit message
   matches with the content of the Change Set.
 - `aiReviewApplicableIf`: Gerrit submit-requirement expression that must match before an automatic AI review starts.
@@ -419,6 +430,15 @@ commitMessageDirective = "A ticket trailer (for example Bug: 123) is required."
   `get_content` call for such a file returns a note pointing to the patch. Note that the context lines count towards
   `maxReviewLines`. (`aiFullFileReview` only affects the Gerrit diff used to place comments, not the patch sent to
   the model.)
+- `patchContextBudgetLines` (fork): The default value is 0 (off). Line budget of the patch sent to the AI. When the patch
+  (with whole files from `patchFullFileMaxBytes`) is longer, files get less context around their hunks, file by file,
+  the file that saves the most lines first: 25 lines, then 10, then `patchContextLines`, until the patch fits.
+  Changed lines are never dropped. The patch then starts with a note listing the shortened files, `get_content`
+  returns them, and `maxReviewLines` applies to the fitted patch. The same budget applies to the incremental patch of a
+  follow-up review. Every review message ends with what was sent, for example
+  `Sent to the AI: the merged patch of 3 changes, 14 changed files in 2728 patch lines (about 22k tokens); changed
+  files up to 64 KB with their whole content, and to fit the budget of 3000 lines (patchContextBudgetLines) 4 files
+  with 25 lines of context.`
 - `codeContextPolicy`: Defines the code context policy used when AI needs repository context outside the formatted
   patch. The default value is `NONE`.
   The currently supported policies are:

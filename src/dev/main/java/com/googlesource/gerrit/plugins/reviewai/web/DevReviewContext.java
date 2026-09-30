@@ -186,6 +186,15 @@ public class DevReviewContext implements RestReadView<RevisionResource> {
     @SerializedName("patch_full_file_max_bytes")
     public int patchFullFileMaxBytes;
 
+    @SerializedName("patch_context_budget_lines")
+    public int patchContextBudgetLines;
+
+    @SerializedName("ai_review_work_in_progress")
+    public boolean aiReviewWorkInProgress;
+
+    @SerializedName("ai_reviewed_label")
+    public String aiReviewedLabel;
+
     @SerializedName("max_review_lines")
     public int maxReviewLines;
 
@@ -224,6 +233,9 @@ public class DevReviewContext implements RestReadView<RevisionResource> {
       output.maxToolResponseRounds = config.getAiMaxToolResponseRounds();
       output.patchContextLines = config.getPatchContextLines();
       output.patchFullFileMaxBytes = config.getPatchFullFileMaxBytes();
+      output.patchContextBudgetLines = config.getPatchContextBudgetLines();
+      output.aiReviewWorkInProgress = config.getAiReviewWorkInProgress();
+      output.aiReviewedLabel = config.getAiReviewedLabel();
       output.maxReviewLines = config.getMaxReviewLines();
       output.projectInstructionsInReviews = config.getAiProjectInstructionsInReviews();
       output.directives = config.getDirective();

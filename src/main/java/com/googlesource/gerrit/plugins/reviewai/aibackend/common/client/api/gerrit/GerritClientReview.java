@@ -29,6 +29,7 @@ import com.google.gerrit.extensions.api.changes.ReviewInput.CommentInput;
 import com.google.gerrit.extensions.api.changes.ReviewResult;
 import com.google.gerrit.extensions.client.Comment;
 import com.google.gerrit.extensions.common.CommentInfo;
+import com.google.gerrit.extensions.restapi.RestApiException;
 import com.google.gerrit.server.util.ManualRequestContext;
 import com.google.inject.Inject;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.api.ai.AiResponseContent;
@@ -182,7 +183,7 @@ public class GerritClientReview extends GerritClientAccount {
       change.requireCurrentRevision(changeApi);
       Optional<Set<String>> existingCommentIds =
           concernBinder.snapshotCommentIds(changeApi, reviewInput.tag);
-      ReviewResult result = change.getRevisionApi(changeApi).review(reviewInput);
+      ReviewResult result = postReview(changeApi, reviewInput);
 
       if (!Strings.isNullOrEmpty(result.error)) {
         log.error("Review setting failed with status code: {}", result.error);
@@ -191,6 +192,33 @@ public class GerritClientReview extends GerritClientAccount {
       ChangeApi refreshedChangeApi = change.getChangeApi(config);
       return concernBinder.bind(
           refreshedChangeApi, reviewBatches, reviewInput.tag, existingCommentIds);
+    }
+  }
+
+  /**
+   * Posts the review. A vote on {@code aiReviewedLabel} that Gerrit refuses (label missing in the
+   * project, no permission) must not cost the review: it is posted again without the vote.
+   */
+  private ReviewResult postReview(ChangeApi changeApi, ReviewInput reviewInput) throws Exception {
+    String reviewedLabel = reviewedLabel();
+    try {
+      return change.getRevisionApi(changeApi).review(reviewInput);
+    } catch (RestApiException e) {
+      if (reviewedLabel == null
+          || reviewInput.labels == null
+          || !reviewInput.labels.containsKey(reviewedLabel)) {
+        throw e;
+      }
+      log.warn(
+          "Could not vote {} on change {} ({}); posting the review without the vote",
+          reviewedLabel,
+          change.getFullChangeId(),
+          e.getMessage());
+      reviewInput.labels.remove(reviewedLabel);
+      if (reviewInput.labels.isEmpty()) {
+        reviewInput.labels = null;
+      }
+      return change.getRevisionApi(changeApi).review(reviewInput);
     }
   }
 
@@ -230,6 +258,9 @@ public class GerritClientReview extends GerritClientAccount {
       if (reviewScore != null) {
         reviewInput.label(LabelId.CODE_REVIEW, reviewScore);
       }
+      if (reviewedLabel() != null && isCompletedReview(changeSetData)) {
+        reviewInput.label(reviewedLabel(), config.getAiReviewedLabelValue());
+      }
     }
     if (!shouldSuppressSystemMessage(changeSetData, reviewScore)) {
       updateSystemMessage(
@@ -244,6 +275,27 @@ public class GerritClientReview extends GerritClientAccount {
       reviewInput.comments = comments;
     }
     return reviewInput;
+  }
+
+  /** The label voted on completed reviews, null when none is configured. */
+  private String reviewedLabel() {
+    String label = config.getAiReviewedLabel();
+    return label == null || label.isBlank() ? null : label;
+  }
+
+  /**
+   * Whether this is the result of a review of the patch set (automatic, deferred or requested with
+   * a command), as opposed to replies in comment threads, a commit-message-only or suggestion pass.
+   * Only a completed review is marked with {@code aiReviewedLabel}; failures set a system message.
+   */
+  private boolean isCompletedReview(ChangeSetData changeSetData) {
+    boolean review =
+        !Boolean.TRUE.equals(change.getIsCommentEvent())
+            || Boolean.TRUE.equals(changeSetData.getForcedReview());
+    return review
+        && changeSetData.getReviewSystemMessage() == null
+        && !Boolean.TRUE.equals(changeSetData.getSuggestMode())
+        && changeSetData.getReviewScope() != ReviewScope.COMMIT_MESSAGE;
   }
 
   /**
@@ -269,8 +321,8 @@ public class GerritClientReview extends GerritClientAccount {
   }
 
   /**
-   * A review whose only comments are on the commit message also says that the code was reviewed
-   * and had nothing new, otherwise it looks like the code was not reviewed at all.
+   * A review whose only comments are on the commit message also says that the code was reviewed and
+   * had nothing new, otherwise it looks like the code was not reviewed at all.
    */
   private String getCleanCodeMessage(
       ChangeSetData changeSetData, Map<String, List<CommentInput>> comments) {
@@ -293,7 +345,10 @@ public class GerritClientReview extends GerritClientAccount {
   private String getPatchSetLabel() {
     return change.getPatchSetNumber() != null
         ? String.valueOf(change.getPatchSetNumber())
-        : change.getPatchSetAttribute().map(attribute -> String.valueOf(attribute.number)).orElse("?");
+        : change
+            .getPatchSetAttribute()
+            .map(attribute -> String.valueOf(attribute.number))
+            .orElse("?");
   }
 
   private void updateSystemMessage(
@@ -325,6 +380,9 @@ public class GerritClientReview extends GerritClientAccount {
       messages.add(SystemMessageFormatter.getPrefixedSystemMessage(localizer, cleanCodeMessage));
     }
     SystemMessageFormatter.appendConfigurationWarningMessages(config, localizer, messages);
+    if (changeSetData.getReviewContextSummary() != null && isCompletedReview(changeSetData)) {
+      messages.add(changeSetData.getReviewContextSummary());
+    }
     if (config.getAiReviewUsageInMessage() && changeSetData.getAiUsageSummary() != null) {
       changeSetData
           .getAiUsageSummary()

@@ -117,9 +117,14 @@ class ReviewAgentEventRequestStatusUpdater {
         return;
       }
       if (changeSetData.getReviewRepeatedCommentsMessage() != null) {
-        complete(
+        String repeated =
             SystemMessageFormatter.getPrefixedSystemMessage(
-                localizer, changeSetData.getReviewRepeatedCommentsMessage()));
+                localizer, changeSetData.getReviewRepeatedCommentsMessage());
+        // the posted Gerrit message also says what the AI got; the panel shows the same
+        complete(
+            changeSetData.getReviewContextSummary() == null
+                ? repeated
+                : repeated + "\n\n" + changeSetData.getReviewContextSummary());
         return;
       }
       if (changeSetData.getReviewSystemMessage() == null) {

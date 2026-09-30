@@ -18,6 +18,7 @@ package com.googlesource.gerrit.plugins.reviewai.review;
 
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritChange;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritClient;
+import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.patch.PatchContextBudget;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.api.ai.AiResponseContent;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.ChangeSetData;
 import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
@@ -111,8 +112,9 @@ class TopicPatchSetReviewer {
   /**
    * Reviews a multi-project review group as one merged patch. The first member is the change that
    * triggered the review. Members that are not reviewable are included as read-only context and
-   * receive no comments or votes. When the merged patch exceeds {@code maxReviewLines}, only the
-   * triggering change is reviewed, with the member list prepended to its patch.
+   * receive no comments or votes. When the merged patch, fitted to {@code patchContextBudgetLines},
+   * exceeds {@code maxReviewLines}, each reviewable member is reviewed on its own, the triggering
+   * change first, with the member list prepended to its patch.
    */
   void reviewGroup(List<ReviewGroupMember> members, boolean includeAiFailureDetails)
       throws Exception {
@@ -134,6 +136,7 @@ class TopicPatchSetReviewer {
     List<TopicReviewPatchSet> patchSets = new ArrayList<>();
     Set<GerritChange> reviewableChanges = new HashSet<>();
     changeSetData.setReviewRepeatedCommentsMessage(null);
+    changeSetData.setReviewContextSummary(null);
     for (ReviewGroupMember member : members) {
       GerritChange memberChange = member.change();
       gerritClient.requireCurrentRevision(memberChange);
@@ -167,15 +170,25 @@ class TopicPatchSetReviewer {
     }
     String mergedPatchSet =
         topicPatchSetReviewMerger.buildMergedReviewGroupPatchSet(members, patchSets);
-    int mergedPatchSetLines = mergedPatchSet.split("\n").length;
+    // The limit applies to what the AI would get: the merged patch fitted to the context budget.
+    int mergedPatchSetLines =
+        PatchContextBudget.fit(
+                mergedPatchSet, config.getPatchContextBudgetLines(), config.getPatchContextLines())
+            .lines();
     if (mergedPatchSetLines > config.getMaxReviewLines()) {
+      List<GerritChange> individualChanges = new ArrayList<>();
+      individualChanges.add(singleReviewedChange);
+      publishedPatchSets.stream()
+          .map(TopicReviewPatchSet::change)
+          .filter(memberChange -> memberChange != singleReviewedChange)
+          .forEach(individualChanges::add);
       log.info(
           "Review group of change {} has {} patch lines, more than maxReviewLines ({}); reviewing"
-              + " only change {}",
+              + " its {} reviewable changes one by one",
           triggeringChange.getFullChangeId(),
           mergedPatchSetLines,
           config.getMaxReviewLines(),
-          singleReviewedChange.getFullChangeId());
+          individualChanges.size());
       changeSetData.setReviewScopeNote(
           String.format(
               localizer.getText("message.review.group.over.limit"),
@@ -187,8 +200,8 @@ class TopicPatchSetReviewer {
         changeSetData.getRequestPreview().note(changeSetData.getReviewScopeNote());
       }
       try {
-        reviewSingleGroupMember(
-            members, patchSets, singleReviewedChange, includeAiFailureDetails, preview);
+        reviewMembersOneByOne(
+            members, patchSets, individualChanges, includeAiFailureDetails, preview);
       } finally {
         changeSetData.setReviewScopeNote(null);
       }
@@ -207,6 +220,7 @@ class TopicPatchSetReviewer {
                       + " (maxReviewLines %d).",
                   patchSets.size(), mergedPatchSetLines, config.getMaxReviewLines()));
     }
+    changeSetData.setReviewedChangeCount(patchSets.size());
     try {
       reviewAndPublish(
           publishedPatchSets.getFirst().change(),
@@ -216,6 +230,40 @@ class TopicPatchSetReviewer {
           preview);
     } finally {
       changeSetData.setReviewGroupChangesByPrefix(Map.of());
+      changeSetData.setReviewedChangeCount(null);
+    }
+  }
+
+  /**
+   * Reviews each change of a review group that is too large for one merged review on its own, with
+   * the other members listed as context. A failing member does not stop the others; the first
+   * failure is rethrown after all members had their review, a superseded request stops at once.
+   */
+  private void reviewMembersOneByOne(
+      List<ReviewGroupMember> members,
+      List<TopicReviewPatchSet> patchSets,
+      List<GerritChange> changes,
+      boolean includeAiFailureDetails,
+      boolean preview)
+      throws Exception {
+    Exception firstFailure = null;
+    for (GerritChange memberChange : changes) {
+      try {
+        reviewSingleGroupMember(members, patchSets, memberChange, includeAiFailureDetails, preview);
+      } catch (AiRequestSupersededException e) {
+        throw e;
+      } catch (Exception e) {
+        log.error(
+            "Review of review group member {} failed; continuing with the other members",
+            memberChange.getFullChangeId(),
+            e);
+        if (firstFailure == null) {
+          firstFailure = e;
+        }
+      }
+    }
+    if (firstFailure != null) {
+      throw firstFailure;
     }
   }
 

@@ -618,7 +618,7 @@ public class CommandTest extends OpenAiLangChainReviewTestBase {
     ArgumentCaptor<ReviewInput> captor = testRequestSent();
     Assert.assertNull(captor.getValue().labels);
     Assert.assertEquals(
-        readTestFile("__files/commands/partialReviewPositiveScoreNoVoteSystemMessage.txt")
+        readTestFile("__files/commands/partialReviewPositiveScoreNoVoteReviewedSystemMessage.txt")
             .stripTrailing(),
         captor.getValue().message);
     Assert.assertFalse(captor.getValue().comments.isEmpty());

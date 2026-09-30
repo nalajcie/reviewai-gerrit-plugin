@@ -156,8 +156,9 @@ public class ReviewContextPreview {
     if (!config.getAiReviewPatchSet()) {
       preview.note("aiReviewPatchSet is false here: there are no automatic reviews, only /review.");
     }
-    if (gerritClient.isWorkInProgress(change)) {
-      preview.note("The change is work in progress: automatic reviews skip it.");
+    if (!config.getAiReviewWorkInProgress() && gerritClient.isWorkInProgress(change)) {
+      preview.note(
+          "The change is work in progress: automatic reviews skip it (aiReviewWorkInProgress).");
     }
     String applicableIf = config.getAiReviewApplicableIf();
     if (applicableIf != null

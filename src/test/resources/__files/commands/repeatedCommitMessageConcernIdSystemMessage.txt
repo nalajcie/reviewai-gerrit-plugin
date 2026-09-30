@@ -1,1 +1,3 @@
 ReviewAI Message: My previous comment [COMMIT MESSAGE](http://localhost:9575/c/myProject/+/1/comment/ai_patchset_123/) still holds
+
+_Sent to the AI: the patch of this change, 1 changed files in 15 patch lines (about 100 tokens); 3 lines of context around each change._

@@ -390,11 +390,12 @@ class LangChainExecutor {
         arguments);
     OnDemandCodeContextTools codeContextTools =
         new OnDemandCodeContextTools(
-            config,
-            change,
-            gitRepoFiles,
-            changeSetData.getReviewGroupChangesByPrefix(),
-            changeSetData.getCodeContextProjects());
+                config,
+                change,
+                gitRepoFiles,
+                changeSetData.getReviewGroupChangesByPrefix(),
+                changeSetData.getCodeContextProjects())
+            .withShortenedFiles(changeSetData.getPatchContextShortenedFiles());
     String output = codeContextTools.execute(toolName, arguments);
     log.debug(
         "Executed LangChain request id={}, name={}, outputLength={}",

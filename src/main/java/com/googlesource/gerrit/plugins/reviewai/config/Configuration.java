@@ -91,6 +91,9 @@ public class Configuration extends ConfigCore {
   private static final int DEFAULT_MAX_REVIEW_LINES = 1000;
   private static final int DEFAULT_PATCH_CONTEXT_LINES = 3;
   private static final int DEFAULT_PATCH_FULL_FILE_MAX_BYTES = 0;
+  private static final int DEFAULT_PATCH_CONTEXT_BUDGET_LINES = 0;
+  private static final boolean DEFAULT_AI_REVIEW_WORK_IN_PROGRESS = false;
+  private static final int DEFAULT_AI_REVIEWED_LABEL_VALUE = 1;
   private static final boolean DEFAULT_ENABLED_VOTING = false;
   private static final boolean DEFAULT_AI_PROJECT_INSTRUCTIONS_IN_REVIEWS = false;
   private static final boolean DEFAULT_CONVERT_NEUTRAL_REVIEW_SCORE_TO_POSITIVE = true;
@@ -160,6 +163,10 @@ public class Configuration extends ConfigCore {
   private static final String KEY_MAX_REVIEW_LINES = "maxReviewLines";
   private static final String KEY_PATCH_CONTEXT_LINES = "patchContextLines";
   private static final String KEY_PATCH_FULL_FILE_MAX_BYTES = "patchFullFileMaxBytes";
+  private static final String KEY_PATCH_CONTEXT_BUDGET_LINES = "patchContextBudgetLines";
+  private static final String KEY_AI_REVIEW_WORK_IN_PROGRESS = "aiReviewWorkInProgress";
+  private static final String KEY_AI_REVIEWED_LABEL = "aiReviewedLabel";
+  private static final String KEY_AI_REVIEWED_LABEL_VALUE = "aiReviewedLabelValue";
   private static final String KEY_ENABLED_FILE_EXTENSIONS = "enabledFileExtensions";
   private static final String KEY_DISABLED_FILE_EXTENSIONS = "disabledFileExtensions";
   private static final String KEY_ENABLED_VOTING = "enabledVoting";
@@ -385,6 +392,32 @@ public class Configuration extends ConfigCore {
    */
   public int getPatchFullFileMaxBytes() {
     return Math.max(0, getInt(KEY_PATCH_FULL_FILE_MAX_BYTES, DEFAULT_PATCH_FULL_FILE_MAX_BYTES));
+  }
+
+  /**
+   * Line budget of the patch sent to the AI. A longer patch gets less context around its hunks,
+   * file by file, until it fits: whole files first, then 25 and 10 lines, then {@link
+   * #getPatchContextLines()}. 0 (default) turns it off.
+   */
+  public int getPatchContextBudgetLines() {
+    return Math.max(0, getInt(KEY_PATCH_CONTEXT_BUDGET_LINES, DEFAULT_PATCH_CONTEXT_BUDGET_LINES));
+  }
+
+  /** Whether automatic reviews also cover Work In Progress changes; manual reviews always do. */
+  public boolean getAiReviewWorkInProgress() {
+    return getBoolean(KEY_AI_REVIEW_WORK_IN_PROGRESS, DEFAULT_AI_REVIEW_WORK_IN_PROGRESS);
+  }
+
+  /**
+   * Label voted on every change that a review completed, for example {@code AI-Review}, so that the
+   * reviewed patch sets are visible and searchable; empty (default) votes nothing.
+   */
+  public String getAiReviewedLabel() {
+    return getString(KEY_AI_REVIEWED_LABEL, "").trim();
+  }
+
+  public int getAiReviewedLabelValue() {
+    return getInt(KEY_AI_REVIEWED_LABEL_VALUE, DEFAULT_AI_REVIEWED_LABEL_VALUE);
   }
 
   public List<String> getEnabledFileExtensions() {

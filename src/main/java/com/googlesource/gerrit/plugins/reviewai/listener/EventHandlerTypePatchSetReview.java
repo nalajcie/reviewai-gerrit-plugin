@@ -22,9 +22,10 @@ import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerr
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritClient;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.ChangeSetData;
 import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
-import com.googlesource.gerrit.plugins.reviewai.localization.Localizer;
 import com.googlesource.gerrit.plugins.reviewai.config.Configuration.TopicReviewScope;
 import com.googlesource.gerrit.plugins.reviewai.interfaces.listener.IEventHandlerType;
+import com.googlesource.gerrit.plugins.reviewai.localization.Localizer;
+import com.googlesource.gerrit.plugins.reviewai.localization.SystemMessageFormatter;
 import com.googlesource.gerrit.plugins.reviewai.review.PatchSetReviewer;
 import com.googlesource.gerrit.plugins.reviewai.review.topic.ReviewGroupMember;
 import java.util.ArrayList;
@@ -42,6 +43,8 @@ public class EventHandlerTypePatchSetReview implements IEventHandlerType {
   private final PatchSetReviewer reviewer;
   private final GerritClient gerritClient;
   private final boolean administratorUser;
+  // Why a review requested with a command cannot run, answered in the change instead of the review
+  private String manualSkipReason;
   private final TopicPatchSetReviewCoordinator topicPatchSetReviewCoordinator;
   private final AiReviewApplicabilityChecker aiReviewApplicabilityChecker;
   private final ReviewGroupResolver reviewGroupResolver;
@@ -99,7 +102,8 @@ public class EventHandlerTypePatchSetReview implements IEventHandlerType {
       log.debug(
           "Patch set review is disabled or not applicable for change ID: {}",
           change.getFullChangeId());
-      return PreprocessResult.EXIT;
+      // A review requested with a command answers why it did not run instead of staying silent.
+      return manualSkipReason == null ? PreprocessResult.EXIT : PreprocessResult.OK;
     }
     if (!isReviewApplicable(change)) {
       return PreprocessResult.EXIT;
@@ -112,6 +116,17 @@ public class EventHandlerTypePatchSetReview implements IEventHandlerType {
   @Override
   public void processEvent() throws Exception {
     log.debug("Starting patch set review for change ID: {}", change.getFullChangeId());
+    if (manualSkipReason != null) {
+      log.info(
+          "Requested review of change {} not started: {}",
+          change.getFullChangeId(),
+          manualSkipReason);
+      changeSetData.setReviewSystemMessage(
+          SystemMessageFormatter.getLocalizedMessage(
+              localizer(), "message.review.not.started", manualSkipReason));
+      reviewer.review(change, administratorUser);
+      return;
+    }
     if (isReviewGroupScope()
         && (changeSetData.getForcedTopicReview()
             || !changeSetData.getForcedReview()
@@ -315,14 +330,29 @@ public class EventHandlerTypePatchSetReview implements IEventHandlerType {
     return false;
   }
 
+  /** A review requested with a command, as opposed to an automatic or deferred one. */
+  private boolean isManualReview() {
+    return Boolean.TRUE.equals(changeSetData.getForcedReview())
+        && !Boolean.TRUE.equals(changeSetData.getDeferredReview());
+  }
+
+  private Localizer localizer() {
+    return new Localizer(config);
+  }
+
   private boolean isPatchSetReviewEnabled(GerritChange change) {
-    if (!config.getAiReviewPatchSet()) {
+    boolean manualReview = isManualReview();
+    // aiReviewPatchSet turns automatic reviews on; a review requested with a command always runs.
+    if (!config.getAiReviewPatchSet() && !manualReview) {
       log.debug("AI review of patch sets is disabled in configuration.");
       return false;
     }
     Optional<PatchSetAttribute> patchSetAttributeOptional = change.getPatchSetAttribute();
     if (patchSetAttributeOptional.isEmpty()) {
       log.info("No patch set attribute available for change ID: {}", change.getFullChangeId());
+      if (manualReview && change == this.change) {
+        manualSkipReason = localizer().getText("message.review.not.started.patch.set");
+      }
       return false;
     }
     PatchSetAttribute patchSetAttribute = patchSetAttributeOptional.get();
@@ -346,9 +376,15 @@ public class EventHandlerTypePatchSetReview implements IEventHandlerType {
           "Patch set review is disabled for user '{}', change ID: {}",
           authorUsername,
           change.getFullChangeId());
+      if (manualReview && change == this.change) {
+        manualSkipReason =
+            String.format(localizer().getText("message.review.not.started.author"), authorUsername);
+      }
       return false;
     }
-    if (gerritClient.isWorkInProgress(change)) {
+    if (!manualReview
+        && !config.getAiReviewWorkInProgress()
+        && gerritClient.isWorkInProgress(change)) {
       log.debug("Change is marked as Work In Progress for change ID: {}", change.getFullChangeId());
       return false;
     }

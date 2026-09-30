@@ -90,6 +90,7 @@ public class OnDemandCodeContextTools extends ClientBase {
   private final Map<String, GerritChange> reviewGroupChangesByPrefix;
   private final List<CodeContextProject> codeContextProjects;
   private final Map<GerritChange, Optional<Set<String>>> changedFilesByChange = new HashMap<>();
+  private Set<String> shortenedFiles = Set.of();
 
   public OnDemandCodeContextTools(
       Configuration config, GerritChange change, GitRepoFiles gitRepoFiles) {
@@ -128,6 +129,21 @@ public class OnDemandCodeContextTools extends ClientBase {
     this.treeOutputCompressor = new TreeOutputCompressor();
     this.reviewGroupChangesByPrefix =
         reviewGroupChangesByPrefix == null ? Map.of() : reviewGroupChangesByPrefix;
+  }
+
+  /**
+   * The changed files whose patch context was shortened to fit patchContextBudgetLines, as their
+   * paths appear in the patch. get_content returns them although they are changed and small.
+   */
+  public OnDemandCodeContextTools withShortenedFiles(Set<String> shortenedFiles) {
+    this.shortenedFiles = shortenedFiles == null ? Set.of() : shortenedFiles;
+    return this;
+  }
+
+  private boolean isShortenedInPatch(String requestedPath, String repositoryPath) {
+    return shortenedFiles.contains(requestedPath)
+        || shortenedFiles.contains(repositoryPath)
+        || shortenedFiles.stream().anyMatch(path -> path.endsWith("/" + repositoryPath));
   }
 
   private Set<String> changedFiles(GerritChange targetChange) {
@@ -285,7 +301,8 @@ public class OnDemandCodeContextTools extends ClientBase {
     }
     GitRepoFiles.ToolFileContent file =
         gitRepoFiles.getPatchSetFileForTool(resolvedPath.change(), resolvedPath.path());
-    if (isShownInFullInPatch(resolvedPath, file)) {
+    if (isShownInFullInPatch(resolvedPath, file)
+        && !isShortenedInPatch(filePath, resolvedPath.path())) {
       return String.format(SHOWN_IN_FULL, filePath);
     }
     String content;
@@ -306,8 +323,12 @@ public class OnDemandCodeContextTools extends ClientBase {
     return content;
   }
 
-  /** Whether the reviewed patch already has this file with its whole content (patchFullFileMaxBytes). */
-  private boolean isShownInFullInPatch(ResolvedPath resolvedPath, GitRepoFiles.ToolFileContent file) {
+  /**
+   * Whether the reviewed patch already has this file with its whole content
+   * (patchFullFileMaxBytes).
+   */
+  private boolean isShownInFullInPatch(
+      ResolvedPath resolvedPath, GitRepoFiles.ToolFileContent file) {
     if (config == null
         || config.getPatchFullFileMaxBytes() <= 0
         || resolvedPath.change() != change

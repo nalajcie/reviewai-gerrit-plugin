@@ -1,0 +1,3 @@
+ReviewAI Message: Positive Code-Review votes are skipped for partial reviews. Run `/review` without `--scope` to review the full Change Set before updating the global score.
+
+_Sent to the AI: the patch of this change, 1 changed files in 13 patch lines (about 89 tokens); 3 lines of context around each change._
