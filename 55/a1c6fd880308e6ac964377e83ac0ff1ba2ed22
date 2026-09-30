@@ -1,0 +1,62 @@
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level2/SpecializedReviewCollectorsTest.java
+  s_9856f0300bf124::t_677958db5adc73 87
+src/test/java/com/googlesource/gerrit/plugins/reviewai/review/PatchSetReviewerTest.java
+  s_9856f0300bf124::t_70ca59352cad43 212-213,235-236
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiPromptFactoryTest.java
+  s_9856f0300bf124::t_677958db5adc73 371,388
+src/main/resources/static/reviewai/reviewAgent/reviewAgentUtils.js
+  s_9856f0300bf124::t_3d1ef4849d233d 27-38,67-77,398
+src/test/java/com/googlesource/gerrit/plugins/reviewai/PluginDataTest.java
+  s_9856f0300bf124::t_70ca59352cad43 189-204
+  s_9856f0300bf124::t_cab00ed1a61ef5 188
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level2/LangChainSpecializedAgentReviewClientTest.java
+  s_9856f0300bf124::t_677958db5adc73 665,707
+src/test/java/com/googlesource/gerrit/plugins/reviewai/listener/EventHandlerTypePatchSetReviewManualTest.java
+  s_9856f0300bf124::t_8722e0f1b33855 177-199
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClientPatchSetReviewAi.java
+  s_9856f0300bf124::t_412462047d92b7 25,122,160,214,217-230,236-237,241,243-244
+  s_9856f0300bf124::t_840317e97cd514 61-62,176,242
+  s_9856f0300bf124::t_e42a85f6dd4938 215-216,231-235,238-240
+  s_9856f0300bf124::t_4f6aa3e7a5743d 245-246
+src/main/java/com/googlesource/gerrit/plugins/reviewai/review/PatchSetReviewer.java
+  s_9856f0300bf124::t_61b9e5825be723 491-503
+  s_9856f0300bf124::t_46f3dc0ecb9291 487-490
+src/main/java/com/googlesource/gerrit/plugins/reviewai/listener/EventHandlerTypePatchSetReview.java
+  s_9856f0300bf124::t_840317e97cd514 359-367
+src/main/resources/localization/localTexts.properties
+  s_9856f0300bf124::t_840317e97cd514 116
+src/main/java/com/googlesource/gerrit/plugins/reviewai/data/ReviewAgentRequestStatusStore.java
+  s_9856f0300bf124::t_61b9e5825be723 61-66
+src/main/resources/static/reviewai/reviewAgent/reviewAgent.js
+  s_9856f0300bf124::t_3d1ef4849d233d 100-103
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level1/CommitMessageRepliesTest.java
+  s_9856f0300bf124::t_e42a85f6dd4938 133-136
+  s_9856f0300bf124::t_ac3cacd9d64180 107-132,137-156
+src/main/resources/config/agents/level0/single-agent/prompts.json
+  s_9856f0300bf124::t_1e9d55c1c2e1b2 22
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClientPatchSetReviewAiTest.java
+  s_9856f0300bf124::t_e42a85f6dd4938 120-141
+  s_9856f0300bf124::t_0acf61a0f025a1 119
+src/main/java/com/googlesource/gerrit/plugins/reviewai/review/topic/TopicPatchSetReviewMerger.java
+  s_9856f0300bf124::t_9b3780b08298ab 61
+  s_9856f0300bf124::t_1e9d55c1c2e1b2 92
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level1/CommitMessageReplies.java
+  s_9856f0300bf124::t_e42a85f6dd4938 115
+  s_9856f0300bf124::t_1e9d55c1c2e1b2 30,37,46-48,83-85,90-91,101-102,114,116-154,184-195,198-199,217
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "55a1c6fd880308e6ac964377e83ac0ff1ba2ed22",
+  "prompts": {},
+  "sessions": {
+    "s_9856f0300bf124": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5e22226c-207a-4f39-a2cb-d6846fe88196",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
