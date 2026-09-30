@@ -272,6 +272,62 @@ public class ReviewGroupReviewerTest {
   }
 
   @Test
+  public void singleProjectChainIsReviewedChangeByChangeWhenConfigured() throws Exception {
+    when(config.getReviewGroupSplitSingleProject()).thenReturn(true);
+    when(localizer.getText("message.review.group.single.project"))
+        .thenReturn("%d related changes in %s, one by one");
+    GerritChange first = change("sensorbox", 20, "conf: add helpers");
+    GerritChange second = change("sensorbox", 21, "conf: use helpers");
+    when(gerritClient.getPatchSet(first)).thenReturn(CORE_LIBS_PATCH);
+    when(gerritClient.getPatchSet(second)).thenReturn(CORE_LIBS_PATCH.replace("span.h", "b.c"));
+    List<String> scopeNotes = new ArrayList<>();
+    doAnswer(
+            invocation -> {
+              scopeNotes.add(changeSetData.getReviewScopeNote());
+              return null;
+            })
+        .when(patchSetReviewer)
+        .review(any(), eq(false));
+
+    reviewer.reviewGroup(
+        List.of(
+            new ReviewGroupMember(first, config, true),
+            new ReviewGroupMember(second, config, true)),
+        false);
+
+    InOrder order = inOrder(patchSetReviewer);
+    order.verify(patchSetReviewer).review(first, false);
+    order.verify(patchSetReviewer).review(second, false);
+    verify(patchSetReviewer, never()).getReviewReply(any(), anyString());
+    assertEquals(
+        List.of(
+            "2 related changes in sensorbox, one by one",
+            "2 related changes in sensorbox, one by one"),
+        scopeNotes);
+    assertNull(changeSetData.getReviewScopeNote());
+  }
+
+  @Test
+  public void groupAcrossProjectsStaysMergedWhenSingleProjectSplitIsOn() throws Exception {
+    when(config.getReviewGroupSplitSingleProject()).thenReturn(true);
+
+    reviewer.reviewGroup(members(), false);
+
+    verify(patchSetReviewer).getReviewReply(eq(superproject), anyString());
+    verify(patchSetReviewer, never()).review(any(), anyBoolean());
+  }
+
+  @Test
+  public void mergedPatchAsksForEveryMemberToBeReviewed() throws Exception {
+    reviewer.reviewGroup(members(), false);
+
+    ArgumentCaptor<String> mergedPatch = ArgumentCaptor.forClass(String.class);
+    verify(patchSetReviewer).getReviewReply(eq(superproject), mergedPatch.capture());
+    assertTrue(
+        mergedPatch.getValue().contains("Review every reviewable change with the same care"));
+  }
+
+  @Test
   public void skipsGroupWhenNoReviewableMemberHasPatch() throws Exception {
     when(patchSetReviewer.shouldSkipAiReviewForEmptyPatchSet(superproject)).thenReturn(true);
     when(patchSetReviewer.shouldSkipAiReviewForEmptyPatchSet(coreLibs)).thenReturn(true);

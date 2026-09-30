@@ -168,6 +168,39 @@ class TopicPatchSetReviewer {
           members, patchSets, singleReviewedChange, includeAiFailureDetails, preview);
       return;
     }
+    if (config.getReviewGroupSplitSingleProject()
+        && publishedPatchSets.size() > 1
+        && patchSets.stream().map(patchSet -> patchSet.change().getProjectName()).distinct().count()
+            == 1) {
+      // A relation chain in one project: one merged request reviewed mostly its first change.
+      List<GerritChange> individualChanges = new ArrayList<>();
+      individualChanges.add(singleReviewedChange);
+      publishedPatchSets.stream()
+          .map(TopicReviewPatchSet::change)
+          .filter(memberChange -> memberChange != singleReviewedChange)
+          .forEach(individualChanges::add);
+      log.info(
+          "Review group of change {} is in one project; reviewing its {} reviewable changes one by"
+              + " one",
+          triggeringChange.getFullChangeId(),
+          individualChanges.size());
+      changeSetData.setReviewScopeNote(
+          String.format(
+              localizer.getText("message.review.group.single.project"),
+              patchSets.size(),
+              triggeringChange.getProjectName()));
+      changeSetData.reportProgress(changeSetData.getReviewScopeNote());
+      if (preview) {
+        changeSetData.getRequestPreview().note(changeSetData.getReviewScopeNote());
+      }
+      try {
+        reviewMembersOneByOne(
+            members, patchSets, individualChanges, includeAiFailureDetails, preview);
+      } finally {
+        changeSetData.setReviewScopeNote(null);
+      }
+      return;
+    }
     String mergedPatchSet =
         topicPatchSetReviewMerger.buildMergedReviewGroupPatchSet(members, patchSets);
     // The limit applies to what the AI would get: the merged patch fitted to the context budget.

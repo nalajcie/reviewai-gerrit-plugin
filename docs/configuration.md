@@ -353,6 +353,10 @@ repository is reviewed on its own, so the AI never sees the other half of such a
   1.0.
 - `aiReviewPatchSet`: Set to true by default. When switched to false, it disables the automatic review of Patch Sets as
   they are created or updated. A review requested with `/review` (or the Review Agent panel) still runs (fork).
+- `reviewGroupSplitSingleProject` (fork): The default value is false. When true, a review group whose changes are all
+  in one project (a relation chain) is reviewed change by change, each with the member list and the other members as
+  context, instead of as one merged patch. Groups across projects stay merged. In merged reviews of long chains the
+  model reported findings almost only on the first change.
 - `aiReviewWorkInProgress` (fork): The default value is false. When true, automatic and deferred reviews also cover Work
   In Progress changes, so that for example `aiReviewApplicableIf = label:Verified>=1` reviews a change as soon as CI
   verifies it, WIP or not. A review requested with `/review` always runs on WIP changes.

@@ -51,7 +51,9 @@ public class TopicPatchSetReviewMerger {
     parts.add(
         "Review these Gerrit patch sets as one topic push. Each diff filename is prefixed with "
             + "a ReviewAI origin path. Use that exact prefixed filename in every inline reply so "
-            + "the review can be published back to the original patch set.");
+            + "the review can be published back to the original patch set. Review every patch set "
+            + "with the same care, not only the first one, and report each finding on the patch "
+            + "set whose diff contains the code.");
     for (TopicReviewPatchSet patchSet : patchSets) {
       GerritChange change = patchSet.change();
       parts.add(
@@ -80,8 +82,10 @@ public class TopicPatchSetReviewMerger {
             + "different projects, as one review group. Each diff filename is prefixed with a "
             + "ReviewAI origin path of the form `reviewai-topic-change-<N>/<project>/`. Use that "
             + "exact prefixed filename in every inline reply, and `<origin>COMMIT_MSG` for a commit "
-            + "message, so the review can be published back to the original change. Report no "
-            + "issues on changes marked as context only.");
+            + "message, so the review can be published back to the original change. Review every "
+            + "reviewable change with the same care, not only the first one: check each member's "
+            + "diff for issues and report each finding on the member whose diff contains the code. "
+            + "Report no issues on changes marked as context only.");
     parts.add(buildReviewGroupHeader(members, patchSets));
     for (TopicReviewPatchSet patchSet : patchSets) {
       GerritChange change = patchSet.change();
