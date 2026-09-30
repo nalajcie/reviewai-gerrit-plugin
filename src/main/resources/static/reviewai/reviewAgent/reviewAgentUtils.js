@@ -24,6 +24,18 @@
     };
   }
 
+  /**
+   * Makes Gerrit reload the change (messages, comments, labels) like after a reply: the change
+   * view model reloads on a document "reload" event.
+   */
+  function reloadChangeView() {
+    try {
+      global.document.dispatchEvent(new global.CustomEvent('reload', {detail: {}}));
+    } catch {
+      // an old Gerrit UI without the event: the user reloads the page
+    }
+  }
+
   function sleep(ms) {
     return new Promise(resolve => global.setTimeout(resolve, ms));
   }
@@ -52,9 +64,17 @@
     if (!notice || !text) {
       return text;
     }
-    return String(text)
-      .split(notice.trim())
-      .join('')
+    // The notice collects several notes (group scope, what was sent to the AI); the answer repeats
+    // them one by one, a member's note there without its "Change N: " prefix.
+    const parts = String(notice)
+      .split(/\n{2,}/)
+      .map(part => part.trim())
+      .filter(Boolean);
+    const withPrefixless = parts.concat(
+      parts.map(part => part.replace(/^Change \d+: /, '')).filter(part => !parts.includes(part))
+    );
+    return withPrefixless
+      .reduce((remaining, part) => remaining.split(part).join(''), String(text))
       .replace(/^[ \t]*(?:\*\*)?[^\n]*Message:(?:\*\*)?[ \t]*$/gm, '')
       .replace(/\n{3,}/g, '\n\n')
       .trim();
@@ -375,6 +395,7 @@
     pendingResponseText,
     latestUpdated,
     withoutNotice,
+    reloadChangeView,
     assistantEntriesSince,
     buildChatResponse,
     sleep,

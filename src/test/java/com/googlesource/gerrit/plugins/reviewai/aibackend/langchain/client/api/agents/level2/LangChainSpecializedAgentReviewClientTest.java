@@ -662,7 +662,7 @@ public class LangChainSpecializedAgentReviewClientTest {
     assertTrue(fieldDefinitions.contains("`codeSnippet`"));
     assertTrue(fieldDefinitions.contains("Every commit-message reply MUST identify"));
     assertTrue(fieldDefinitions.contains("/COMMIT_MSG"));
-    assertTrue(fieldDefinitions.contains("reviewai-topic-change-1/COMMIT_MSG"));
+    assertTrue(fieldDefinitions.contains("reviewai-topic-change-1/metersrv/COMMIT_MSG"));
     assertTrue(fieldDefinitions.contains("must not include `reply`, `score`"));
     assertFalse(fieldDefinitions.contains("`changeId`"));
     assertTrue(fieldDefinitions.contains("`relevance`, `duplicated`, `repeated`"));
@@ -704,7 +704,7 @@ public class LangChainSpecializedAgentReviewClientTest {
     assertTrue(fieldDefinitions.contains("exact commit-message filename"));
     assertTrue(fieldDefinitions.contains("Every commit-message reply MUST identify"));
     assertTrue(fieldDefinitions.contains("/COMMIT_MSG"));
-    assertTrue(fieldDefinitions.contains("reviewai-topic-change-1/COMMIT_MSG"));
+    assertTrue(fieldDefinitions.contains("reviewai-topic-change-1/metersrv/COMMIT_MSG"));
     assertTrue(fieldDefinitions.contains("Omit `lineNumber` and `codeSnippet`"));
     assertFalse(fieldDefinitions.contains("`changeId`"));
     assertTrue(fieldDefinitions.contains("must not include `reply`, `score`"));

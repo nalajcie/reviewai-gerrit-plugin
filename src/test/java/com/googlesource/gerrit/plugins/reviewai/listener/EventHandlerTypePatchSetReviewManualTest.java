@@ -175,6 +175,29 @@ public class EventHandlerTypePatchSetReviewManualTest {
   }
 
   @Test
+  public void mergeCommitIsNotReviewedAutomatically() {
+    when(config.getAiReviewPatchSet()).thenReturn(true);
+    patchSet.parents = java.util.List.of("p1", "p2");
+
+    assertEquals(PreprocessResult.EXIT, handler().preprocessEvent());
+    verify(gerritClient, never()).retrievePatchSetInfo(change);
+  }
+
+  @Test
+  public void requestedReviewOfMergeCommitSaysWhy() throws Exception {
+    when(config.getAiReviewPatchSet()).thenReturn(true);
+    patchSet.parents = java.util.List.of("p1", "p2");
+    requestedWithCommand();
+
+    EventHandlerTypePatchSetReview handler = handler();
+    assertEquals(PreprocessResult.OK, handler.preprocessEvent());
+    handler.processEvent();
+
+    assertTrue(changeSetData.getReviewSystemMessage().contains("merge commits are not reviewed"));
+    verify(reviewer).review(change, false);
+  }
+
+  @Test
   public void automaticReviewOfDisabledAuthorStaysSilent() throws Exception {
     when(config.getAiReviewPatchSet()).thenReturn(true);
     when(gerritClient.isDisabledUser("author")).thenReturn(true);

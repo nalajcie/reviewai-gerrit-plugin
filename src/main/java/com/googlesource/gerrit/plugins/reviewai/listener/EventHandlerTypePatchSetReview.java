@@ -356,6 +356,15 @@ public class EventHandlerTypePatchSetReview implements IEventHandlerType {
       return false;
     }
     PatchSetAttribute patchSetAttribute = patchSetAttributeOptional.get();
+    // A merge brings in commits that were reviewed on their own branch; its diff against the first
+    // parent is mostly those commits, not the merge itself.
+    if (patchSetAttribute.parents != null && patchSetAttribute.parents.size() > 1) {
+      log.info("Not reviewing merge commit of change {}", change.getFullChangeId());
+      if (manualReview && change == this.change) {
+        manualSkipReason = localizer().getText("message.review.not.started.merge");
+      }
+      return false;
+    }
     ChangeKind patchSetEventKind = patchSetAttribute.kind;
     // Automatically review code and commit-message changes. If review is forced via command, this
     // condition is bypassed.

@@ -186,6 +186,23 @@ public class PluginDataTest extends TestBase {
   }
 
   @Test
+  public void testReviewAgentNoticesAddUpWithoutRepeats() {
+    PluginDataHandlerProvider provider =
+        new PluginDataHandlerProvider(mockPluginDataPath, getGerritChange(), getTestReviewAiDb());
+    ReviewAgentRequestStatusStore statusStore =
+        new ReviewAgentRequestStatusStore(provider.getChangeScope());
+    statusStore.pending("request-1", "/review --topic");
+
+    statusStore.notice("request-1", "Each change is reviewed on its own.");
+    statusStore.notice("request-1", "Change 11: Sent to the AI: 12 lines.");
+    statusStore.notice("request-1", "Change 11: Sent to the AI: 12 lines.");
+
+    assertEquals(
+        "Each change is reviewed on its own.\n\nChange 11: Sent to the AI: 12 lines.",
+        statusStore.get("request-1").notice);
+  }
+
+  @Test
   public void testReviewAgentEventResolvesItsExactConcurrentRequest() {
     PluginDataHandlerProvider provider =
         new PluginDataHandlerProvider(mockPluginDataPath, getGerritChange(), getTestReviewAiDb());

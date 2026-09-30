@@ -58,7 +58,12 @@ public class ReviewAgentRequestStatusStore {
     if (status == null || !STATUS_PENDING.equals(status.status)) {
       return;
     }
-    status.notice = notice;
+    // Notes add up while the request runs (group scope, what is sent to the AI for each review).
+    String existing = status.notice;
+    status.notice =
+        existing == null || existing.isBlank()
+            ? notice
+            : existing.contains(notice) ? existing : existing + "\n\n" + notice;
     status.updatedMillis = System.currentTimeMillis();
     pluginDataHandler.setJsonValue(KEY_REQUEST_STATUSES, statuses);
   }

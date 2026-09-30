@@ -117,6 +117,29 @@ public class GerritClientPatchSetReviewAiTest extends TestBase {
   }
 
   @Test
+  public void getPatchSetBuildsTheHeaderWhenGerritRefusesThePatchOfAMerge() throws Exception {
+    // nilee 2026-09-30: "Revision has more than 1 parent" failed the whole review
+    RevCommit modifyCommit = createModifyCommit();
+    mockGerritPatch(modifyCommit, getContextLinesPatch(), "context.py", 0);
+    when(revisionApi.patch())
+        .thenThrow(
+            new com.google.gerrit.extensions.restapi.ResourceConflictException(
+                "Revision has more than 1 parent."));
+    CommitInfo commitInfo = new CommitInfo();
+    commitInfo.commit = modifyCommit.getName();
+    commitInfo.message = "Merge branch 'devel' into master\n\nSync the fixes.\n";
+    when(revisionApi.commit(false)).thenReturn(commitInfo);
+
+    GerritClientPatchSetReviewAi client =
+        new GerritClientPatchSetReviewAi(config, repositoryManager);
+    String patchSet = client.getPatchSet(new ChangeSetData(1), getGerritChange());
+
+    Assert.assertTrue(patchSet.contains("Subject: [PATCH] Merge branch 'devel' into master"));
+    Assert.assertTrue(patchSet.contains("diff --git a/context.py b/context.py"));
+    Assert.assertFalse(patchSet.contains(".merge"));
+  }
+
+  @Test
   public void getPatchSetKeepsHunkContextForFilesAboveTheFullFileLimit() throws Exception {
     RevCommit modifyCommit = createModifyCommit();
     mockGerritPatch(modifyCommit, getContextLinesPatch(), "context.py", 0);

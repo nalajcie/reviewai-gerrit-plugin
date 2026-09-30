@@ -27,12 +27,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Pins the replies of the commit-message agent to the commit message. The agent only reviews commit
  * messages, but models name the file inconsistently (`COMMIT_MSG`, a code file, nothing), and such
  * replies ended up at patch-set level.
  */
+@Slf4j
 final class CommitMessageReplies {
   static final String COMMIT_MESSAGE_PATH = "/COMMIT_MSG";
   private static final String COMMIT_MESSAGE_NAME = "COMMIT_MSG";
@@ -41,6 +43,9 @@ final class CommitMessageReplies {
   // 'quoted', `quoted` or "quoted" text of at least 8 characters
   private static final Pattern QUOTED =
       Pattern.compile("'([^'\\n]{8,})'|`([^`\\n]{8,})`|\"([^\"\\n]{8,})\"");
+  // Names a reply mentions: `quoted` code of 3+ characters, snake_case or call() identifiers
+  private static final Pattern NAMES =
+      Pattern.compile("`([^`\\n]{3,})`|\\b([A-Za-z]\\w*_\\w+|[A-Za-z_]\\w{2,}\\(\\))");
 
   private CommitMessageReplies() {}
 
@@ -75,13 +80,15 @@ final class CommitMessageReplies {
       }
     }
     // Copies: a reply object may also be referenced from another stage's response.
-    Map<String, String> commitMessagesByPrefix =
-        ownPrefix == null ? Map.of() : commitMessagesByPrefix(patchSet, changesByPrefix);
+    Map<String, String> sectionsByPrefix =
+        ownPrefix == null ? Map.of() : sectionsByPrefix(patchSet, changesByPrefix);
+    Map<String, String> commitMessagesByPrefix = commitMessages(sectionsByPrefix);
     List<AiReplyItem> pinned = new ArrayList<>();
     for (AiReplyItem reply : response.getReplies()) {
       AiReplyItem copy = GSON.fromJson(GSON.toJson(reply), AiReplyItem.class);
       copy.setFilename(
-          commitMessagePath(reply, ownPrefix, changesByPrefix, commitMessagesByPrefix));
+          commitMessagePath(
+              reply, ownPrefix, changesByPrefix, commitMessagesByPrefix, sectionsByPrefix));
       pinned.add(copy);
     }
     response.setReplies(pinned);
@@ -91,7 +98,8 @@ final class CommitMessageReplies {
       AiReplyItem reply,
       String ownPrefix,
       Map<String, GerritChange> changesByPrefix,
-      Map<String, String> commitMessagesByPrefix) {
+      Map<String, String> commitMessagesByPrefix,
+      Map<String, String> sectionsByPrefix) {
     if (ownPrefix == null) {
       return COMMIT_MESSAGE_PATH;
     }
@@ -103,7 +111,47 @@ final class CommitMessageReplies {
         }
       }
     }
-    return quotedMember(reply, commitMessagesByPrefix).orElse(ownPrefix) + COMMIT_MESSAGE_NAME;
+    Optional<String> member =
+        quotedMember(reply, commitMessagesByPrefix).or(() -> namedMember(reply, sectionsByPrefix));
+    if (member.isEmpty() && sectionsByPrefix.size() > 1) {
+      log.info(
+          "Commit-message reply of a group review names no member; publishing it on {}: {}",
+          ownPrefix,
+          reply.getReply());
+    }
+    return member.orElse(ownPrefix) + COMMIT_MESSAGE_NAME;
+  }
+
+  /**
+   * The only member whose patch section (commit message and diff) contains the most of the names
+   * the reply mentions, such as {@code msp_init()} in "explain why `msp_init()` was moved".
+   */
+  private static Optional<String> namedMember(
+      AiReplyItem reply, Map<String, String> sectionsByPrefix) {
+    List<String> names = new ArrayList<>();
+    Matcher matcher = NAMES.matcher(reply.getReply() == null ? "" : reply.getReply());
+    while (matcher.find()) {
+      String name = matcher.group(1) != null ? matcher.group(1) : matcher.group(2);
+      names.add(name.strip().replaceAll("\\(\\)$", ""));
+    }
+    return best(names, sectionsByPrefix);
+  }
+
+  private static Optional<String> best(List<String> needles, Map<String, String> haystacks) {
+    String best = null;
+    long bestHits = 0;
+    boolean tie = false;
+    for (Map.Entry<String, String> entry : haystacks.entrySet()) {
+      long hits = needles.stream().distinct().filter(entry.getValue()::contains).count();
+      if (hits > bestHits) {
+        best = entry.getKey();
+        bestHits = hits;
+        tie = false;
+      } else if (hits == bestHits && hits > 0) {
+        tie = true;
+      }
+    }
+    return tie ? Optional.empty() : Optional.ofNullable(best);
   }
 
   /**
@@ -133,24 +181,22 @@ final class CommitMessageReplies {
         }
       }
     }
-    String best = null;
-    long bestHits = 0;
-    boolean tie = false;
-    for (Map.Entry<String, String> entry : commitMessagesByPrefix.entrySet()) {
-      long hits = quotes.stream().filter(quote -> entry.getValue().contains(quote)).count();
-      if (hits > bestHits) {
-        best = entry.getKey();
-        bestHits = hits;
-        tie = false;
-      } else if (hits == bestHits && hits > 0) {
-        tie = true;
-      }
-    }
-    return tie ? Optional.empty() : Optional.ofNullable(best);
+    return best(quotes, commitMessagesByPrefix);
   }
 
-  /** The commit message part (before the first diff) of each member section of a merged patch. */
-  private static Map<String, String> commitMessagesByPrefix(
+  /** The commit message part (before the first diff) of each member section. */
+  private static Map<String, String> commitMessages(Map<String, String> sectionsByPrefix) {
+    Map<String, String> messages = new LinkedHashMap<>();
+    sectionsByPrefix.forEach(
+        (prefix, section) -> {
+          int diff = section.indexOf("\ndiff --git ");
+          messages.put(prefix, diff < 0 ? section : section.substring(0, diff));
+        });
+    return messages;
+  }
+
+  /** Each member section (commit message and diff) of a merged patch, by member prefix. */
+  private static Map<String, String> sectionsByPrefix(
       String patchSet, Map<String, GerritChange> changesByPrefix) {
     Map<String, String> messages = new LinkedHashMap<>();
     if (patchSet == null) {
@@ -168,8 +214,7 @@ final class CommitMessageReplies {
       if (!changesByPrefix.containsKey(prefix)) {
         continue;
       }
-      int diff = section.indexOf("\ndiff --git ");
-      messages.put(prefix, diff < 0 ? section : section.substring(0, diff));
+      messages.put(prefix, section);
     }
     return messages;
   }

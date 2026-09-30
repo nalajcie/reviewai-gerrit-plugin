@@ -58,6 +58,7 @@ public class TopicPatchSetReviewMerger {
           String.join(
               "\n",
               "ReviewAI origin: " + patchSet.prefix(),
+              "Commit message path: " + patchSet.prefix() + "COMMIT_MSG",
               "Gerrit change: " + change.getFullChangeId(),
               "Patch set: " + change.getPatchSetAttribute().map(ps -> ps.number).orElse(null),
               prefixPatchFilenames(patchSet.patchSet(), patchSet.prefix())));
@@ -88,6 +89,7 @@ public class TopicPatchSetReviewMerger {
           String.join(
               "\n",
               "ReviewAI origin: " + patchSet.prefix(),
+              "Commit message path: " + patchSet.prefix() + "COMMIT_MSG",
               "Gerrit change: " + change.getFullChangeId(),
               "Project: " + change.getProjectName(),
               "Patch set: " + change.getPatchSetAttribute().map(ps -> ps.number).orElse(null),

@@ -368,7 +368,7 @@ public class AiPromptFactoryTest {
     assertTrue(instructions.contains("Every commit-message reply MUST identify"));
     assertTrue(instructions.contains("`filename`"));
     assertTrue(instructions.contains("/COMMIT_MSG"));
-    assertTrue(instructions.contains("reviewai-topic-change-1/COMMIT_MSG"));
+    assertTrue(instructions.contains("reviewai-topic-change-1/metersrv/COMMIT_MSG"));
     assertTrue(instructions.contains("\"filename\": \"/COMMIT_MSG\""));
   }
 
@@ -385,7 +385,7 @@ public class AiPromptFactoryTest {
     assertTrue(instructions.contains("Every commit-message reply MUST identify"));
     assertTrue(instructions.contains("`filename`"));
     assertTrue(instructions.contains("/COMMIT_MSG"));
-    assertTrue(instructions.contains("reviewai-topic-change-1/COMMIT_MSG"));
+    assertTrue(instructions.contains("reviewai-topic-change-1/metersrv/COMMIT_MSG"));
   }
 
   @Test

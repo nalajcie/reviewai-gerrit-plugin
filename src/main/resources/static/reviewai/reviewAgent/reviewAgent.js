@@ -97,6 +97,10 @@
         );
         listener.emitResponse(agentUtils.buildChatResponse(responseText, notice ? 1 : 0));
         listener.done();
+        if (shouldWaitForAssistantReply && !pending) {
+          // The answer was posted to the change (comments, votes): show it without a page reload.
+          agentUtils.reloadChangeView();
+        }
       } catch (error) {
         listener.emitResponse(
           agentUtils.buildChatResponse(error instanceof Error ? error.message : String(error))

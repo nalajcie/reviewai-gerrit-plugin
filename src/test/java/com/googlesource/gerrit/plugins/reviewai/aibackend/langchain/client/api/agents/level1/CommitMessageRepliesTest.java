@@ -104,6 +104,56 @@ public class CommitMessageRepliesTest {
         pinMerged(reply(null, "Mention the 'flash: all parts' change.", null)));
   }
 
+  private static final String MSP_PATCH =
+      String.join(
+          "\n",
+          "Review these Gerrit patch sets ...",
+          "ReviewAI origin: " + OWN,
+          "Commit message path: " + OWN + "COMMIT_MSG",
+          "Subject: [PATCH] msp_app: set rtc failed flag if restored time is before fall",
+          "",
+          "diff --git a/" + OWN + "main.c b/" + OWN + "main.c",
+          "+\tif (tm < NILEE_BEGIN_OF_TIME) {",
+          "",
+          "ReviewAI origin: " + OTHER,
+          "Commit message path: " + OTHER + "COMMIT_MSG",
+          "Subject: [PATCH] metersrv: move msp init to main function",
+          "",
+          "diff --git a/" + OTHER + "src-srv/main.c b/" + OTHER + "src-srv/main.c",
+          "+\tmsp_init();");
+
+  @Test
+  public void unprefixedReplyGoesToTheMemberWhoseDiffHasTheNamesItMentions() {
+    // msp 19357 (2026-09-30): three plain /COMMIT_MSG replies about different members all landed
+    // on the triggering change.
+    assertEquals(
+        List.of(OTHER + "COMMIT_MSG", OWN + "COMMIT_MSG"),
+        pinMergedWith(
+            MSP_PATCH,
+            reply(
+                "/COMMIT_MSG",
+                "The commit message lacks a body explaining why `msp_init()` was" + " moved.",
+                null),
+            reply("/COMMIT_MSG", "Explain why tm < NILEE_BEGIN_OF_TIME sets the flag.", null)));
+  }
+
+  @Test
+  public void namesFoundInSeveralMembersFallBackToTheReviewedChange() {
+    assertEquals(
+        List.of(OWN + "COMMIT_MSG"),
+        pinMergedWith(MSP_PATCH, reply("/COMMIT_MSG", "Mention `main.c` in the body.", null)));
+  }
+
+  private List<String> pinMergedWith(String patch, AiReplyItem... replies) {
+    Map<String, GerritChange> members = new LinkedHashMap<>();
+    members.put(OWN, change);
+    members.put(OTHER, other);
+    AiResponseContent response = new AiResponseContent("");
+    response.setReplies(new ArrayList<>(List.of(replies)));
+    CommitMessageReplies.pin(response, change, members, patch);
+    return response.getReplies().stream().map(AiReplyItem::getFilename).toList();
+  }
+
   private List<String> pinMerged(AiReplyItem... replies) {
     Map<String, GerritChange> members = new LinkedHashMap<>();
     members.put(OWN, change);

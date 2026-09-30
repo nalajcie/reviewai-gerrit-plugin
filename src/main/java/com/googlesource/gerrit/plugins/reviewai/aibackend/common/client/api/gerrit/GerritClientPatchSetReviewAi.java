@@ -22,6 +22,7 @@ import com.google.common.annotations.VisibleForTesting;
 import com.google.gerrit.extensions.api.changes.ChangeApi;
 import com.google.gerrit.extensions.api.changes.RevisionApi;
 import com.google.gerrit.extensions.common.CommitInfo;
+import com.google.gerrit.extensions.restapi.ResourceConflictException;
 import com.google.gerrit.server.git.GitRepositoryManager;
 import com.google.gerrit.server.util.ManualRequestContext;
 import com.google.inject.Inject;
@@ -57,6 +58,8 @@ public class GerritClientPatchSetReviewAi extends GerritClientPatchSet
   private static final Pattern PATCH_DIFF_START = Pattern.compile("(?m)^diff --git ");
   // Context that covers any file below patchFullFileMaxBytes; JGit clamps it to the file.
   private static final int FULL_FILE_CONTEXT_LINES = 1_000_000;
+  // Marks where the diff goes in the patch header built for a merge commit
+  private static final String MERGE_DIFF_PLACEHOLDER = "diff --git a/.merge b/.merge\n";
 
   private final GitRepositoryManager repositoryManager;
   private GerritChange change;
@@ -116,7 +119,7 @@ public class GerritClientPatchSetReviewAi extends GerritClientPatchSet
     try (ManualRequestContext ignored = config.openRequestContext()) {
       ChangeApi changeApi = change.getChangeApi(config);
       RevisionApi targetRevision = change.getRevisionApi(changeApi);
-      String formattedPatch = targetRevision.patch().asString();
+      String formattedPatch = formattedPatch(targetRevision);
       String baseCommit;
       if (lastReviewedCommit.isPresent()) {
         baseCommit = lastReviewedCommit.get();
@@ -154,7 +157,7 @@ public class GerritClientPatchSetReviewAi extends GerritClientPatchSet
   private String getPatchFromGerrit() throws Exception {
     try (ManualRequestContext ignored = config.openRequestContext()) {
       RevisionApi targetRevision = change.getRevisionApi(change.getChangeApi(config));
-      String formattedPatch = targetRevision.patch().asString();
+      String formattedPatch = formattedPatch(targetRevision);
       log.debug("Formatted Patch retrieved: {}", formattedPatch);
 
       return filterPatch(replaceDiffWithCompactGitDiff(formattedPatch, targetRevision));
@@ -170,7 +173,7 @@ public class GerritClientPatchSetReviewAi extends GerritClientPatchSet
       recordPatchSetRevision(commit);
       String compactDiff = getCompactGitDiff(commit.commit);
       if (compactDiff.isBlank()) {
-        return formattedPatch;
+        return formattedPatch.replace(MERGE_DIFF_PLACEHOLDER, "");
       }
       return replacePatchDiff(formattedPatch, compactDiff);
     } catch (Exception e) {
@@ -206,6 +209,39 @@ public class GerritClientPatchSetReviewAi extends GerritClientPatchSet
     }
     String commit = changeSetData.getPreviousReviewConcernLedger().getLastReviewedCommit();
     return Optional.ofNullable(commit).map(String::trim).filter(value -> !value.isEmpty());
+  }
+
+  /**
+   * The patch in git format-patch form. Gerrit refuses it for merge commits ("Revision has more
+   * than 1 parent"); for them the header is built from the commit, and the diff (against the first
+   * parent) is added by the caller like for any other commit.
+   */
+  private String formattedPatch(RevisionApi revision) throws Exception {
+    try {
+      return revision.patch().asString();
+    } catch (ResourceConflictException e) {
+      CommitInfo commit = revision.commit(false);
+      log.info(
+          "No Gerrit patch for {} ({}); using a header built from the commit",
+          change.getFullChangeId(),
+          e.getMessage());
+      StringBuilder patch = new StringBuilder();
+      patch.append("From ").append(commit.commit).append(" Mon Sep 17 00:00:00 2001\n");
+      if (commit.author != null) {
+        patch
+            .append("From: ")
+            .append(commit.author.name)
+            .append(" <")
+            .append(commit.author.email)
+            .append(">\n");
+      }
+      patch
+          .append("Subject: [PATCH] ")
+          .append(commit.message == null ? "" : commit.message.strip())
+          .append("\n---\n\n");
+      patch.append(MERGE_DIFF_PLACEHOLDER);
+      return patch.toString();
+    }
   }
 
   private void recordPatchSetRevision(CommitInfo commit) {

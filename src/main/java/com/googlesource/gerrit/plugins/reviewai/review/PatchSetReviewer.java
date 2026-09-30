@@ -484,6 +484,23 @@ public class PatchSetReviewer {
     if (summary != null && changeSetData.getRequestPreview() != null) {
       changeSetData.getRequestPreview().note(summary.replace("_", ""));
     }
+    boolean review =
+        !Boolean.TRUE.equals(change.getIsCommentEvent())
+            || Boolean.TRUE.equals(changeSetData.getForcedReview());
+    if (summary != null && review) {
+      // The waiting Review Agent panel shows at once what the review works on. A member reviewed
+      // on its own in a large group is named, the others say "the patch of this change".
+      boolean groupMember =
+          changeSetData.getReviewedChangeCount() == null
+              && !changeSetData.getReviewGroupChangesByPrefix().isEmpty();
+      changeSetData.reportProgress(
+          groupMember
+              ? "Change "
+                  + change.getChangeNumber().map(String::valueOf).orElse("?")
+                  + ": "
+                  + summary
+              : summary);
+    }
     log.info(
         "Review context for {}: {} of {} patch lines sent, shortened files: {}",
         change.getFullChangeId(),

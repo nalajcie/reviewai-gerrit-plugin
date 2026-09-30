@@ -209,6 +209,8 @@ public class PatchSetReviewerTest {
     when(config.getPatchContextLines()).thenReturn(3);
     ChangeSetData changeSetData = new ChangeSetData(1);
     changeSetData.setReviewedChangeCount(3);
+    java.util.List<String> progress = new java.util.ArrayList<>();
+    changeSetData.setReviewProgressListener(progress::add);
     GerritChange change = change();
     IAiClient aiClient = mock(IAiClient.class);
     String diff = wholeFileDiff("src/meter.c", 50, 25);
@@ -230,6 +232,8 @@ public class PatchSetReviewerTest {
 
     org.junit.Assert.assertNotNull(reviewer.getReviewReply(change, diff));
     assertEquals(java.util.Set.of(), changeSetData.getPatchContextShortenedFiles());
+    // the waiting Review Agent panel gets the same line at once
+    assertEquals(java.util.List.of(changeSetData.getReviewContextSummary()), progress);
     org.junit.Assert.assertTrue(
         changeSetData
             .getReviewContextSummary()
