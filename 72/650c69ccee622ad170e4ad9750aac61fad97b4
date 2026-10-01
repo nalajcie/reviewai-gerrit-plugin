@@ -1,0 +1,25 @@
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/gemini/GeminiCachedTokens.java
+  s_f7fad0225e3f34::t_3528cb84c48799 1-123
+src/main/java/com/googlesource/gerrit/plugins/reviewai/metrics/cost/AiCostTracker.java
+  s_f7fad0225e3f34::t_3eb6e698d4c271 19,56,59,62,67-84,96,111,114-115,119
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/gemini/GeminiLangChainProvider.java
+  s_f7fad0225e3f34::t_3eb6e698d4c271 75-77
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/gemini/GeminiCachedTokensTest.java
+  s_f7fad0225e3f34::t_e22922923eb526 1-50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "72650c69ccee622ad170e4ad9750aac61fad97b4",
+  "prompts": {},
+  "sessions": {
+    "s_f7fad0225e3f34": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f90107d0-9174-43e4-9f0b-a3835d182eb9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
