@@ -24,6 +24,7 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -34,12 +35,15 @@ import com.google.gerrit.extensions.api.GerritApi;
 import com.google.gerrit.extensions.api.changes.ChangeApi;
 import com.google.gerrit.extensions.api.changes.ChangeApi.CommentsRequest;
 import com.google.gerrit.extensions.api.changes.Changes;
+import com.google.gerrit.extensions.api.changes.NotifyHandling;
 import com.google.gerrit.extensions.api.changes.ReviewInput;
 import com.google.gerrit.extensions.api.changes.ReviewResult;
 import com.google.gerrit.extensions.api.changes.RevisionApi;
 import com.google.gerrit.extensions.client.ListChangesOption;
 import com.google.gerrit.extensions.common.ChangeInfo;
 import com.google.gerrit.extensions.common.CommentInfo;
+import com.google.gerrit.extensions.common.FileInfo;
+import com.google.gerrit.extensions.common.RevisionInfo;
 import com.google.gerrit.json.OutputFormat;
 import com.googlesource.gerrit.plugins.reviewai.TestResourceLoader;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.api.ai.AiResponseContent;
@@ -80,6 +84,7 @@ public class GerritClientReviewTest {
   @Mock private ChangeApi changeApi;
   @Mock private ChangeApi refreshedChangeApi;
   @Mock private RevisionApi revisionApi;
+  @Mock private RevisionApi olderRevisionApi;
   @Mock private ReviewResult reviewResult;
   @Mock private CommentsRequest commentsRequest;
   @Mock private CommentsRequest refreshedCommentsRequest;
@@ -656,5 +661,84 @@ public class GerritClientReviewTest {
             TestResourceLoader.getTestResourcePath()
                 .resolve("__files/gerritPublishedConcernComments.json"));
     return OutputFormat.JSON.newGson().fromJson(json, commentsType);
+  }
+
+  @Test
+  public void replyToAThreadOfAnOlderPatchSetIsPostedOnThatPatchSet() throws Exception {
+    stubRevisionState(13, Map.of("craft/platform.c", List.of(publishedComment("parent-1", 7))));
+    when(changeApi.revision(7)).thenReturn(olderRevisionApi);
+    when(olderRevisionApi.review(any(ReviewInput.class))).thenReturn(reviewResult);
+    ReviewBatch reply = new ReviewBatch("Thanks, the stubs return 0 now.");
+    reply.setId("parent-1");
+    reply.setFilename("craft/platform.c");
+    reply.setLine(1603);
+
+    client.setReview(change, List.of(reply), changeSetData);
+
+    ArgumentCaptor<ReviewInput> captor = ArgumentCaptor.forClass(ReviewInput.class);
+    verify(olderRevisionApi).review(captor.capture());
+    ReviewInput.CommentInput posted = captor.getValue().comments.get("craft/platform.c").get(0);
+    assertEquals("parent-1", posted.inReplyTo);
+    assertEquals(Integer.valueOf(1603), posted.line);
+    verify(revisionApi, never()).review(any(ReviewInput.class));
+  }
+
+  @Test
+  public void repliesOnOlderPatchSetsDoNotNotifyAgainAfterTheReview() throws Exception {
+    stubRevisionState(13, Map.of("craft/platform.c", List.of(publishedComment("parent-1", 7))));
+    when(changeApi.revision(7)).thenReturn(olderRevisionApi);
+    when(olderRevisionApi.review(any(ReviewInput.class))).thenReturn(reviewResult);
+    ReviewBatch reply = new ReviewBatch("Fixed, thanks.");
+    reply.setId("parent-1");
+    reply.setFilename("craft/platform.c");
+    reply.setLine(1603);
+    ReviewBatch newComment = new ReviewBatch("Off by one");
+    newComment.setFilename("src/a.c");
+    newComment.setLine(3);
+
+    client.setReview(change, List.of(reply, newComment), changeSetData);
+
+    ArgumentCaptor<ReviewInput> current = ArgumentCaptor.forClass(ReviewInput.class);
+    verify(revisionApi).review(current.capture());
+    assertEquals(List.of("src/a.c"), List.copyOf(current.getValue().comments.keySet()));
+    ArgumentCaptor<ReviewInput> older = ArgumentCaptor.forClass(ReviewInput.class);
+    verify(olderRevisionApi).review(older.capture());
+    assertEquals(NotifyHandling.NONE, older.getValue().notify);
+  }
+
+  @Test
+  public void commentOnAFileTheRevisionLacksIsPostedAtPatchSetLevel() throws Exception {
+    stubRevisionState(13, Map.of());
+    ReviewBatch comment = new ReviewBatch("Stub returns -1");
+    comment.setFilename("craft/platform.c");
+    comment.setLine(1603);
+
+    client.setReview(change, List.of(comment), changeSetData);
+
+    ArgumentCaptor<ReviewInput> captor = ArgumentCaptor.forClass(ReviewInput.class);
+    verify(revisionApi).review(captor.capture());
+    assertFalse(captor.getValue().comments.containsKey("craft/platform.c"));
+    ReviewInput.CommentInput moved = captor.getValue().comments.get("/PATCHSET_LEVEL").get(0);
+    assertNull(moved.line);
+    assertEquals("On `craft/platform.c` line 1603:\n\nStub returns -1", moved.message);
+  }
+
+  private void stubRevisionState(int currentPatchSet, Map<String, List<CommentInfo>> published)
+      throws Exception {
+    ChangeInfo info = new ChangeInfo();
+    info.currentRevision = "current-sha";
+    info.revisions = Map.of("current-sha", new RevisionInfo("refs/changes/x", currentPatchSet));
+    when(changeApi.get(ListChangesOption.CURRENT_REVISION)).thenReturn(info);
+    lenient().when(changeApi.commentsRequest()).thenReturn(commentsRequest);
+    lenient().when(commentsRequest.get()).thenReturn(published);
+    when(revisionApi.files())
+        .thenReturn(Map.of("/COMMIT_MSG", new FileInfo(), "src/a.c", new FileInfo()));
+  }
+
+  private static CommentInfo publishedComment(String id, int patchSet) {
+    CommentInfo comment = new CommentInfo();
+    comment.id = id;
+    comment.patchSet = patchSet;
+    return comment;
   }
 }

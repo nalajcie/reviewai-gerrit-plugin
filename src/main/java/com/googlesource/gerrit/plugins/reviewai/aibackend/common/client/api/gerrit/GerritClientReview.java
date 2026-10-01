@@ -27,6 +27,7 @@ import com.google.gerrit.extensions.api.changes.NotifyHandling;
 import com.google.gerrit.extensions.api.changes.ReviewInput;
 import com.google.gerrit.extensions.api.changes.ReviewInput.CommentInput;
 import com.google.gerrit.extensions.api.changes.ReviewResult;
+import com.google.gerrit.extensions.api.changes.RevisionApi;
 import com.google.gerrit.extensions.client.Comment;
 import com.google.gerrit.extensions.common.CommentInfo;
 import com.google.gerrit.extensions.restapi.RestApiException;
@@ -60,6 +61,7 @@ public class GerritClientReview extends GerritClientAccount {
 
   private final Localizer localizer;
   private final PublishedCommentConcernBinder concernBinder;
+  private final ReviewCommentRouter commentRouter = new ReviewCommentRouter();
 
   private GerritChange change;
 
@@ -183,11 +185,25 @@ public class GerritClientReview extends GerritClientAccount {
       change.requireCurrentRevision(changeApi);
       Optional<Set<String>> existingCommentIds =
           concernBinder.snapshotCommentIds(changeApi, reviewInput.tag);
-      ReviewResult result = postReview(changeApi, reviewInput);
-
-      if (!Strings.isNullOrEmpty(result.error)) {
-        log.error("Review setting failed with status code: {}", result.error);
-        throw new GerritReviewException(result.error);
+      RevisionApi revisionApi = change.getRevisionApi(changeApi);
+      Map<Integer, Map<String, List<CommentInput>>> olderPatchSetReplies =
+          commentRouter.route(changeApi, revisionApi, reviewInput);
+      boolean posted = false;
+      if (reviewInput.comments != null
+          || reviewInput.message != null
+          || reviewInput.labels != null) {
+        checkResult(postReview(revisionApi, reviewInput));
+        posted = true;
+      }
+      for (Map.Entry<Integer, Map<String, List<CommentInput>>> replies :
+          olderPatchSetReplies.entrySet()) {
+        ReviewInput repliesInput = ReviewInput.create();
+        repliesInput.comments = replies.getValue();
+        repliesInput.tag = reviewInput.tag;
+        // One notification per review: the first post sends it.
+        repliesInput.notify = posted ? NotifyHandling.NONE : reviewInput.notify;
+        checkResult(changeApi.revision(replies.getKey()).review(repliesInput));
+        posted = true;
       }
       ChangeApi refreshedChangeApi = change.getChangeApi(config);
       return concernBinder.bind(
@@ -195,14 +211,22 @@ public class GerritClientReview extends GerritClientAccount {
     }
   }
 
+  private static void checkResult(ReviewResult result) throws GerritReviewException {
+    if (result != null && !Strings.isNullOrEmpty(result.error)) {
+      log.error("Review setting failed with status code: {}", result.error);
+      throw new GerritReviewException(result.error);
+    }
+  }
+
   /**
    * Posts the review. A vote on {@code aiReviewedLabel} that Gerrit refuses (label missing in the
    * project, no permission) must not cost the review: it is posted again without the vote.
    */
-  private ReviewResult postReview(ChangeApi changeApi, ReviewInput reviewInput) throws Exception {
+  private ReviewResult postReview(RevisionApi revisionApi, ReviewInput reviewInput)
+      throws Exception {
     String reviewedLabel = reviewedLabel();
     try {
-      return change.getRevisionApi(changeApi).review(reviewInput);
+      return revisionApi.review(reviewInput);
     } catch (RestApiException e) {
       if (reviewedLabel == null
           || reviewInput.labels == null
@@ -218,7 +242,7 @@ public class GerritClientReview extends GerritClientAccount {
       if (reviewInput.labels.isEmpty()) {
         reviewInput.labels = null;
       }
-      return change.getRevisionApi(changeApi).review(reviewInput);
+      return revisionApi.review(reviewInput);
     }
   }
 
