@@ -1,0 +1,25 @@
+src/main/resources/config/agents/level1/commit-message/prompts.json
+  s_f7fad0225e3f34::t_d29d08734c483d 4
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level1/CommitMessageRepliesTest.java
+  s_f7fad0225e3f34::t_408e14ac92f859 186-227
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level1/CommitMessageReplies.java
+  s_f7fad0225e3f34::t_a674c000f76624 119-120,127-130
+  s_f7fad0225e3f34::t_5b4b265ebd3eed 36-40,54-58,96-99,102-108,118,121-126,131-175
+  s_f7fad0225e3f34::t_4ccfe4f958e444 176
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "8c23ee639827a0923a179f691d1d0c36963fd1a7",
+  "prompts": {},
+  "sessions": {
+    "s_f7fad0225e3f34": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f90107d0-9174-43e4-9f0b-a3835d182eb9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
