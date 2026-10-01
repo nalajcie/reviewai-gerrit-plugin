@@ -1,0 +1,29 @@
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/ReviewCommentRouter.java
+  s_f7fad0225e3f34::t_beca63fe60af70 163-164
+  s_f7fad0225e3f34::t_7532e00f8aa4a9 1-58,60-162,165-170
+  s_f7fad0225e3f34::t_0a36357a520c3b 59
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClientReview.java
+  s_f7fad0225e3f34::t_9361761972dd44 30,188,190,195,225-226,229,245
+  s_f7fad0225e3f34::t_08b6d0e792c2e5 189,191-194,196-206
+  s_f7fad0225e3f34::t_b31813cf0d6d3e 214-220
+  s_f7fad0225e3f34::t_ef5ce26d2a5ead 64
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClientReviewTest.java
+  s_f7fad0225e3f34::t_0d5cb0ca5e78cc 27,38,45-46,87,665-679,681-720,722-743
+  s_f7fad0225e3f34::t_f9f66294800bfa 680,721
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "27b97cbf416ec55aa7c0174c157ffa9d38d5495f",
+  "prompts": {},
+  "sessions": {
+    "s_f7fad0225e3f34": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f90107d0-9174-43e4-9f0b-a3835d182eb9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
