@@ -23,6 +23,7 @@ import com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.model.LangCh
 import com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.provider.FallbackTokenCountEstimator;
 import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
 import com.googlesource.gerrit.plugins.reviewai.interfaces.aibackend.langchain.provider.ILangChainProvider;
+import dev.langchain4j.http.client.HttpClientBuilderLoader;
 import dev.langchain4j.model.TokenCountEstimator;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.googleai.GeminiThinkingConfig;
@@ -71,6 +72,9 @@ public class GeminiLangChainProvider implements ILangChainProvider {
         .temperature(temperature)
         .timeout(Duration.ofSeconds(config.getAiConnectionTimeout()))
         .maxRetries(LANGCHAIN_MAX_RETRIES)
+        // Reads the cached input tokens, which LangChain4j drops, for the cost estimate.
+        .httpClientBuilder(
+            GeminiCachedTokens.capturing(HttpClientBuilderLoader.loadHttpClientBuilder()))
         // Gemini 3 rejects a tool round whose function call comes back without the
         // thought_signature it was sent with. LangChain4j keeps the signature only with
         // returnThinking and sends it back only with sendThinking.

@@ -16,6 +16,7 @@
 
 package com.googlesource.gerrit.plugins.reviewai.metrics.cost;
 
+import com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.provider.gemini.GeminiCachedTokens;
 import com.googlesource.gerrit.plugins.reviewai.config.AiModelRoute;
 import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
 import com.googlesource.gerrit.plugins.reviewai.metrics.ReviewAiMetrics;
@@ -52,18 +53,35 @@ public final class AiCostTracker {
     if (config == null || metrics == null || response == null) {
       return;
     }
+    TokenUsage usage = withGeminiCachedTokens(response.tokenUsage());
     Long reviewNanoUsd = null;
     try {
-      reviewNanoUsd = recordEstimatedCost(response, project);
+      reviewNanoUsd = recordEstimatedCost(usage, project);
     } finally {
       if (usageSummary != null) {
-        addToSummary(usageSummary, response, reviewNanoUsd);
+        addToSummary(usageSummary, usage, reviewNanoUsd);
       }
     }
   }
 
-  private void addToSummary(AiUsageSummary usageSummary, ChatResponse response, Long nanoUsd) {
-    TokenUsage usage = response.tokenUsage();
+  /**
+   * Adds the cached input tokens of a Gemini response, which LangChain4j does not report (see
+   * GeminiCachedTokens).
+   */
+  private static TokenUsage withGeminiCachedTokens(TokenUsage usage) {
+    Optional<Integer> cached = GeminiCachedTokens.take();
+    if (usage == null || cached.isEmpty() || usage instanceof DetailedTokenUsage) {
+      return usage;
+    }
+    return new DetailedTokenUsage(
+        usage.inputTokenCount(),
+        usage.outputTokenCount(),
+        usage.totalTokenCount(),
+        cached.get(),
+        0);
+  }
+
+  private void addToSummary(AiUsageSummary usageSummary, TokenUsage usage, Long nanoUsd) {
     AiModelRoute route = config.getSelectedAiModelRoute();
     long input = usage == null || usage.inputTokenCount() == null ? 0 : usage.inputTokenCount();
     long output = usage == null || usage.outputTokenCount() == null ? 0 : usage.outputTokenCount();
@@ -75,7 +93,7 @@ public final class AiCostTracker {
   }
 
   /** Returns the estimated cost in nanoUSD, or null when it can't be estimated. */
-  private Long recordEstimatedCost(ChatResponse response, String project) {
+  private Long recordEstimatedCost(TokenUsage usage, String project) {
     AiModelRoute route = config.getSelectedAiModelRoute();
     if (route == null
         || route.provider() == AiProviderType.OLLAMA
@@ -90,15 +108,15 @@ public final class AiCostTracker {
     }
 
     try {
-      OptionalLong nanoUsd =
-          AiCostCalculator.calculateNanoUsd(pricing.get(), response.tokenUsage());
+      OptionalLong nanoUsd = AiCostCalculator.calculateNanoUsd(pricing.get(), usage);
       if (nanoUsd.isPresent()) {
-        TokenUsage usage = response.tokenUsage();
         log.info(
-            "AI usage for {} ({}): input={}, output={}, total={} tokens, estimated cost {} nanoUSD",
+            "AI usage for {} ({}): input={}, cached={}, output={}, total={} tokens, estimated cost"
+                + " {} nanoUSD",
             route,
             project,
             usage.inputTokenCount(),
+            usage instanceof DetailedTokenUsage detailed ? detailed.cachedInputTokenCount() : 0,
             usage.outputTokenCount(),
             usage.totalTokenCount(),
             nanoUsd.getAsLong());
