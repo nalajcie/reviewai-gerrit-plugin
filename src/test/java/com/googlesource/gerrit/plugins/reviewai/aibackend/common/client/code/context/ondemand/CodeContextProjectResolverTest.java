@@ -104,6 +104,34 @@ public class CodeContextProjectResolverTest {
   }
 
   @Test
+  public void listsTheFilesOfASmallProjectWithTheirSize() throws Exception {
+    java.io.File dir = tempFolder.newFolder("standards");
+    try (Git git = Git.init().setDirectory(dir).call()) {
+      java.nio.file.Files.writeString(dir.toPath().resolve("README.md"), "x".repeat(900));
+      java.nio.file.Files.createDirectories(dir.toPath().resolve("c"));
+      java.nio.file.Files.writeString(dir.toPath().resolve("c/standard.md"), "y".repeat(25_000));
+      git.add().addFilepattern(".").call();
+      git.commit().setMessage("Standards").setAuthor("Test", "test@example.com").call();
+      when(repositoryManager.openRepository(Project.nameKey("standards")))
+          .thenReturn(git.getRepository());
+      when(config.getCodeContextPolicy()).thenReturn(CodeContextPolicies.ON_DEMAND);
+      when(config.getUserId()).thenReturn(AI_USER);
+      when(config.getCodeContextProject()).thenReturn(List.of("standards"));
+      when(permissionBackend
+              .absentUser(AI_USER)
+              .project(Project.nameKey("standards"))
+              .ref("refs/heads/master")
+              .test(RefPermission.READ))
+          .thenReturn(true);
+
+      List<CodeContextProject> projects =
+          new CodeContextProjectResolver(repositoryManager, permissionBackend).resolve(config);
+
+      assertEquals(List.of("README.md (1 KB)", "c/standard.md (24 KB)"), projects.get(0).files());
+    }
+  }
+
+  @Test
   public void resolvesNothingWithoutOnDemandCodeContext() throws Exception {
     when(config.getCodeContextPolicy()).thenReturn(CodeContextPolicies.NONE);
     when(config.getCodeContextProject()).thenReturn(List.of("libs"));

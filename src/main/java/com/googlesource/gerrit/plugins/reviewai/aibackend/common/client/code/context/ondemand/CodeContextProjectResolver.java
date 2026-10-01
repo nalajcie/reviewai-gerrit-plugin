@@ -25,14 +25,18 @@ import com.google.inject.Inject;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.code.context.CodeContextPolicyBase.CodeContextPolicies;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.CodeContextProject;
 import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
+import org.eclipse.jgit.lib.Constants;
 import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.Repository;
+import org.eclipse.jgit.revwalk.RevWalk;
+import org.eclipse.jgit.treewalk.TreeWalk;
 
 /**
  * Resolves the {@code codeContextProject} entries to commits that the AI user is allowed to read.
@@ -43,6 +47,7 @@ public class CodeContextProjectResolver {
   private static final String DEFAULT_REF = "refs/heads/master";
   private static final String REFS_PREFIX = "refs/";
   private static final String HEADS_PREFIX = "refs/heads/";
+  private static final int MAX_LISTED_FILES = 40;
 
   private final GitRepositoryManager repositoryManager;
   private final PermissionBackend permissionBackend;
@@ -95,12 +100,42 @@ public class CodeContextProjectResolver {
           return Optional.empty();
         }
         return Optional.of(
-            new CodeContextProject(projectRef.project(), projectRef.ref(), commitId.name()));
+            new CodeContextProject(
+                projectRef.project(),
+                projectRef.ref(),
+                commitId.name(),
+                listFiles(repository, commitId)));
       }
     } catch (Exception e) {
       log.warn("Skipping code context project {} at {}", projectRef.project(), projectRef.ref(), e);
       return Optional.empty();
     }
+  }
+
+  /**
+   * The files of a small context project with their size, so that the model knows what is there
+   * without a tree call; none when it has more than {@link #MAX_LISTED_FILES} files.
+   */
+  private static List<String> listFiles(Repository repository, ObjectId commitId)
+      throws IOException {
+    List<String> files = new ArrayList<>();
+    try (RevWalk revWalk = new RevWalk(repository);
+        TreeWalk treeWalk = new TreeWalk(repository)) {
+      treeWalk.addTree(revWalk.parseCommit(commitId).getTree());
+      treeWalk.setRecursive(true);
+      while (treeWalk.next()) {
+        if (treeWalk.getFileMode(0).getObjectType() != Constants.OBJ_BLOB) {
+          continue;
+        }
+        if (files.size() == MAX_LISTED_FILES) {
+          return List.of();
+        }
+        long bytes =
+            treeWalk.getObjectReader().getObjectSize(treeWalk.getObjectId(0), Constants.OBJ_BLOB);
+        files.add(treeWalk.getPathString() + " (" + Math.max(1, (bytes + 512) / 1024) + " KB)");
+      }
+    }
+    return files;
   }
 
   /**

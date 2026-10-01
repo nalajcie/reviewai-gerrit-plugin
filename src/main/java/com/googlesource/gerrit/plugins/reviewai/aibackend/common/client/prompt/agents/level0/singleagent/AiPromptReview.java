@@ -280,6 +280,9 @@ public class AiPromptReview extends AiPromptBase implements IAiPrompt {
                               + project.project()
                               + " at "
                               + project.ref()
+                              + (project.files().isEmpty()
+                                  ? ""
+                                  : "; files: " + String.join(", ", project.files()))
                               + ")")
                   .collect(Collectors.joining(", "))));
     }
