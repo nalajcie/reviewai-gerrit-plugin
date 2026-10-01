@@ -57,6 +57,18 @@ Fixes kept in this fork for now (fork-specific code paths or not yet proposed up
   are not reviewed now, and a merge in a review group gets a patch header built from the commit.
 - Empty `grep`/`tree` results now say that they only cover the changed files, instead of `CONTEXT NOT PROVIDED`, which
   made the model retry the same search.
+- Replies to threads of an older patch set were posted on the current one with the old file path; when the file was
+  gone, Gerrit refused the whole review ("file X not found in revision") and none of the replies appeared. Replies now go
+  to the patch set of the comment they answer, and any other comment on a file the revision lacks is posted at
+  patch-set level, naming the file and line.
+- The commit-message agent sometimes reported code problems, which were pinned to `/COMMIT_MSG` and repeated the code
+  agent's comments. Its prompt now leaves the code to the code reviewer, and a reply on a code file that neither talks
+  about the commit message nor quotes it is dropped.
+- Gemini's implicitly cached input tokens (`cachedContentTokenCount`, billed at the `cachedInput` price) are dropped by
+  LangChain4j 1.13, so every input token was estimated at full price. The Gemini HTTP client now reads them, and the
+  `AI usage for …` log line shows `cached=`.
+- `codeContextProject` repositories with at most 40 files are listed with their file sizes in the prompt, so the model
+  no longer spends a `tree` round to find out what they contain.
 
 Build (Maven, production variant; add `-Pdev` for the development variant):
 
