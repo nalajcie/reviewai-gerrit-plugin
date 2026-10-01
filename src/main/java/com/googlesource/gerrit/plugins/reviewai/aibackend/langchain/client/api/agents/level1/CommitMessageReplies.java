@@ -33,6 +33,11 @@ import lombok.extern.slf4j.Slf4j;
  * Pins the replies of the commit-message agent to the commit message. The agent only reviews commit
  * messages, but models name the file inconsistently (`COMMIT_MSG`, a code file, nothing), and such
  * replies ended up at patch-set level.
+ *
+ * <p>The agent also sees the diff and the code directives, and sometimes reports a code problem on
+ * a code file. Pinned to the commit message, such a finding showed at {@code /COMMIT_MSG} line 12
+ * (change 20233, 2026-10-01) and repeated what the code agent had said on the code. A reply on a
+ * code file that neither talks about the commit message nor quotes it is dropped.
  */
 @Slf4j
 final class CommitMessageReplies {
@@ -46,6 +51,11 @@ final class CommitMessageReplies {
   // Names a reply mentions: `quoted` code of 3+ characters, snake_case or call() identifiers
   private static final Pattern NAMES =
       Pattern.compile("`([^`\\n]{3,})`|\\b([A-Za-z]\\w*_\\w+|[A-Za-z_]\\w{2,}\\(\\))");
+  // Words of a reply about the commit message rather than the code
+  private static final Pattern COMMIT_MESSAGE_WORDS =
+      Pattern.compile(
+          "(?i)\\b(commit|subject|title|message|body|summary|description|describes?|explain\\w*"
+              + "|mentions?|trailer|changelog|TASK:)");
 
   private CommitMessageReplies() {}
 
@@ -83,8 +93,19 @@ final class CommitMessageReplies {
     Map<String, String> sectionsByPrefix =
         ownPrefix == null ? Map.of() : sectionsByPrefix(patchSet, changesByPrefix);
     Map<String, String> commitMessagesByPrefix = commitMessages(sectionsByPrefix);
+    List<String> knownCommitMessages =
+        ownPrefix == null
+            ? singleCommitMessage(patchSet)
+            : List.copyOf(commitMessagesByPrefix.values());
     List<AiReplyItem> pinned = new ArrayList<>();
     for (AiReplyItem reply : response.getReplies()) {
+      if (isCodeFinding(reply, changesByPrefix, knownCommitMessages)) {
+        log.info(
+            "Dropping a code finding of the commit-message agent on {}: {}",
+            reply.getFilename(),
+            reply.getReply());
+        continue;
+      }
       AiReplyItem copy = GSON.fromJson(GSON.toJson(reply), AiReplyItem.class);
       copy.setFilename(
           commitMessagePath(
@@ -92,6 +113,65 @@ final class CommitMessageReplies {
       pinned.add(copy);
     }
     response.setReplies(pinned);
+  }
+
+  /**
+   * A reply on a code file that doesn't talk about the commit message and quotes nothing of it. A
+   * reply is kept when the commit message isn't known.
+   */
+  private static boolean isCodeFinding(
+      AiReplyItem reply,
+      Map<String, GerritChange> changesByPrefix,
+      List<String> knownCommitMessages) {
+    String filename = reply.getFilename();
+    if (knownCommitMessages.isEmpty()
+        || filename == null
+        || filename.isBlank()
+        || isCommitMessageFile(filename, changesByPrefix)) {
+      return false;
+    }
+    String text = reply.getReply() == null ? "" : reply.getReply();
+    if (COMMIT_MESSAGE_WORDS.matcher(text).find()) {
+      return false;
+    }
+    String snippet = reply.getCodeSnippet() == null ? "" : reply.getCodeSnippet().strip();
+    if (!snippet.isEmpty() && knownCommitMessages.stream().anyMatch(m -> m.contains(snippet))) {
+      return false;
+    }
+    Matcher matcher = QUOTED.matcher(text);
+    while (matcher.find()) {
+      for (int group = 1; group <= matcher.groupCount(); group++) {
+        String quote = matcher.group(group);
+        if (quote != null
+            && knownCommitMessages.stream().anyMatch(m -> m.contains(quote.strip()))) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  private static boolean isCommitMessageFile(
+      String filename, Map<String, GerritChange> changesByPrefix) {
+    String name = filename;
+    if (changesByPrefix != null) {
+      for (String prefix : changesByPrefix.keySet()) {
+        if (name.startsWith(prefix)) {
+          name = name.substring(prefix.length());
+          break;
+        }
+      }
+    }
+    return name.replaceAll("^/+", "").equals(COMMIT_MESSAGE_NAME);
+  }
+
+  /** The commit message of a single-change patch: the part before the first diff. */
+  private static List<String> singleCommitMessage(String patchSet) {
+    if (patchSet == null) {
+      return List.of();
+    }
+    int diff = patchSet.indexOf("\ndiff --git ");
+    return List.of(diff < 0 ? patchSet : patchSet.substring(0, diff));
   }
 
   private static String commitMessagePath(

@@ -183,4 +183,46 @@ public class CommitMessageRepliesTest {
     CommitMessageReplies.pin(response, change, members);
     return response.getReplies().stream().map(AiReplyItem::getFilename).toList();
   }
+
+  @Test
+  public void codeFindingOnACodeFileIsDropped() {
+    // Change 20233 PS7 (2026-10-01): code findings of the commit-message agent showed on
+    // /COMMIT_MSG line 12 and repeated the code agent's comments.
+    assertEquals(
+        List.of(),
+        pinSingle(
+            reply(
+                "craft/platform/multi/platform.c",
+                "Module-global state must be kept in `multi_common` (RULE #7).",
+                null)));
+  }
+
+  @Test
+  public void replyOnACodeFileThatTalksAboutTheCommitMessageIsKept() {
+    assertEquals(
+        List.of("/COMMIT_MSG", "/COMMIT_MSG"),
+        pinSingle(
+            reply("src/flash.c", "The subject does not say that erasing is now async.", null),
+            reply("src/flash.c", "Say why 'update the board config' is needed.", null)));
+  }
+
+  @Test
+  public void codeFindingOfAGroupMemberIsDropped() {
+    assertEquals(
+        List.of(OWN + "COMMIT_MSG"),
+        pinMerged(
+            reply(OTHER + "span.h", "`span_len` can overflow when `count` is negative.", null),
+            reply(OWN + "COMMIT_MSG", "Add a TASK: trailer.", null)));
+  }
+
+  private List<String> pinSingle(AiReplyItem... replies) {
+    AiResponseContent response = new AiResponseContent("");
+    response.setReplies(new ArrayList<>(List.of(replies)));
+    CommitMessageReplies.pin(
+        response,
+        change,
+        Map.of(),
+        "Subject: [PATCH] pilot: update the board config\n\ndiff --git a/src/flash.c b/src/flash.c\n");
+    return response.getReplies().stream().map(AiReplyItem::getFilename).toList();
+  }
 }
