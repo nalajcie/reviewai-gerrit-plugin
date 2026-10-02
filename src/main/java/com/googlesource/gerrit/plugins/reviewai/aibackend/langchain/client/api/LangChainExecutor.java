@@ -19,6 +19,7 @@ package com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.client.api;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritChange;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.git.GitRepoFiles;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.code.context.ondemand.OnDemandCodeContextTools;
+import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.code.context.ondemand.WholeFileResults;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.AiRequestCancellation;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.ChangeSetData;
 import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
@@ -40,6 +41,7 @@ import dev.langchain4j.model.chat.request.ToolChoice;
 import dev.langchain4j.model.chat.response.ChatResponse;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -119,6 +121,7 @@ class LangChainExecutor {
     AiMessage aiMessage = response != null ? response.aiMessage() : null;
     logAiMessageToolRequests("initial", aiMessage);
     int maxToolResponseRounds = config.getAiMaxToolResponseRounds();
+    WholeFileResults wholeFileResults = new WholeFileResults();
     int iteration = 0;
     while (aiMessage != null
         && aiMessage.hasToolExecutionRequests()
@@ -138,7 +141,7 @@ class LangChainExecutor {
       for (ToolExecutionRequest request : requests) {
         String output =
             withToolBudgetNote(
-                executeToolRequest(request, change, changeSetData),
+                executeToolRequest(request, change, changeSetData, wholeFileResults, iteration),
                 iteration,
                 maxToolResponseRounds);
         log.debug(
@@ -366,6 +369,26 @@ class LangChainExecutor {
 
   ToolChoice getInitialToolChoice() {
     return requireInitialToolUse ? ToolChoice.REQUIRED : ToolChoice.AUTO;
+  }
+
+  private String executeToolRequest(
+      ToolExecutionRequest request,
+      GerritChange change,
+      ChangeSetData changeSetData,
+      WholeFileResults wholeFileResults,
+      int round) {
+    if (request != null) {
+      Optional<String> alreadyShown = wholeFileResults.answer(request.name(), request.arguments());
+      if (alreadyShown.isPresent()) {
+        log.debug("Answering tool request {} from an earlier whole-file result", request);
+        return alreadyShown.get();
+      }
+    }
+    String output = executeToolRequest(request, change, changeSetData);
+    if (request != null) {
+      wholeFileResults.record(request.name(), request.arguments(), output, round);
+    }
+    return output;
   }
 
   private String executeToolRequest(

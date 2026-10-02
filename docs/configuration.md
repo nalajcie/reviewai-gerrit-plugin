@@ -496,7 +496,8 @@ codeContextProject = platform/headers:release-2.0
   with lines cut at 160 characters, searches at most 5000 files, skips binary, LFS, excluded file types and files above
   512 KiB, and reports how many matches it left out; `tree` is no longer limited to the changed files. The tool
   descriptions tell the model which scope applies. `get_content` can read any file in both scopes; binary files are
-  reported without content and text is cut at 64 KiB.
+  reported without content and text is cut at 64 KiB. Within one request, a `get_content` or `grep` on a file that
+  `get_content` already returned whole is answered with a pointer to that earlier result instead of a new one.
 - `aiReviewUsageInMessage` (fork): When `true`, the review message ends with one line listing the models, the number of
   AI requests, the input and output tokens (thinking included) and the estimated cost of that review. A review group
   reports it once. The default value is `false`.

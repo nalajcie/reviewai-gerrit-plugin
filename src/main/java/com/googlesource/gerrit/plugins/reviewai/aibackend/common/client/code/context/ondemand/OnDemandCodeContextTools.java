@@ -486,7 +486,20 @@ public class OnDemandCodeContextTools extends ClientBase {
 
   private record ContextPath(CodeContextProject project, String path) {}
 
-  private static JsonObject parseArguments(String arguments) {
+  /** Whether a get_content result holds the whole file (not a note, a binary or a truncation). */
+  static boolean isWholeFileContent(String output) {
+    if (output == null || output.isBlank() || output.equals(CONTEXT_NOT_PROVIDED)) {
+      return false;
+    }
+    String shownInFullPrefix = SHOWN_IN_FULL.substring(0, SHOWN_IN_FULL.indexOf("%s"));
+    String binaryPrefix = BINARY_FILE.substring(0, BINARY_FILE.indexOf('('));
+    String truncatedMarker = TRUNCATED_FILE.substring(0, TRUNCATED_FILE.indexOf(':')).strip();
+    return !output.startsWith(shownInFullPrefix)
+        && !output.startsWith(binaryPrefix)
+        && !output.contains(truncatedMarker);
+  }
+
+  static JsonObject parseArguments(String arguments) {
     if (arguments == null || arguments.isBlank()) {
       return new JsonObject();
     }
