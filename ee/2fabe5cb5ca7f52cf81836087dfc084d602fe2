@@ -1,0 +1,47 @@
+docs/ci-integration.md
+  s_0f33ebfd1830ff::t_2e6bb12a931329 66-68
+docs/configuration.md
+  s_0f33ebfd1830ff::t_0d044e95c325c7 269-273
+docs/telemetry.md
+  s_0f33ebfd1830ff::t_1b002c9df5dc15 239,249-251,318,322
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/AiReviewConditionLabelResolver.java
+  s_0f33ebfd1830ff::t_4be31f190ef0ef 67,123,131-136,140-142
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClientDetail.java
+  s_0f33ebfd1830ff::t_6ae109764daabd 126
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiPromptConditionLabelFormatter.java
+  s_0f33ebfd1830ff::t_502fed04f72b42 20,46-47,52-57,59,61-69
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/api/gerrit/GerritConditionLabel.java
+  s_0f33ebfd1830ff::t_afa810705a2c1e 21-23,25-30
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/AiProviderConfiguration.java
+  s_0f33ebfd1830ff::t_ca5c9d81721018 46-49
+src/main/resources/config/aiPricing.json
+  s_0f33ebfd1830ff::t_e420566d1d0632 4,25-63
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/AiReviewConditionLabelResolverTest.java
+  s_0f33ebfd1830ff::t_cb7b68f35df119 45-46,48-51,53,70-71,82-93
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiPromptConditionLabelFormatterTest.java
+  s_0f33ebfd1830ff::t_83850e5ffc6f49 42-48,52-55,57-60,76-78,83-85
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiPromptFactoryTest.java
+  s_0f33ebfd1830ff::t_662d1025ba7f78 216-219,238-239,278,300,331-332,357,404-407,419-420,422,488-489
+src/test/java/com/googlesource/gerrit/plugins/reviewai/metrics/cost/AiCostCalculatorTest.java
+  s_0f33ebfd1830ff::t_e445c1b1c87a32 33,36,41,44,64,67,70,122-124
+src/test/resources/__files/commands/dumpConfig.txt
+  s_0f33ebfd1830ff::t_f0aed71a9ed18f 19
+src/test/resources/__files/prompts/verifiedConditionLabelDefaultDescription.txt
+  s_0f33ebfd1830ff::t_e9df74742fde18 1-3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "ee2fabe5cb5ca7f52cf81836087dfc084d602fe2",
+  "prompts": {},
+  "sessions": {
+    "s_0f33ebfd1830ff": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8608e75e-7a14-492a-b840-9acbf05f6f37",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
