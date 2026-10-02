@@ -399,8 +399,50 @@ public class ReviewGroupReviewerTest {
 
     reviewer.reviewGroup(members(), false);
 
-    verify(patchSetReviewer, never()).review(any(), anyBoolean());
+    // Only the triggering change is told that it was not reviewed.
+    verify(patchSetReviewer).review(superproject, false);
+    verify(patchSetReviewer, never()).review(coreLibs, false);
     verify(patchSetReviewer, never()).getReviewReply(any(), anyString());
+  }
+
+  @Test
+  public void namesMembersWithoutReviewableFilesAndTellsTheTriggeringChange() throws Exception {
+    when(config.getReviewGroupSplitSingleProject()).thenReturn(true);
+    when(localizer.getText("message.review.group.single.project"))
+        .thenReturn("%d related changes in %s, one by one.");
+    when(localizer.getText("message.review.group.no.files")).thenReturn("%d without files: %s.");
+    GerritChange design = change("midash", 30, "doc: design");
+    GerritChange tool = change("midash", 31, "security: add tool");
+    GerritChange build = change("midash", 32, "build: use tool");
+    GerritChange notes = change("midash", 33, "doc: notes");
+    when(gerritClient.getPatchSet(tool)).thenReturn(CORE_LIBS_PATCH);
+    when(gerritClient.getPatchSet(build)).thenReturn(CORE_LIBS_PATCH.replace("span.h", "b.c"));
+    when(patchSetReviewer.shouldSkipAiReviewForEmptyPatchSet(design)).thenReturn(true);
+    when(patchSetReviewer.shouldSkipAiReviewForEmptyPatchSet(notes)).thenReturn(true);
+    Map<Integer, String> scopeNotes = new java.util.LinkedHashMap<>();
+    doAnswer(
+            invocation -> {
+              GerritChange reviewed = invocation.getArgument(0);
+              scopeNotes.put(
+                  reviewed.getChangeNumber().orElseThrow(), changeSetData.getReviewScopeNote());
+              return null;
+            })
+        .when(patchSetReviewer)
+        .review(any(), eq(false));
+
+    reviewer.reviewGroup(
+        List.of(
+            new ReviewGroupMember(design, config, true),
+            new ReviewGroupMember(tool, config, true),
+            new ReviewGroupMember(build, config, true),
+            new ReviewGroupMember(notes, config, true)),
+        false);
+
+    String groupNote = "4 related changes in midash, one by one. 2 without files: 30, 33.";
+    assertEquals(Map.of(31, groupNote, 32, groupNote, 30, "2 without files: 30, 33."), scopeNotes);
+    verify(patchSetReviewer, never()).review(notes, false);
+    assertNull(changeSetData.getReviewScopeNote());
+    assertNull(changeSetData.getReviewSystemMessage());
   }
 
   @Test

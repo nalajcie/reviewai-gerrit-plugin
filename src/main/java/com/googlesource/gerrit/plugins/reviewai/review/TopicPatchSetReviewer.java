@@ -35,6 +35,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -150,22 +151,47 @@ class TopicPatchSetReviewer {
         reviewableChanges.add(memberChange);
       }
     }
+    List<GerritChange> withoutReviewableFiles =
+        members.stream()
+            .filter(ReviewGroupMember::reviewable)
+            .map(ReviewGroupMember::change)
+            .filter(
+                memberChange ->
+                    patchSets.stream().noneMatch(patchSet -> patchSet.change() == memberChange))
+            .toList();
+    String withoutFilesNote = withoutReviewableFilesNote(withoutReviewableFiles);
     List<TopicReviewPatchSet> publishedPatchSets =
         patchSets.stream()
             .filter(patchSet -> reviewableChanges.contains(patchSet.change()))
             .toList();
+    GerritChange triggeringChange = members.getFirst().change();
     if (publishedPatchSets.isEmpty()) {
       log.debug("No reviewable review group patch sets remain after patch filtering.");
+      reportTriggerWithoutFiles(
+          triggeringChange,
+          withoutReviewableFiles,
+          withoutFilesNote,
+          includeAiFailureDetails,
+          preview);
       return;
     }
-    GerritChange triggeringChange = members.getFirst().change();
     GerritChange singleReviewedChange =
         publishedPatchSets.stream().anyMatch(patchSet -> patchSet.change() == triggeringChange)
             ? triggeringChange
             : publishedPatchSets.getFirst().change();
     if (patchSets.size() < 2) {
-      reviewSingleGroupMember(
-          members, patchSets, singleReviewedChange, includeAiFailureDetails, preview);
+      withScopeNote(
+          withoutFilesNote,
+          preview,
+          () ->
+              reviewSingleGroupMember(
+                  members, patchSets, singleReviewedChange, includeAiFailureDetails, preview));
+      reportTriggerWithoutFiles(
+          triggeringChange,
+          withoutReviewableFiles,
+          withoutFilesNote,
+          includeAiFailureDetails,
+          preview);
       return;
     }
     int changedLines = changedLines(publishedPatchSets);
@@ -189,10 +215,12 @@ class TopicPatchSetReviewer {
           config.getReviewGroupSplitMinChangedLines(),
           individualChanges.size());
       changeSetData.setReviewScopeNote(
-          String.format(
-              localizer.getText("message.review.group.single.project"),
-              patchSets.size(),
-              triggeringChange.getProjectName()));
+          joinNotes(
+              String.format(
+                  localizer.getText("message.review.group.single.project"),
+                  patchSets.size() + withoutReviewableFiles.size(),
+                  triggeringChange.getProjectName()),
+              withoutFilesNote));
       changeSetData.reportProgress(changeSetData.getReviewScopeNote());
       if (preview) {
         changeSetData.getRequestPreview().note(changeSetData.getReviewScopeNote());
@@ -203,6 +231,12 @@ class TopicPatchSetReviewer {
       } finally {
         changeSetData.setReviewScopeNote(null);
       }
+      reportTriggerWithoutFiles(
+          triggeringChange,
+          withoutReviewableFiles,
+          withoutFilesNote,
+          includeAiFailureDetails,
+          preview);
       return;
     }
     String mergedPatchSet =
@@ -227,11 +261,13 @@ class TopicPatchSetReviewer {
           config.getMaxReviewLines(),
           individualChanges.size());
       changeSetData.setReviewScopeNote(
-          String.format(
-              localizer.getText("message.review.group.over.limit"),
-              patchSets.size(),
-              mergedPatchSetLines,
-              config.getMaxReviewLines()));
+          joinNotes(
+              String.format(
+                  localizer.getText("message.review.group.over.limit"),
+                  patchSets.size(),
+                  mergedPatchSetLines,
+                  config.getMaxReviewLines()),
+              withoutFilesNote));
       changeSetData.reportProgress(changeSetData.getReviewScopeNote());
       if (preview) {
         changeSetData.getRequestPreview().note(changeSetData.getReviewScopeNote());
@@ -242,6 +278,12 @@ class TopicPatchSetReviewer {
       } finally {
         changeSetData.setReviewScopeNote(null);
       }
+      reportTriggerWithoutFiles(
+          triggeringChange,
+          withoutReviewableFiles,
+          withoutFilesNote,
+          includeAiFailureDetails,
+          preview);
       return;
     }
 
@@ -259,16 +301,91 @@ class TopicPatchSetReviewer {
     }
     changeSetData.setReviewedChangeCount(patchSets.size());
     try {
-      reviewAndPublish(
-          publishedPatchSets.getFirst().change(),
-          mergedPatchSet,
-          publishedPatchSets,
-          includeAiFailureDetails,
-          preview);
+      withScopeNote(
+          withoutFilesNote,
+          preview,
+          () ->
+              reviewAndPublish(
+                  publishedPatchSets.getFirst().change(),
+                  mergedPatchSet,
+                  publishedPatchSets,
+                  includeAiFailureDetails,
+                  preview));
     } finally {
       changeSetData.setReviewGroupChangesByPrefix(Map.of());
       changeSetData.setReviewedChangeCount(null);
     }
+    reportTriggerWithoutFiles(
+        triggeringChange,
+        withoutReviewableFiles,
+        withoutFilesNote,
+        includeAiFailureDetails,
+        preview);
+  }
+
+  /** Names the members whose patch has no file of the reviewed types; null when there are none. */
+  private String withoutReviewableFilesNote(List<GerritChange> withoutReviewableFiles) {
+    if (withoutReviewableFiles.isEmpty()) {
+      return null;
+    }
+    return String.format(
+        localizer.getText("message.review.group.no.files"),
+        withoutReviewableFiles.size(),
+        withoutReviewableFiles.stream()
+            .map(memberChange -> memberChange.getChangeNumber().map(String::valueOf).orElse("?"))
+            .collect(Collectors.joining(", ")));
+  }
+
+  private static String joinNotes(String note, String additionalNote) {
+    return additionalNote == null ? note : note + " " + additionalNote;
+  }
+
+  /** Runs {@code review} with {@code note} as the review scope note, unless a note is set. */
+  private void withScopeNote(String note, boolean preview, GroupReviewStep review)
+      throws Exception {
+    if (note == null || changeSetData.getReviewScopeNote() != null) {
+      review.run();
+      return;
+    }
+    changeSetData.setReviewScopeNote(note);
+    changeSetData.reportProgress(note);
+    if (preview) {
+      changeSetData.getRequestPreview().note(note);
+    }
+    try {
+      review.run();
+    } finally {
+      changeSetData.setReviewScopeNote(null);
+    }
+  }
+
+  /**
+   * Tells the change that triggered the review, when its own patch has no file of the reviewed
+   * types, that it was not reviewed and why: the reviews of the other members don't reach it.
+   */
+  private void reportTriggerWithoutFiles(
+      GerritChange triggeringChange,
+      List<GerritChange> withoutReviewableFiles,
+      String withoutFilesNote,
+      boolean includeAiFailureDetails,
+      boolean preview)
+      throws Exception {
+    if (preview || !withoutReviewableFiles.contains(triggeringChange)) {
+      return;
+    }
+    gerritClient.retrievePatchSetInfo(triggeringChange);
+    changeSetData.setReviewScopeNote(withoutFilesNote);
+    try {
+      patchSetReviewer.review(triggeringChange, includeAiFailureDetails);
+    } finally {
+      changeSetData.setReviewScopeNote(null);
+      changeSetData.setReviewSystemMessage(null);
+    }
+  }
+
+  @FunctionalInterface
+  private interface GroupReviewStep {
+    void run() throws Exception;
   }
 
   /** Lines the patches add or remove, without context and file headers. */
