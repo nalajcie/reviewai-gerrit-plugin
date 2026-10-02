@@ -619,7 +619,7 @@ public class LangChainClient extends AiClientBase implements IAiClient {
           memorySnapshot);
 
       AiMessage ai =
-          (rebuildToolExecutor ? buildToolExecutor(changeSetData) : getToolExecutor(changeSetData))
+          selectToolExecutor(changeSetData, rebuildToolExecutor)
               .execute(model, providerModel.getFinalAnswerModel(), change, changeSetData, memory);
       String responseText = ai != null ? ai.text() : null;
 
@@ -715,7 +715,7 @@ public class LangChainClient extends AiClientBase implements IAiClient {
     }
     memory.add(LangChainChatMessages.userMessage(userMessage));
 
-    LangChainExecutor executor = getToolExecutor(changeSetData);
+    LangChainExecutor executor = selectToolExecutor(changeSetData, false);
     preview.record(
         new AiRequestPreview.Request(
             Objects.toString(changeSetData.getReviewAssistantStage(), null),
@@ -1015,6 +1015,14 @@ public class LangChainClient extends AiClientBase implements IAiClient {
         .build();
   }
 
+  private LangChainExecutor selectToolExecutor(
+      ChangeSetData changeSetData, boolean rebuildToolExecutor) {
+    if (changeSetData != null && changeSetData.isOnDemandToolsDisabled()) {
+      return buildToolExecutor(changeSetData, List.of());
+    }
+    return rebuildToolExecutor ? buildToolExecutor(changeSetData) : getToolExecutor(changeSetData);
+  }
+
   private LangChainExecutor getToolExecutor(ChangeSetData changeSetData) {
     if (changeSetData != null && changeSetData.getReviewAssistantStage() != null) {
       LangChainExecutor collectorExecutor =
@@ -1041,6 +1049,15 @@ public class LangChainClient extends AiClientBase implements IAiClient {
   }
 
   private LangChainExecutor buildToolExecutor(ChangeSetData changeSetData) {
+    return buildToolExecutor(changeSetData, contextTools);
+  }
+
+  /**
+   * Builds an executor offering {@code tools}. The response format stays the one chosen for the
+   * configured tools, so that a request without tools gets the same answer format.
+   */
+  private LangChainExecutor buildToolExecutor(
+      ChangeSetData changeSetData, List<ToolSpecification> tools) {
     ResponseFormat responseFormat = structuredResponseFormat;
     if (changeSetData != null && changeSetData.getReviewAssistantStage() != null) {
       responseFormat =
@@ -1067,8 +1084,8 @@ public class LangChainClient extends AiClientBase implements IAiClient {
     return new LangChainExecutor(
         config,
         getProviderResponseFormat(config, contextTools, responseFormat),
-        contextTools,
-        requireInitialToolUse,
+        tools,
+        requireInitialToolUse && !tools.isEmpty(),
         gitRepoFiles,
         costTracker);
   }

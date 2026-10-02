@@ -96,6 +96,7 @@ public class Configuration extends ConfigCore {
   private static final boolean DEFAULT_REVIEW_GROUP_SPLIT_SINGLE_PROJECT = false;
   private static final int DEFAULT_REVIEW_GROUP_SPLIT_MIN_CHANGED_LINES = 0;
   private static final int DEFAULT_AI_REVIEWED_LABEL_VALUE = 1;
+  private static final boolean DEFAULT_COMMIT_MESSAGE_REVIEW_TOOLS = true;
   private static final boolean DEFAULT_ENABLED_VOTING = false;
   private static final boolean DEFAULT_AI_PROJECT_INSTRUCTIONS_IN_REVIEWS = false;
   private static final boolean DEFAULT_CONVERT_NEUTRAL_REVIEW_SCORE_TO_POSITIVE = true;
@@ -171,6 +172,7 @@ public class Configuration extends ConfigCore {
       "reviewGroupSplitSingleProject";
   private static final String KEY_REVIEW_GROUP_SPLIT_MIN_CHANGED_LINES =
       "reviewGroupSplitMinChangedLines";
+  private static final String KEY_COMMIT_MESSAGE_REVIEW_TOOLS = "commitMessageReviewTools";
   private static final String KEY_AI_REVIEWED_LABEL = "aiReviewedLabel";
   private static final String KEY_AI_REVIEWED_LABEL_VALUE = "aiReviewedLabelValue";
   private static final String KEY_ENABLED_FILE_EXTENSIONS = "enabledFileExtensions";
@@ -430,6 +432,14 @@ public class Configuration extends ConfigCore {
         getInt(
             KEY_REVIEW_GROUP_SPLIT_MIN_CHANGED_LINES,
             DEFAULT_REVIEW_GROUP_SPLIT_MIN_CHANGED_LINES));
+  }
+
+  /**
+   * Whether the commit-message reviewer may call the on-demand code context tools. Without them it
+   * answers from the commit message and the patch in one request.
+   */
+  public boolean getCommitMessageReviewTools() {
+    return getBoolean(KEY_COMMIT_MESSAGE_REVIEW_TOOLS, DEFAULT_COMMIT_MESSAGE_REVIEW_TOOLS);
   }
 
   /** Whether automatic reviews also cover Work In Progress changes; manual reviews always do. */

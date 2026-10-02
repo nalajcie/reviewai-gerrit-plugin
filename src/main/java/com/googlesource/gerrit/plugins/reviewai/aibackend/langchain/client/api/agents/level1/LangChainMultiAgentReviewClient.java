@@ -345,6 +345,12 @@ public class LangChainMultiAgentReviewClient extends LangChainClient implements 
     ChangeSetData stageChangeSetData = changeSetData.copy();
     stageChangeSetData.setReviewAssistantStage(assistantStage);
     stageChangeSetData.setForcedStagedReview(true);
+    if (assistantStage == ReviewAssistantStage.REVIEW_COMMIT_MESSAGE
+        && config != null
+        && !config.getCommitMessageReviewTools()) {
+      // Also covers its follow-up stages, which copy the stage data.
+      stageChangeSetData.setOnDemandToolsDisabled(true);
+    }
     log.debug("Processing LangChain stage: {}", assistantStage);
     if (Boolean.TRUE.equals(change.getIsCommentEvent())
         && !Boolean.TRUE.equals(changeSetData.getForcedReview())) {

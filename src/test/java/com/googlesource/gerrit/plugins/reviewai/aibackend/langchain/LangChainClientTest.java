@@ -282,6 +282,31 @@ public class LangChainClientTest {
   }
 
   @Test
+  public void requestsWithToolsDisabledGetNoToolsAndTheSameResponseFormat() throws Exception {
+    Configuration config = Mockito.mock(Configuration.class);
+    when(config.getCodeContextPolicy()).thenReturn(CodeContextPolicies.ON_DEMAND);
+    when(config.getAiProviderType()).thenReturn(AiProviderType.GEMINI);
+    LangChainClient client = new LangChainClient(config, null, null, null);
+    ChangeSetData changeSetData = new ChangeSetData(1);
+    changeSetData.setReviewAssistantStage(ReviewAssistantStage.REVIEW_COMMIT_MESSAGE);
+    changeSetData.setOnDemandToolsDisabled(true);
+
+    Method method =
+        LangChainClient.class.getDeclaredMethod(
+            "selectToolExecutor", ChangeSetData.class, boolean.class);
+    method.setAccessible(true);
+    Object executor = method.invoke(client, changeSetData, false);
+
+    Field toolsField = executor.getClass().getDeclaredField("onDemandTools");
+    toolsField.setAccessible(true);
+    assertTrue(((java.util.List<?>) toolsField.get(executor)).isEmpty());
+    assertFalse(getToolExecutorOnDemandTools(client).isEmpty());
+    // Gemini answers in the same free JSON as with tools.
+    assertNull(getToolExecutorStructuredResponseFormat(executor));
+    assertTrue(changeSetData.copy().isOnDemandToolsDisabled());
+  }
+
+  @Test
   public void keepsStructuredResponseFormatForOpenAiOnDemandTools() throws Exception {
     Configuration config = Mockito.mock(Configuration.class);
     when(config.getCodeContextPolicy()).thenReturn(CodeContextPolicies.ON_DEMAND);

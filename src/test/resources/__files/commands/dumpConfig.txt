@@ -38,6 +38,7 @@ codeContextPolicy: ON_DEMAND
 codeContextProject:
 codeContextSearchScope: CHANGED_FILES
 commitMessageDirective:
+commitMessageReviewTools: true
 convertNeutralReviewScoreToPositive: true
 directive:
 disabledFileExtensions:

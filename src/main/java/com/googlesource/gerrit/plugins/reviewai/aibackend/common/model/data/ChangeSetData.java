@@ -54,6 +54,9 @@ public class ChangeSetData {
   private String specializedAgentCustomInstructions;
   private Boolean specializedAgentReview = false;
   private String reviewAssistantStageConversationSuffix;
+  // The request gets no on-demand tools and no tool instructions (commitMessageReviewTools =
+  // false).
+  private transient boolean onDemandToolsDisabled;
   private GerritPermittedVotingRange permittedVotingRange;
   private Boolean deferredReview = false;
   private Boolean aiReviewConditionMet = true;
@@ -184,6 +187,7 @@ public class ChangeSetData {
     copy.setSpecializedAgentCustomInstructions(specializedAgentCustomInstructions);
     copy.setSpecializedAgentReview(specializedAgentReview);
     copy.setReviewAssistantStageConversationSuffix(reviewAssistantStageConversationSuffix);
+    copy.setOnDemandToolsDisabled(onDemandToolsDisabled);
     copy.setPermittedVotingRange(permittedVotingRange);
     copy.setDeferredReview(deferredReview);
     copy.setAiReviewConditionMet(aiReviewConditionMet);

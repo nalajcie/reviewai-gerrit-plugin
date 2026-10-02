@@ -266,7 +266,9 @@ public class AiPromptReview extends AiPromptBase implements IAiPrompt {
     // rule, history rule, focus rule), even when the current code context policy adds no rule.
     // Configured directives are never filtered.
     List<String> codeContextPolicyRules = new ArrayList<>();
-    codeContextPolicy.addCodeContextPolicyAwareAssistantRule(codeContextPolicyRules);
+    if (!changeSetData.isOnDemandToolsDisabled()) {
+      codeContextPolicy.addCodeContextPolicyAwareAssistantRule(codeContextPolicyRules);
+    }
     if (!codeContextPolicyRules.isEmpty() && !isEmpty(changeSetData.getCodeContextProjects())) {
       codeContextPolicyRules.add(
           String.format(

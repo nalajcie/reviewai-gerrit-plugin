@@ -407,6 +407,11 @@ commitMessageDirective = "Subject: 'module: summary', at most 72 characters, no 
 commitMessageDirective = "A ticket trailer (for example Bug: 123) is required."
 ```
 
+- `commitMessageReviewTools` (fork): The default value is true. When false, the `SCOPED_AGENTS` commit-message agent,
+  follow-up reviews included, gets no ON_DEMAND tools and no tool instructions, and answers from the commit message
+  and the patch in one request. With tools it sometimes read build files and sources for all its rounds (10 rounds,
+  680k input tokens on one review group) to judge a message that the patch already explains.
+
 - `enabledFileExtensions`: This limits the reviewed files to the given types. Default file extensions are "py, java, js,
   ts, html, css, cs, cpp, c, h, php, rb, swift, kt, r, jl, go, scala, pl, pm, rs, dart, lua, sh, vb, bat".
 
