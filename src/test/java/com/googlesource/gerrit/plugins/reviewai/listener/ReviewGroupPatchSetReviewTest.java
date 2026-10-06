@@ -22,6 +22,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -43,6 +44,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.Before;
 import org.junit.Test;
+import org.mockito.ArgumentCaptor;
 
 public class ReviewGroupPatchSetReviewTest {
   private final Configuration config = mock(Configuration.class);
@@ -172,6 +174,116 @@ public class ReviewGroupPatchSetReviewTest {
 
     assertEquals(List.of(superproject), batch);
     assertEquals(List.of(), reviewGroupCoordinator.awaitReviewGroupBatch(superproject, 0));
+  }
+
+  @Test
+  public void deferredReviewUsesAlreadyReviewedMembersAsContextOnly() throws Exception {
+    when(resolver.isApplicable(any())).thenReturn(true);
+    when(resolver.isReviewedAtCurrentPatchSet(group.get(1))).thenReturn(true);
+
+    handler(superproject, deferredReview()).processEvent();
+
+    List<ReviewGroupMember> reviewed = capturedGroup();
+    assertTrue(reviewed.get(0).reviewable());
+    assertFalse(reviewed.get(1).reviewable());
+    verify(gerritClient, never()).retrievePatchSetInfo(coreLibs);
+  }
+
+  @Test
+  public void deferredReviewSkipsGroupWhoseMembersWereAllReviewed() throws Exception {
+    when(resolver.isApplicable(any())).thenReturn(true);
+    when(resolver.isReviewedAtCurrentPatchSet(any())).thenReturn(true);
+
+    handler(superproject, deferredReview()).processEvent();
+
+    verify(reviewer, never()).reviewGroup(any(), anyBoolean());
+    verify(reviewer, never()).review(any(), anyBoolean());
+  }
+
+  @Test
+  public void deferredReviewOfSingleReviewedChangeIsSkipped() throws Exception {
+    when(resolver.resolve(config, gerritClient, superproject))
+        .thenReturn(List.of(new ReviewGroupMember(superproject, config, true)));
+    when(resolver.isReviewedAtCurrentPatchSet(any())).thenReturn(true);
+
+    handler(superproject, deferredReview()).processEvent();
+
+    verify(reviewer, never()).review(any(), anyBoolean());
+  }
+
+  @Test
+  public void newPatchSetOfTheTriggeringChangeIsReviewedEvenWithACopiedVote() throws Exception {
+    when(resolver.isApplicable(any())).thenReturn(true);
+    when(resolver.isReviewedAtCurrentPatchSet(any())).thenReturn(true);
+
+    handler(superproject, new ChangeSetData(1)).processEvent();
+
+    List<ReviewGroupMember> reviewed = capturedGroup();
+    assertTrue(reviewed.get(0).reviewable());
+    assertFalse(reviewed.get(1).reviewable());
+  }
+
+  @Test
+  public void memberBeingReviewedByAnotherRunIsContextOnly() throws Exception {
+    when(resolver.isApplicable(any())).thenReturn(true);
+    coordinator.startPatchSetReviews(List.of(coreLibs));
+
+    handler(superproject, deferredReview()).processEvent();
+
+    assertFalse(capturedGroup().get(1).reviewable());
+  }
+
+  @Test
+  public void runningReviewIsRegisteredUntilItEnds() throws Exception {
+    when(resolver.isApplicable(group)).thenReturn(true);
+    List<Boolean> inProgressDuringReview = new ArrayList<>();
+    doAnswer(
+            invocation -> {
+              inProgressDuringReview.add(coordinator.isPatchSetReviewInProgress(coreLibs));
+              return null;
+            })
+        .when(reviewer)
+        .reviewGroup(any(), anyBoolean());
+
+    handler(superproject, new ChangeSetData(1)).processEvent();
+
+    assertEquals(List.of(true), inProgressDuringReview);
+    assertFalse(coordinator.isPatchSetReviewInProgress(coreLibs));
+  }
+
+  @Test
+  public void manualTopicReviewIgnoresEarlierReviews() throws Exception {
+    when(resolver.isReviewedAtCurrentPatchSet(any())).thenReturn(true);
+    ChangeSetData changeSetData = new ChangeSetData(1);
+    changeSetData.setForcedReview(true);
+    changeSetData.setForcedTopicReview(true);
+
+    handler(superproject, changeSetData).processEvent();
+
+    verify(reviewer).reviewGroup(group, true);
+  }
+
+  @Test
+  public void coordinatorCountsOverlappingReviewsOfAPatchSet() {
+    TopicPatchSetReviewCoordinator reviewCoordinator = new TopicPatchSetReviewCoordinator();
+    GerritChange newPatchSet = change("core-libs", 11, "topic-1");
+    newPatchSet.setPatchSetNumber(2);
+
+    reviewCoordinator.startPatchSetReviews(List.of(coreLibs));
+    reviewCoordinator.startPatchSetReviews(List.of(coreLibs));
+    reviewCoordinator.finishPatchSetReviews(List.of(coreLibs));
+
+    assertTrue(reviewCoordinator.isPatchSetReviewInProgress(coreLibs));
+    assertFalse(reviewCoordinator.isPatchSetReviewInProgress(newPatchSet));
+    reviewCoordinator.finishPatchSetReviews(List.of(coreLibs));
+    assertFalse(reviewCoordinator.isPatchSetReviewInProgress(coreLibs));
+  }
+
+  @SuppressWarnings("unchecked")
+  private List<ReviewGroupMember> capturedGroup() throws Exception {
+    ArgumentCaptor<List<ReviewGroupMember>> captor = ArgumentCaptor.forClass(List.class);
+    verify(reviewer).reviewGroup(captor.capture(), eq(true));
+    return captor.getValue();
   }
 
   private EventHandlerTypePatchSetReview handler(GerritChange change, ChangeSetData changeSetData) {

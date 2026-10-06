@@ -304,6 +304,11 @@ repository is reviewed on its own, so the AI never sees the other half of such a
   own project. A vote on any member re-evaluates the group.
 - Members whose project has no AI review permission, denies it on the branch, or sets `aiReviewPatchSet = false` are
   sent as read-only context and receive no comments or votes.
+- Automatic and deferred reviews (fork) also send as read-only context the members whose current Patch Set was
+  already reviewed: it carries the `aiReviewedLabel` vote (a vote copied by the label's `copyCondition` counts), or
+  another review of it is running. A deferred review whose members were all reviewed does not run, so a condition
+  label voted again on the same Patch Sets (for example `Verified` from every CI build of a relation chain) does not
+  repeat the review. The change of a new Patch Set event is always reviewed; `/review` always reviews.
 - Paths in the merged patch are prefixed with `reviewai-topic-change-<N>/<project>/`, and the patch starts with a list
   of the members (prefix, change number, project, branch and subject). Replies are published on the member they refer
   to. The ON_DEMAND tools resolve prefixed paths to that member's repository at its current Patch Set.
@@ -370,7 +375,8 @@ repository is reviewed on its own, so the AI never sees the other half of such a
   commit-message-only reviews and failed reviews vote nothing. The label must exist and the AI user must be allowed to
   vote it; when Gerrit refuses the vote, the review is posted without it and a warning is logged. Give the label a
   `copyCondition` (for example `changekind:NO_CHANGE OR changekind:TRIVIAL_REBASE OR changekind:NO_CODE_CHANGE`) so
-  that it is kept on trivial rebases and dropped on new code.
+  that it is kept on trivial rebases and dropped on new code. Deferred and group reviews skip a Patch Set that carries
+  the vote (see "Multi-project review groups").
 - `aiReviewCommitMessages`: The default value is true. When enabled, this option also verifies if the commit message
   matches with the content of the Change Set.
 - `aiReviewApplicableIf`: Gerrit submit-requirement expression that must match before an automatic AI review starts.

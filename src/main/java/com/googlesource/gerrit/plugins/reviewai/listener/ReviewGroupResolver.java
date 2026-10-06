@@ -94,6 +94,29 @@ public class ReviewGroupResolver {
     return true;
   }
 
+  /**
+   * Returns {@code true} when the current patch set of {@code member} carries the {@code
+   * aiReviewedLabel} vote of a completed review, including a vote that Gerrit copied from an
+   * earlier patch set. Always {@code false} without {@code aiReviewedLabel}.
+   */
+  public boolean isReviewedAtCurrentPatchSet(ReviewGroupMember member) {
+    String expression = reviewedLabelExpression(member.config());
+    return expression != null
+        && newApplicabilityChecker(member.config()).isApplicable(member.change(), expression);
+  }
+
+  /**
+   * The search expression that matches a change whose current patch set is marked as reviewed;
+   * {@code null} when no {@code aiReviewedLabel} is configured.
+   */
+  public static String reviewedLabelExpression(Configuration config) {
+    String label = config.getAiReviewedLabel();
+    if (label == null || label.isBlank()) {
+      return null;
+    }
+    return "label:" + label + ">=" + config.getAiReviewedLabelValue();
+  }
+
   private ReviewGroupMember toMember(GerritChange member, Configuration fallbackConfig) {
     Optional<Configuration> memberConfig = createConfig(member);
     return new ReviewGroupMember(

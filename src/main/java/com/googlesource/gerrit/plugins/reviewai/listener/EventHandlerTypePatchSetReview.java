@@ -108,6 +108,18 @@ public class EventHandlerTypePatchSetReview implements IEventHandlerType {
     if (!isReviewApplicable(change)) {
       return PreprocessResult.EXIT;
     }
+    // A condition label that flips back and forth on the same patch set (for example Verified
+    // voted again by every CI build of a relation chain) must not start the same review again. The
+    // review group of the change is checked member by member in processReviewGroups().
+    if (Boolean.TRUE.equals(changeSetData.getDeferredReview())
+        && !isReviewGroupScope()
+        && isAlreadyReviewed(change, config)) {
+      log.info(
+          "Not starting the deferred review of change {}: its current patch set was already"
+              + " reviewed",
+          change.getFullChangeId());
+      return PreprocessResult.EXIT;
+    }
     gerritClient.retrievePatchSetInfo(change);
     log.debug("Patch set information retrieved for change ID: {}", change.getFullChangeId());
     return PreprocessResult.OK;
@@ -143,7 +155,7 @@ public class EventHandlerTypePatchSetReview implements IEventHandlerType {
     Optional<List<GerritChange>> topicBatch =
         topicPatchSetReviewCoordinator.awaitBatch(change, config.getTopicPatchSetWaitMs());
     if (topicBatch.isEmpty()) {
-      reviewer.review(change, administratorUser);
+      trackReview(List.of(change), () -> reviewer.review(change, administratorUser));
       log.debug("Completed patch set review for change ID: {}", change.getFullChangeId());
       return;
     }
@@ -159,11 +171,15 @@ public class EventHandlerTypePatchSetReview implements IEventHandlerType {
     if (reviewableTopicChanges.isEmpty()) {
       return;
     }
-    if (reviewableTopicChanges.size() == 1) {
-      reviewer.review(reviewableTopicChanges.getFirst(), administratorUser);
-    } else {
-      reviewer.reviewTopic(reviewableTopicChanges, administratorUser);
-    }
+    trackReview(
+        reviewableTopicChanges,
+        () -> {
+          if (reviewableTopicChanges.size() == 1) {
+            reviewer.review(reviewableTopicChanges.getFirst(), administratorUser);
+          } else {
+            reviewer.reviewTopic(reviewableTopicChanges, administratorUser);
+          }
+        });
     log.debug("Completed patch set review for change ID: {}", change.getFullChangeId());
   }
 
@@ -179,12 +195,15 @@ public class EventHandlerTypePatchSetReview implements IEventHandlerType {
     List<GerritChange> reviewableTopicChanges =
         topicChanges.stream().filter(this::prepareTopicChangeForReview).toList();
     if (reviewableTopicChanges.size() < 2) {
-      reviewer.review(
-          reviewableTopicChanges.isEmpty() ? change : reviewableTopicChanges.getFirst(),
-          administratorUser);
+      GerritChange reviewedChange =
+          reviewableTopicChanges.isEmpty() ? change : reviewableTopicChanges.getFirst();
+      trackReview(
+          List.of(reviewedChange), () -> reviewer.review(reviewedChange, administratorUser));
       return;
     }
-    reviewer.reviewTopic(reviewableTopicChanges, administratorUser);
+    trackReview(
+        reviewableTopicChanges,
+        () -> reviewer.reviewTopic(reviewableTopicChanges, administratorUser));
   }
 
   private boolean isReviewGroupScope() {
@@ -265,6 +284,16 @@ public class EventHandlerTypePatchSetReview implements IEventHandlerType {
 
   private void reviewGroup(List<ReviewGroupMember> group, boolean manualReview) throws Exception {
     GerritChange triggeringChange = group.getFirst().change();
+    if (!manualReview) {
+      group = withoutReviewedMembers(group);
+      if (group.stream().noneMatch(ReviewGroupMember::reviewable)) {
+        log.info(
+            "Not reviewing the review group of change {}: the current patch set of every"
+                + " reviewable member was already reviewed",
+            triggeringChange.getFullChangeId());
+        return;
+      }
+    }
     if (group.size() == 1) {
       if (triggeringChange == change || prepareTopicChangeForReview(triggeringChange)) {
         // "Review With Related Changes" on a change without any: say that only it was reviewed
@@ -276,7 +305,9 @@ public class EventHandlerTypePatchSetReview implements IEventHandlerType {
           changeSetData.reportProgress(changeSetData.getReviewScopeNote());
         }
         try {
-          reviewer.review(triggeringChange, administratorUser);
+          trackReview(
+              List.of(triggeringChange),
+              () -> reviewer.review(triggeringChange, administratorUser));
         } finally {
           if (topicRequested) {
             changeSetData.setReviewScopeNote(null);
@@ -301,7 +332,64 @@ public class EventHandlerTypePatchSetReview implements IEventHandlerType {
         gerritClient.retrievePatchSetInfo(member.change());
       }
     }
-    reviewer.reviewGroup(group, administratorUser);
+    List<ReviewGroupMember> reviewedGroup = group;
+    trackReview(
+        group.stream()
+            .filter(ReviewGroupMember::reviewable)
+            .map(ReviewGroupMember::change)
+            .toList(),
+        () -> reviewer.reviewGroup(reviewedGroup, administratorUser));
+  }
+
+  /**
+   * Turns the members whose current patch set was already reviewed, or is being reviewed by another
+   * run, into context-only members: they get no new AI request, comment, message or vote. The
+   * change of a new patch set event is always reviewed.
+   */
+  private List<ReviewGroupMember> withoutReviewedMembers(List<ReviewGroupMember> group) {
+    boolean newPatchSetEvent = !Boolean.TRUE.equals(changeSetData.getDeferredReview());
+    List<ReviewGroupMember> members = new ArrayList<>();
+    for (ReviewGroupMember member : group) {
+      boolean keep =
+          !member.reviewable()
+              || (newPatchSetEvent && member.change() == change)
+              || !(topicPatchSetReviewCoordinator.isPatchSetReviewInProgress(member.change())
+                  || reviewGroupResolver.isReviewedAtCurrentPatchSet(member));
+      if (keep) {
+        members.add(member);
+      } else {
+        log.info(
+            "Review group member {} was already reviewed at its current patch set; using it as"
+                + " context only",
+            member.change().getFullChangeId());
+        members.add(new ReviewGroupMember(member.change(), member.config(), false));
+      }
+    }
+    return members;
+  }
+
+  /** Whether the current patch set of {@code change} was already reviewed or is being reviewed. */
+  private boolean isAlreadyReviewed(GerritChange change, Configuration changeConfig) {
+    if (topicPatchSetReviewCoordinator.isPatchSetReviewInProgress(change)) {
+      return true;
+    }
+    String expression = ReviewGroupResolver.reviewedLabelExpression(changeConfig);
+    return expression != null && aiReviewApplicabilityChecker.isApplicable(change, expression);
+  }
+
+  /** Runs {@code review} while its changes are registered as being reviewed. */
+  private void trackReview(List<GerritChange> changes, ReviewRun review) throws Exception {
+    topicPatchSetReviewCoordinator.startPatchSetReviews(changes);
+    try {
+      review.run();
+    } finally {
+      topicPatchSetReviewCoordinator.finishPatchSetReviews(changes);
+    }
+  }
+
+  @FunctionalInterface
+  private interface ReviewRun {
+    void run() throws Exception;
   }
 
   private boolean prepareTopicChangeForReview(GerritChange topicChange) {

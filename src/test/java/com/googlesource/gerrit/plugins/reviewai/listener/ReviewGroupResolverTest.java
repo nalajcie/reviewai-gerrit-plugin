@@ -20,6 +20,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -140,5 +141,27 @@ public class ReviewGroupResolverTest {
     change.setPatchSetNumber(1);
     change.setPatchSetRevision("revision-" + number);
     return change;
+  }
+
+  @Test
+  public void memberIsReviewedWhenItsCurrentPatchSetCarriesTheReviewedLabel() {
+    when(coreLibsConfig.getAiReviewedLabel()).thenReturn("AI-Review");
+    when(coreLibsConfig.getAiReviewedLabelValue()).thenReturn(1);
+    when(checkers.get(coreLibsConfig).isApplicable(coreLibs, "label:AI-Review>=1"))
+        .thenReturn(true);
+
+    assertTrue(
+        resolver.isReviewedAtCurrentPatchSet(
+            new ReviewGroupMember(coreLibs, coreLibsConfig, true)));
+  }
+
+  @Test
+  public void memberIsNeverReviewedWithoutReviewedLabel() {
+    when(coreLibsConfig.getAiReviewedLabel()).thenReturn("");
+
+    assertFalse(
+        resolver.isReviewedAtCurrentPatchSet(
+            new ReviewGroupMember(coreLibs, coreLibsConfig, true)));
+    verify(checkers.get(coreLibsConfig), never()).isApplicable(any(), any());
   }
 }

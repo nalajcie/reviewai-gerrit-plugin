@@ -20,6 +20,7 @@ import com.google.gerrit.server.events.PatchSetEvent;
 import com.google.inject.Singleton;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritChange;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +36,8 @@ public class TopicPatchSetReviewCoordinator {
   private final Map<BatchKey, Batch> pendingBatches = new LinkedHashMap<>();
   private final LinkedHashMap<String, Boolean> processedEventKeys = new LinkedHashMap<>();
   private final LinkedHashMap<String, Boolean> reviewedGroupSignatures = new LinkedHashMap<>();
+  // Patch sets that a running review (automatic, deferred or manual) is reviewing right now
+  private final Map<String, Integer> patchSetReviewsInProgress = new HashMap<>();
 
   public synchronized void recordEvent(PatchSetEvent event) {
     GerritChange change = new GerritChange(event);
@@ -72,16 +75,7 @@ public class TopicPatchSetReviewCoordinator {
   public synchronized boolean claimReviewGroup(List<GerritChange> members) {
     String signature =
         members.stream()
-            .map(
-                member ->
-                    member.getProjectName()
-                        + "~"
-                        + member.getChangeNumber().map(String::valueOf).orElse("?")
-                        + "/"
-                        + member
-                            .getPatchSetAttribute()
-                            .map(patchSet -> String.valueOf(patchSet.number))
-                            .orElse("?"))
+            .map(TopicPatchSetReviewCoordinator::patchSetKey)
             .sorted()
             .collect(Collectors.joining(","));
     if (reviewedGroupSignatures.containsKey(signature)) {
@@ -90,6 +84,39 @@ public class TopicPatchSetReviewCoordinator {
     }
     remember(reviewedGroupSignatures, signature);
     return true;
+  }
+
+  /**
+   * Registers that a review of the current patch sets of {@code changes} has started. Every call
+   * must be followed by {@link #finishPatchSetReviews(List)} with the same changes.
+   */
+  public synchronized void startPatchSetReviews(List<GerritChange> changes) {
+    for (GerritChange change : changes) {
+      patchSetReviewsInProgress.merge(patchSetKey(change), 1, Integer::sum);
+    }
+  }
+
+  public synchronized void finishPatchSetReviews(List<GerritChange> changes) {
+    for (GerritChange change : changes) {
+      patchSetReviewsInProgress.computeIfPresent(
+          patchSetKey(change), (key, count) -> count > 1 ? count - 1 : null);
+    }
+  }
+
+  /** Whether a running review is reviewing the patch set of {@code change}. */
+  public synchronized boolean isPatchSetReviewInProgress(GerritChange change) {
+    return patchSetReviewsInProgress.containsKey(patchSetKey(change));
+  }
+
+  private static String patchSetKey(GerritChange change) {
+    return change.getProjectName()
+        + "~"
+        + change.getChangeNumber().map(String::valueOf).orElse("?")
+        + "/"
+        + change
+            .getPatchSetAttribute()
+            .map(patchSet -> String.valueOf(patchSet.number))
+            .orElse("?");
   }
 
   private Optional<List<GerritChange>> awaitBatch(
