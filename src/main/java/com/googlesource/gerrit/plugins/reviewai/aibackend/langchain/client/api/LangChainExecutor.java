@@ -160,21 +160,20 @@ class LangChainExecutor {
           iteration,
           memory.messages().size(),
           requestMessages.size());
+      // The last round keeps ToolChoice.AUTO: Gemini ignores NONE anyway (the budget note asks for
+      // the answer), and a request with NONE or another thinking level never hits the implicit
+      // cache, so the whole conversation was billed at the full input price.
       response =
           AiModelRequestLimiter.chat(
-              config,
-              model,
-              buildChatRequest(
-                  requestMessages,
-                  iteration == maxToolResponseRounds ? ToolChoice.NONE : ToolChoice.AUTO));
+              config, model, buildChatRequest(requestMessages, ToolChoice.AUTO));
       recordCost(response, change, changeSetData);
       aiMessage = response != null ? response.aiMessage() : null;
       logAiMessageToolRequests("tool-continuation-" + iteration, aiMessage);
     }
     log.debug("Received LangChain response message: {}", aiMessage);
 
-    // Models don't always honour ToolChoice.NONE (Gemini 3 kept calling tools). Reject the calls
-    // with an explicit tool result and ask for the final answer, instead of ending with nothing.
+    // Calls after the last round are rejected with an explicit tool result that asks for the
+    // final answer, instead of ending with nothing.
     ChatModel answerModel = finalAnswerModel != null ? finalAnswerModel : model;
     int finalAnswerAttempts = 0;
     while (aiMessage != null
@@ -197,8 +196,10 @@ class LangChainExecutor {
         requestMessages.add(rejection);
         memory.add(rejection);
       }
+      // Same model and tool choice as the tool rounds, so the conversation stays cached
       response =
-          chatForAnswer(model, answerModel, buildChatRequest(requestMessages, ToolChoice.NONE));
+          AiModelRequestLimiter.chat(
+              config, model, buildChatRequest(requestMessages, ToolChoice.AUTO));
       recordCost(response, change, changeSetData);
       aiMessage = response != null ? response.aiMessage() : null;
       logAiMessageToolRequests("final-answer-" + finalAnswerAttempts, aiMessage);

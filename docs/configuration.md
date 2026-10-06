@@ -500,7 +500,9 @@ codeContextProject = platform/headers:release-2.0
   This applies when ON_DEMAND code context tools are enabled and defaults to 3. Each round resends the whole
   conversation. In this fork every tool result ends with the number of rounds left, and tool calls requested after the
   last round are rejected with a request for the final answer (at most two more requests), so an exhausted budget still
-  produces a review.
+  produces a review. The last round and the rejection keep the review model and `toolChoice=AUTO`: on Gemini a request
+  with `toolChoice=NONE` or another thinking level never hits the implicit cache, so it is billed at the full input
+  price for the whole conversation, and Gemini 3 calls tools under `NONE` anyway.
 - `codeContextSearchScope` (fork): What the ON_DEMAND `grep` and `tree` tools cover. `CHANGED_FILES`, the default,
   covers only the files changed by the patch set (and the `codeContextProject` repositories), as upstream.
   `REPOSITORY` covers every file of the repository at the patch set: `grep` returns at most 30 matches, 3 per file,

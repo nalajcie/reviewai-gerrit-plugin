@@ -164,7 +164,7 @@ public class LangChainExecutorTest {
     assertEquals(4, model.requests.size());
     assertEquals(ToolChoice.AUTO, model.requests.get(1).toolChoice());
     assertEquals(ToolChoice.AUTO, model.requests.get(2).toolChoice());
-    assertEquals(ToolChoice.NONE, model.requests.get(3).toolChoice());
+    assertEquals(ToolChoice.AUTO, model.requests.get(3).toolChoice());
     assertTrue(hasToolResult(model.requests.get(3).messages(), "call_3"));
   }
 
@@ -176,7 +176,7 @@ public class LangChainExecutorTest {
     when(change.getFullChangeId()).thenReturn("project~branch~change");
     GitRepoFiles gitRepoFiles = Mockito.mock(GitRepoFiles.class);
     when(gitRepoFiles.getPatchSetFileTree(config, change, null)).thenReturn(List.of());
-    // call_3 comes back although the last continuation disabled tools
+    // call_3 comes back although the budget note of the last round asked for the answer
     RecordingChatModel model =
         new RecordingChatModel(
             AiMessage.from(List.of(toolRequest("call_1"))),
@@ -196,7 +196,7 @@ public class LangChainExecutorTest {
             .contains("round 1 of 2 used, 1 left"));
     assertTrue(
         toolResultText(model.requests.get(2).messages(), "call_2").contains("last tool round"));
-    assertEquals(ToolChoice.NONE, model.requests.get(3).toolChoice());
+    assertEquals(ToolChoice.AUTO, model.requests.get(3).toolChoice());
     assertTrue(toolResultText(model.requests.get(3).messages(), "call_3").startsWith("REJECTED"));
   }
 
@@ -238,10 +238,9 @@ public class LangChainExecutorTest {
     RecordingChatModel model =
         new RecordingChatModel(
             AiMessage.from(List.of(toolRequest("call_1"))),
-            AiMessage.from(List.of(toolRequest("call_2"))));
-    RecordingChatModel answerModel =
-        new RecordingChatModel(
-            AiMessage.from(List.of(toolRequest("call_3"))), AiMessage.from("done"));
+            AiMessage.from(List.of(toolRequest("call_2"))),
+            AiMessage.from(List.of(toolRequest("call_3"))));
+    RecordingChatModel answerModel = new RecordingChatModel(AiMessage.from("done"));
 
     AiMessage result =
         new LangChainExecutor(
@@ -249,12 +248,13 @@ public class LangChainExecutorTest {
             .execute(model, answerModel, change, new ChangeSetData(0), memory());
 
     assertEquals("done", result.text());
-    assertEquals(2, model.requests.size());
-    // the rejection round and the digest go to the quick-answer model
-    assertEquals(2, answerModel.requests.size());
-    assertTrue(
-        toolResultText(answerModel.requests.get(0).messages(), "call_2").startsWith("REJECTED"));
-    ChatRequest digest = answerModel.requests.get(1);
+    // the rejection round stays on the review model and its tool choice, so it is cached
+    assertEquals(3, model.requests.size());
+    assertEquals(ToolChoice.AUTO, model.requests.get(2).toolChoice());
+    assertTrue(toolResultText(model.requests.get(2).messages(), "call_2").startsWith("REJECTED"));
+    // only the digest, a new conversation without tools, goes to the quick-answer model
+    assertEquals(1, answerModel.requests.size());
+    ChatRequest digest = answerModel.requests.get(0);
     assertTrue(digest.toolSpecifications() == null || digest.toolSpecifications().isEmpty());
     assertTrue(digest.messages().stream().noneMatch(ToolExecutionResultMessage.class::isInstance));
     assertEquals(UserMessage.from("review"), digest.messages().getFirst());
@@ -275,6 +275,7 @@ public class LangChainExecutorTest {
         new RecordingChatModel(
             AiMessage.from(List.of(toolRequest("call_1"))),
             AiMessage.from(List.of(toolRequest("call_2"))),
+            AiMessage.from(List.of(toolRequest("call_3"))),
             AiMessage.from("done"));
     ChatModel failingModel =
         new ChatModel() {
@@ -290,7 +291,8 @@ public class LangChainExecutorTest {
             .execute(model, failingModel, change, new ChangeSetData(0), memory());
 
     assertEquals("done", result.text());
-    assertEquals(3, model.requests.size());
+    // tool round, rejection round, then the digest that the quick model failed to answer
+    assertEquals(4, model.requests.size());
   }
 
   @Test
