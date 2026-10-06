@@ -17,6 +17,7 @@
 package com.googlesource.gerrit.plugins.reviewai.localization;
 
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
 import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
 import com.googlesource.gerrit.plugins.reviewai.utils.JsonUtils;
 import java.util.ArrayList;
@@ -38,6 +39,22 @@ public final class SystemMessageFormatter {
 
   public static String getLocalizedMessage(Localizer localizer, String messageKey, Object... args) {
     return format(localizer.getText(messageKey), args);
+  }
+
+  /**
+   * The message key of a failed AI request: an answer that could not be parsed is told apart from a
+   * request that did not reach the AI.
+   */
+  public static String getAiFailureMessageKey(Throwable failure) {
+    for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+      if (cause instanceof JsonParseException) {
+        return "message.ai.response.unreadable";
+      }
+      if (cause.getCause() == cause) {
+        break;
+      }
+    }
+    return "message.openai.connection.error";
   }
 
   public static String getLocalizedErrorMessage(

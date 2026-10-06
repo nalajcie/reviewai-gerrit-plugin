@@ -32,6 +32,17 @@ import org.junit.Test;
 
 public class SystemMessageFormatterTest {
   @Test
+  public void unreadableAiAnswerHasItsOwnMessage() {
+    assertEquals(
+        "message.ai.response.unreadable",
+        SystemMessageFormatter.getAiFailureMessageKey(
+            new RuntimeException(new com.google.gson.JsonSyntaxException("Invalid escape"))));
+    assertEquals(
+        "message.openai.connection.error",
+        SystemMessageFormatter.getAiFailureMessageKey(new SocketTimeoutException("timeout")));
+  }
+
+  @Test
   public void prefixesSystemMessageOnlyOnce() {
     Localizer localizer = localizer();
 

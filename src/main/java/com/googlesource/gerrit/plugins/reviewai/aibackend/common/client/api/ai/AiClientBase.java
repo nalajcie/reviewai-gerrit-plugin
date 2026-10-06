@@ -16,7 +16,7 @@
 
 package com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.ai;
 
-import static com.googlesource.gerrit.plugins.reviewai.utils.GsonUtils.jsonToClass;
+import static com.googlesource.gerrit.plugins.reviewai.utils.GsonUtils.jsonToClassRepairingStrings;
 
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.ClientBase;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.api.ai.AiResponseContent;
@@ -29,6 +29,6 @@ public abstract class AiClientBase extends ClientBase {
   }
 
   protected AiResponseContent convertResponseContentFromJson(String content) {
-    return jsonToClass(content, AiResponseContent.class);
+    return jsonToClassRepairingStrings(content, AiResponseContent.class);
   }
 }

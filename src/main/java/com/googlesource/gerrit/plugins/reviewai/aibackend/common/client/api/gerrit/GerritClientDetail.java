@@ -33,6 +33,7 @@ import com.google.gerrit.extensions.common.ApprovalInfo;
 import com.google.gerrit.extensions.common.ChangeInfo;
 import com.google.gerrit.extensions.common.ChangeMessageInfo;
 import com.google.gerrit.extensions.common.LabelInfo;
+import com.google.gerrit.extensions.restapi.ResourceNotFoundException;
 import com.google.gerrit.server.util.ManualRequestContext;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.account.ReviewAiUser;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.api.gerrit.GerritComment;
@@ -205,7 +206,15 @@ public class GerritClientDetail {
       gerritPatchSetDetails.put(changeKey, gerritPatchSetDetail);
       return gerritPatchSetDetail;
     } catch (Exception e) {
-      log.error("Error retrieving PatchSet details for change ID: {}", change.getFullChangeId(), e);
+      if (e instanceof ResourceNotFoundException) {
+        // A change made private (or deleted) after its event is not visible to the AI user
+        log.info(
+            "Not retrieving patch set details of change {}: not visible to the AI user (private or deleted)",
+            change.getFullChangeId());
+      } else {
+        log.error(
+            "Error retrieving PatchSet details for change ID: {}", change.getFullChangeId(), e);
+      }
       GerritPatchSetDetail emptyDetail = new GerritPatchSetDetail();
       gerritPatchSetDetails.put(changeKey, emptyDetail);
       return emptyDetail;

@@ -498,12 +498,12 @@ class TopicPatchSetReviewer {
           e);
       String publicErrorMessage =
           SystemMessageFormatter.getLocalizedErrorMessage(
-              localizer, "message.openai.connection.error");
+              localizer, SystemMessageFormatter.getAiFailureMessageKey(e));
       changeSetData.setReviewSystemMessage(publicErrorMessage);
       changeSetData.setReviewStatusMessage(
           includeAiFailureDetails
               ? SystemMessageFormatter.getLocalizedErrorMessageWithReason(
-                  localizer, "message.openai.connection.error", e)
+                  localizer, SystemMessageFormatter.getAiFailureMessageKey(e), e)
               : publicErrorMessage);
     }
 

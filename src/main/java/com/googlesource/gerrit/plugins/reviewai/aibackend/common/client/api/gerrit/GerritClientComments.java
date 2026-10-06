@@ -23,6 +23,7 @@ import static java.util.stream.Collectors.toList;
 
 import com.google.common.annotations.VisibleForTesting;
 import com.google.gerrit.extensions.common.CommentInfo;
+import com.google.gerrit.extensions.restapi.ResourceNotFoundException;
 import com.google.gerrit.server.data.AccountAttribute;
 import com.google.gerrit.server.events.CommentAddedEvent;
 import com.google.gerrit.server.util.ManualRequestContext;
@@ -312,7 +313,15 @@ public class GerritClientComments extends GerritClientAccount {
         }
       }
     } catch (Exception e) {
-      log.error("Error while retrieving last comments for change: {}", change.getFullChangeId(), e);
+      if (e instanceof ResourceNotFoundException) {
+        // A change made private (or deleted) after its event is not visible to the AI user
+        log.info(
+            "Not retrieving last comments for change {}: not visible to the AI user (private or deleted)",
+            change.getFullChangeId());
+      } else {
+        log.error(
+            "Error while retrieving last comments for change: {}", change.getFullChangeId(), e);
+      }
     }
   }
 
