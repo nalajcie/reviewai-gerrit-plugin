@@ -1,0 +1,40 @@
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level1/LangChainMultiAgentReviewClient.java
+  s_eb9a9bd9b99909::t_565bb14457e3b5 29,355-362,366,372,386,389,400-407
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiPromptFactoryTest.java
+  s_eb9a9bd9b99909::t_47b27f3fa91acc 508,528,626-652
+docs/configuration.md
+  s_87eb29ce0b3b15::t_f89819bcfe7bf1 486
+  s_eb9a9bd9b99909::t_aabd85e5857fef 432-435,487-488
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level1/commitmessage/AiPromptReviewCommitMessage.java
+  s_eb9a9bd9b99909::t_687568cade653d 55,83,113-122
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/Configuration.java
+  s_eb9a9bd9b99909::t_7a09e6f151d970 102,181-182,452-460
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level1/LangChainMultiAgentReviewClientTest.java
+  s_eb9a9bd9b99909::t_9505ca11978816 116-155,1005-1008
+README.md
+  s_eb9a9bd9b99909::t_331b8a50df99a6 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e21492e24d9a7659b6de6598becf2ba1b108ae7a",
+  "prompts": {},
+  "sessions": {
+    "s_87eb29ce0b3b15": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41678f2b-8dbb-4f15-a243-b1766078dc48",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    },
+    "s_eb9a9bd9b99909": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32b3da2f-36ff-431d-a770-6f64e4cf839f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
