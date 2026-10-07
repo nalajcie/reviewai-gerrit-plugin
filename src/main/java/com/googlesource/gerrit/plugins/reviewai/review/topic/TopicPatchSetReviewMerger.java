@@ -19,16 +19,21 @@ package com.googlesource.gerrit.plugins.reviewai.review.topic;
 import static com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritClientPatchSetHelper.GITLINK_LINE_PREFIX;
 
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritChange;
+import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritClientPatchSetHelper;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class TopicPatchSetReviewMerger {
+  public static final String CONTEXT_ONLY_MARKER = "CONTEXT ONLY, DIFF NOT SHOWN: ";
+
   private static final String TOPIC_PATCH_SET_PREFIX = "reviewai-topic-change-";
   private static final Pattern GITLINK_LINE_PATTERN =
       Pattern.compile("^" + GITLINK_LINE_PREFIX + "(.+): (\\S+) -> (\\S+)$");
@@ -75,6 +80,25 @@ public class TopicPatchSetReviewMerger {
    */
   public String buildMergedReviewGroupPatchSet(
       List<ReviewGroupMember> members, List<TopicReviewPatchSet> patchSets) {
+    return buildMergedReviewGroupPatchSet(members, patchSets, false);
+  }
+
+  /**
+   * Like {@link #buildMergedReviewGroupPatchSet(List, List)}; with {@code summarizeContextMembers}
+   * the context-only members (already reviewed, or in projects without review) are listed with
+   * their changed files and line counts instead of their diff. The tools can still read them.
+   */
+  public String buildMergedReviewGroupPatchSet(
+      List<ReviewGroupMember> members,
+      List<TopicReviewPatchSet> patchSets,
+      boolean summarizeContextMembers) {
+    Set<GerritChange> contextOnly = new HashSet<>();
+    if (summarizeContextMembers) {
+      members.stream()
+          .filter(member -> !member.reviewable())
+          .map(ReviewGroupMember::change)
+          .forEach(contextOnly::add);
+    }
     Map<String, GerritChange> changesByRevision = changesByRevision(members);
     List<String> parts = new ArrayList<>();
     parts.add(
@@ -97,11 +121,28 @@ public class TopicPatchSetReviewMerger {
               "Gerrit change: " + change.getFullChangeId(),
               "Project: " + change.getProjectName(),
               "Patch set: " + change.getPatchSetAttribute().map(ps -> ps.number).orElse(null),
-              annotateGitlinks(
-                  prefixPatchFilenames(patchSet.patchSet(), patchSet.prefix()),
-                  changesByRevision)));
+              contextOnly.contains(change)
+                  ? contextMemberSummary(
+                      annotateGitlinks(
+                          prefixPatchFilenames(patchSet.patchSet(), patchSet.prefix()),
+                          changesByRevision))
+                  : annotateGitlinks(
+                      prefixPatchFilenames(patchSet.patchSet(), patchSet.prefix()),
+                      changesByRevision)));
     }
     return String.join("\n\n", parts);
+  }
+
+  private static String contextMemberSummary(String prefixedPatch) {
+    List<String> lines = new ArrayList<>();
+    lines.add(
+        CONTEXT_ONLY_MARKER
+            + "this change is not reviewed in this run, so its diff is not shown. Its changed"
+            + " files are listed below; read one with get_content (prefixed path) when the"
+            + " reviewed changes depend on it.");
+    GerritClientPatchSetHelper.summarizeDiffs(prefixedPatch)
+        .forEach(file -> lines.add("* " + file));
+    return String.join("\n", lines);
   }
 
   /** Lists the review group members with their project, change number, branch and subject. */

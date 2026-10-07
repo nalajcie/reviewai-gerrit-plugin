@@ -17,6 +17,7 @@
 package com.googlesource.gerrit.plugins.reviewai.review;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -44,6 +45,7 @@ import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
 import com.googlesource.gerrit.plugins.reviewai.interfaces.aibackend.common.client.api.gerrit.IGerritClientPatchSet;
 import com.googlesource.gerrit.plugins.reviewai.localization.Localizer;
 import com.googlesource.gerrit.plugins.reviewai.review.topic.ReviewGroupMember;
+import com.googlesource.gerrit.plugins.reviewai.review.topic.TopicPatchSetReviewMerger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -133,7 +135,10 @@ public class ReviewGroupReviewerTest {
         patch.contains(
             "change 12 in project PRIME, branch master: \"Use span helpers\" (context only"));
     assertTrue(patch.contains("diff --git a/reviewai-topic-change-1/core-libs/src/span.h"));
-    assertTrue(patch.contains("diff --git a/reviewai-topic-change-2/PRIME/src/main.c"));
+    // An automatic review lists the files of a context-only member instead of its diff.
+    assertFalse(patch.contains("diff --git a/reviewai-topic-change-2/PRIME/src/main.c"));
+    assertTrue(patch.contains(TopicPatchSetReviewMerger.CONTEXT_ONLY_MARKER));
+    assertTrue(patch.contains("* reviewai-topic-change-2/PRIME/src/main.c (+"));
     assertTrue(
         patch.contains(
             "submodule core-libs: revision-old -> revision-11 (= change 11 in core-libs)"));
@@ -150,6 +155,19 @@ public class ReviewGroupReviewerTest {
         .publishTopicReviewPart(reply, coreLibs, "reviewai-topic-change-1/core-libs/", List.of());
     verify(patchSetReviewer, never()).publishTopicReviewPart(any(), eq(prime), any(), any());
     assertEquals(Map.of(), changeSetData.getReviewGroupChangesByPrefix());
+  }
+
+  @Test
+  public void aRequestedGroupReviewSendsContextOnlyMembersInFull() throws Exception {
+    changeSetData.setForcedReview(true);
+
+    reviewer.reviewGroup(members(), false);
+
+    ArgumentCaptor<String> mergedPatch = ArgumentCaptor.forClass(String.class);
+    verify(patchSetReviewer).getReviewReply(eq(superproject), mergedPatch.capture());
+    assertTrue(
+        mergedPatch.getValue().contains("diff --git a/reviewai-topic-change-2/PRIME/src/main.c"));
+    assertFalse(mergedPatch.getValue().contains(TopicPatchSetReviewMerger.CONTEXT_ONLY_MARKER));
   }
 
   @Test

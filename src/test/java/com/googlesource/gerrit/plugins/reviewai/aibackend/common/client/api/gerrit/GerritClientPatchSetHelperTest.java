@@ -136,4 +136,32 @@ public class GerritClientPatchSetHelperTest {
         GerritClientPatchSetHelper.extractFilesFromPatch(replaced));
     assertEquals(patch, GerritClientPatchSetHelper.replaceGeneratedFileDiffs(patch, List.of()));
   }
+
+  @Test
+  public void summarizesFilesWithLineCountsGitlinksAndGeneratedCode() {
+    String generated =
+        GerritClientPatchSetHelper.replaceGeneratedFileDiffs(
+            String.join(
+                "\n",
+                "diff --git a/gen/model.c b/gen/model.c",
+                "--- a/gen/model.c",
+                "+++ b/gen/model.c",
+                "@@ -1 +1 @@",
+                "-a",
+                "+b",
+                ""),
+            List.of("gen/**"));
+    String patch =
+        HEADER
+            + GerritClientPatchSetHelper.renderGitlinkDiffs(GITLINK_DIFF)
+            + FILE_DIFF
+            + generated;
+
+    assertEquals(
+        List.of(
+            "submodule core-libs: " + OLD_SHA + " -> " + NEW_SHA,
+            "README (+1 -1)",
+            "gen/model.c (generated code)"),
+        GerritClientPatchSetHelper.summarizeDiffs(patch));
+  }
 }

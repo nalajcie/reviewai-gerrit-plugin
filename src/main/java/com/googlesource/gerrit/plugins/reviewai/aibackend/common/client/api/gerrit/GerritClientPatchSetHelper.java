@@ -45,6 +45,7 @@ public class GerritClientPatchSetHelper {
       "GENERATED CODE, NOT FOR REVIEW (`generatedFilePattern`): %d lines added, %d removed;"
           + " the content is not shown. Do not review or comment on this file; it is listed only so"
           + " that the rest of the change can be understood.";
+  public static final String GENERATED_FILE_MARKER = "GENERATED CODE, NOT FOR REVIEW ";
   private static final String FORMAT_PATCH_SIGNATURE = "\n-- \n";
   private static final String GERRIT_COMMIT_MESSAGE_PATTERN =
       "^.*?" + GERRIT_COMMIT_MESSAGE_PREFIX + "(?:\\[[^\\]]+\\] )?";
@@ -202,6 +203,49 @@ public class GerritClientPatchSetHelper {
       }
     }
     return replacedPatch.toString();
+  }
+
+  /**
+   * Lists the files of a patch, one line each: the path with its added and removed line counts, the
+   * readable gitlink line of a submodule update, or the path marked as generated code.
+   */
+  public static List<String> summarizeDiffs(String formattedPatch) {
+    List<String> files = new ArrayList<>();
+    List<Integer> diffSectionStarts = diffSectionStarts(formattedPatch);
+    for (String diffSection : diffSections(formattedPatch, diffSectionStarts)) {
+      String filename = extractFilenameFromPatchSection(diffSection);
+      if (filename == null) {
+        continue;
+      }
+      List<String> lines = diffSection.lines().skip(1).toList();
+      String gitlink =
+          lines.stream()
+              .filter(line -> line.startsWith(GITLINK_LINE_PREFIX))
+              .findFirst()
+              .orElse(null);
+      if (gitlink != null) {
+        files.add(gitlink);
+        continue;
+      }
+      if (lines.stream().anyMatch(line -> line.startsWith(GENERATED_FILE_MARKER))) {
+        files.add(filename + " (generated code)");
+        continue;
+      }
+      int added = 0;
+      int removed = 0;
+      for (String line : lines) {
+        if (line.equals("-- ")) {
+          break;
+        }
+        if (line.startsWith("+") && !line.startsWith("+++ ")) {
+          added++;
+        } else if (line.startsWith("-") && !line.startsWith("--- ")) {
+          removed++;
+        }
+      }
+      files.add(filename + " (+" + added + " -" + removed + ")");
+    }
+    return files;
   }
 
   private static boolean isGitlinkSection(String diffSection) {

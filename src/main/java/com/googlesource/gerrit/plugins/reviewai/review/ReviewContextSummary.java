@@ -20,6 +20,7 @@ import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerr
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.patch.PatchContextBudget;
 import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
 import com.googlesource.gerrit.plugins.reviewai.localization.Localizer;
+import com.googlesource.gerrit.plugins.reviewai.review.topic.TopicPatchSetReviewMerger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -86,6 +87,17 @@ final class ReviewContextSummary {
               generatedFiles,
               generatedFiles == 1 ? "file" : "files");
     }
+    int contextOnlyChanges =
+        countOccurrences(result.patch(), TopicPatchSetReviewMerger.CONTEXT_ONLY_MARKER);
+    if (contextOnlyChanges > 0
+        && localizer.getText("message.review.context.context.only") != null) {
+      context =
+          String.format(
+              localizer.getText("message.review.context.context.only"),
+              context,
+              contextOnlyChanges,
+              contextOnlyChanges == 1 ? "change" : "changes");
+    }
     return String.format(
         localizer.getText("message.review.context"),
         patch,
@@ -110,9 +122,10 @@ final class ReviewContextSummary {
   }
 
   private static int countGeneratedFiles(String patch) {
-    String marker =
-        GerritClientPatchSetHelper.GENERATED_FILE_PLACEHOLDER.substring(
-            0, GerritClientPatchSetHelper.GENERATED_FILE_PLACEHOLDER.indexOf('('));
+    return countOccurrences(patch, GerritClientPatchSetHelper.GENERATED_FILE_MARKER);
+  }
+
+  private static int countOccurrences(String patch, String marker) {
     int count = 0;
     for (int index = patch.indexOf(marker); index >= 0; index = patch.indexOf(marker, index + 1)) {
       count++;

@@ -312,6 +312,11 @@ repository is reviewed on its own, so the AI never sees the other half of such a
   another review of it is running. A deferred review whose members were all reviewed does not run, so a condition
   label voted again on the same Patch Sets (for example `Verified` from every CI build of a relation chain) does not
   repeat the review. The change of a new Patch Set event is always reviewed; `/review` always reviews.
+- In automatic and deferred reviews (fork), a read-only context member is sent without its diff: its section lists its
+  changed files with their added and removed line counts (gitlink updates as their `submodule` line), and the AI can
+  read any of them with `get_content` on the prefixed path. A 2-line change in a 25-change group otherwise carried the
+  diffs of 24 reviewed changes in every request. A requested review (`/review --topic`, "Review With Related Changes")
+  sends every member in full. The "Sent to the AI" line counts the members sent as a file list.
 - Paths in the merged patch are prefixed with `reviewai-topic-change-<N>/<project>/`, and the patch starts with a list
   of the members (prefix, change number, project, branch and subject). Replies are published on the member they refer
   to. The ON_DEMAND tools resolve prefixed paths to that member's repository at its current Patch Set.

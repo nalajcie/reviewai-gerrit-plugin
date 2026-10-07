@@ -240,7 +240,11 @@ class TopicPatchSetReviewer {
       return;
     }
     String mergedPatchSet =
-        topicPatchSetReviewMerger.buildMergedReviewGroupPatchSet(members, patchSets);
+        topicPatchSetReviewMerger.buildMergedReviewGroupPatchSet(
+            members,
+            patchSets,
+            // A requested review (/review --topic) gets every member in full.
+            !Boolean.TRUE.equals(changeSetData.getForcedReview()));
     // The limit applies to what the AI would get: the merged patch fitted to the context budget.
     int mergedPatchSetLines =
         PatchContextBudget.fit(
