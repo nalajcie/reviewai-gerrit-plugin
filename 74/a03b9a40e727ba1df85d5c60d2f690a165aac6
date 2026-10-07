@@ -1,0 +1,19 @@
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/code/patch/InlineCode.java
+  s_eb9a9bd9b99909::t_62f15b654de6d5 98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "74a03b9a40e727ba1df85d5c60d2f690a165aac6",
+  "prompts": {},
+  "sessions": {
+    "s_eb9a9bd9b99909": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32b3da2f-36ff-431d-a770-6f64e4cf839f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
