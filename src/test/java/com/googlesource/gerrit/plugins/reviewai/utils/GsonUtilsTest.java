@@ -47,6 +47,17 @@ public class GsonUtilsTest {
   }
 
   @Test
+  public void readsTheFirstValueWhenAnotherFollows() {
+    // Gson: "malformed JSON at line 4 column 2" for a second object after the answer
+    String answer = "{\"replies\": [\n  {\"reply\": \"first\"}\n]}\n{\"replies\": []}\n";
+
+    AiResponseContent content =
+        GsonUtils.jsonToClassRepairingStrings(answer, AiResponseContent.class);
+
+    assertEquals("first", content.getReplies().getFirst().getReply());
+  }
+
+  @Test
   public void keepsValidEscapes() {
     String json = "{\"a\": \"q\\\" b\\\\ n\\n u\\u0041 s\\/\"}";
 

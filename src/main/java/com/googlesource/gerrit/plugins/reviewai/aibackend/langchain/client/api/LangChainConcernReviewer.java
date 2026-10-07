@@ -16,10 +16,10 @@
 
 package com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.client.api;
 
-import static com.googlesource.gerrit.plugins.reviewai.utils.GsonUtils.getGson;
 import static com.googlesource.gerrit.plugins.reviewai.utils.JsonUtils.isJsonObjectAsString;
 import static com.googlesource.gerrit.plugins.reviewai.utils.JsonUtils.unwrapJsonCode;
 
+import com.google.gson.JsonParseException;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritChange;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.git.GitRepoFiles;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.ChangeSetData;
@@ -29,12 +29,15 @@ import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.review.Re
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.review.ReviewerConcerns;
 import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
 import com.googlesource.gerrit.plugins.reviewai.metrics.cost.AiCostTracker;
+import com.googlesource.gerrit.plugins.reviewai.utils.GsonUtils;
 import dev.langchain4j.agent.tool.ToolSpecification;
 import dev.langchain4j.model.chat.request.ResponseFormat;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 final class LangChainConcernReviewer {
   private static final String RESPONSE_SCHEMA_RESOURCE = "config/formatConcernReviewSchema.json";
 
@@ -89,12 +92,23 @@ final class LangChainConcernReviewer {
             fullPatchSet,
             changeSetData.getReviewFeedbackMemory()));
     String responseText = requestExecutor.execute(concernReviewData, change, "");
-    if (responseText == null || !isJsonObjectAsString(responseText)) {
-      throw new IllegalStateException("Concern reviewer returned no structured response");
+    ReviewerConcerns response;
+    try {
+      if (responseText == null || !isJsonObjectAsString(responseText)) {
+        throw new IllegalStateException("Concern reviewer returned no structured response");
+      }
+      response =
+          GsonUtils.jsonToClassRepairingStrings(
+              unwrapJsonCode(responseText), ReviewerConcerns.class);
+    } catch (JsonParseException | IllegalStateException e) {
+      // The new-issue finder still runs; the earlier concerns stay as they were this time.
+      log.warn(
+          "Unreadable concern review answer for {}; keeping the {} previous concerns unchanged: {}",
+          change.getFullChangeId(),
+          existingConcerns.getConcerns().size(),
+          e.getMessage());
+      return existingConcerns;
     }
-
-    ReviewerConcerns response =
-        getGson().fromJson(unwrapJsonCode(responseText), ReviewerConcerns.class);
     List<ReviewConcern> updatedConcerns =
         ReviewConcernStatusUpdater.apply(
             existingConcerns.getConcerns(),

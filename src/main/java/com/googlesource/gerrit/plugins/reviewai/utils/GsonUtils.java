@@ -19,6 +19,9 @@ package com.googlesource.gerrit.plugins.reviewai.utils;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
+import com.google.gson.Strictness;
+import com.google.gson.stream.JsonReader;
+import java.io.StringReader;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -46,17 +49,33 @@ public class GsonUtils {
       return jsonToClass(content, clazz);
     } catch (JsonParseException e) {
       String repaired = repairJsonStrings(content);
-      if (repaired.equals(content)) {
-        throw e;
+      if (!repaired.equals(content)) {
+        try {
+          T result = jsonToClass(repaired, clazz);
+          log.warn("Repaired invalid escapes or control characters in JSON: {}", e.getMessage());
+          return result;
+        } catch (JsonParseException ignored) {
+          // fall through to reading only the first value
+        }
       }
+      // Models sometimes write a second JSON object or text after the answer.
       try {
-        T result = jsonToClass(repaired, clazz);
-        log.warn("Repaired invalid escapes or control characters in JSON: {}", e.getMessage());
-        return result;
-      } catch (JsonParseException ignored) {
-        throw e;
+        T result = firstJsonValue(repaired, clazz);
+        if (result != null) {
+          log.warn("Read only the first JSON value of an answer: {}", e.getMessage());
+          return result;
+        }
+      } catch (JsonParseException | IllegalStateException ignored) {
+        // the original error describes the answer best
       }
+      throw e;
     }
+  }
+
+  private static <T> T firstJsonValue(String content, Class<T> clazz) {
+    JsonReader reader = new JsonReader(new StringReader(content));
+    reader.setStrictness(Strictness.LENIENT);
+    return getGson().fromJson(reader, clazz);
   }
 
   /**

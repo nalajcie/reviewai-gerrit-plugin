@@ -152,6 +152,51 @@ public class LangChainConcernReviewTest {
     assertEquals(conditionLabels, capturedRequest.requestData.getConditionLabels());
   }
 
+  @Test
+  public void readsAConcernAnswerFollowedByASecondObject() throws Exception {
+    LangChainConcernReviewer concernReviewer = concernReviewer(mock(Configuration.class));
+    ReviewerConcerns concerns = singleConcern();
+
+    ReviewerConcerns result =
+        concernReviewer.review(
+            new ChangeSetData(1),
+            mock(GerritChange.class),
+            concerns,
+            readTestResource(INCREMENTAL_PATCH_RESOURCE),
+            readTestResource(FULL_PATCH_RESOURCE),
+            (requestData, change, patchSet) ->
+                readTestResource(RESPONSE_RESOURCE) + "\n{\"concerns\": []}\n");
+
+    assertSame(concerns.getReviewer(), result.getReviewer());
+  }
+
+  @Test
+  public void keepsThePreviousConcernsWhenTheAnswerIsUnreadable() throws Exception {
+    LangChainConcernReviewer concernReviewer = concernReviewer(mock(Configuration.class));
+    ReviewerConcerns concerns = singleConcern();
+
+    ReviewerConcerns result =
+        concernReviewer.review(
+            new ChangeSetData(1),
+            mock(GerritChange.class),
+            concerns,
+            readTestResource(INCREMENTAL_PATCH_RESOURCE),
+            readTestResource(FULL_PATCH_RESOURCE),
+            (requestData, change, patchSet) -> "{\"concerns\": [{\"id\": ");
+
+    assertSame(concerns, result);
+    assertEquals("concern-1", result.getConcerns().getFirst().getId());
+  }
+
+  private static ReviewerConcerns singleConcern() {
+    ReviewerConcerns concerns = new ReviewerConcerns();
+    concerns.setReviewer(new ConcernReviewerId(ConcernReviewerId.Kind.SCOPED_AGENT, "PATCHSET"));
+    ReviewConcern concern = new ReviewConcern();
+    concern.setId("concern-1");
+    concerns.setConcerns(List.of(concern));
+    return concerns;
+  }
+
   private static LangChainConcernReviewer concernReviewer(Configuration config) {
     return new LangChainConcernReviewer(
         config,

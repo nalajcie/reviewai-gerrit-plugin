@@ -171,6 +171,27 @@ public class ReviewGroupReviewerTest {
   }
 
   @Test
+  public void anErrorOfOneMemberIsNotPublishedOnTheNext() throws Exception {
+    when(config.getMaxReviewLines()).thenReturn(5);
+    when(localizer.getText("message.review.group.over.limit"))
+        .thenReturn("One by one: %d changes, %d lines, limit %d");
+    List<String> messagesAtStart = new ArrayList<>();
+    doAnswer(
+            invocation -> {
+              messagesAtStart.add(changeSetData.getReviewSystemMessage());
+              changeSetData.setReviewSystemMessage("ReviewAI **ERROR**: unreadable answer");
+              return null;
+            })
+        .when(patchSetReviewer)
+        .review(any(), eq(false));
+
+    reviewer.reviewGroup(members(), false);
+
+    assertEquals(2, messagesAtStart.size());
+    assertNull(messagesAtStart.get(1));
+  }
+
+  @Test
   public void reviewsEachReviewableMemberOnItsOwnWhenGroupIsTooLarge() throws Exception {
     when(config.getMaxReviewLines()).thenReturn(5);
     when(localizer.getText("message.review.group.over.limit"))

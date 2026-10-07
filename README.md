@@ -43,6 +43,9 @@ Bug fixes also in this fork, submitted upstream:
 
 Fixes kept in this fork for now (fork-specific code paths or not yet proposed upstream):
 
+- An answer with a second JSON object or text after it is read from its first value; an unreadable answer of the
+  concern review keeps the earlier concerns unchanged for that run instead of failing the review. In a review group
+  reviewed member by member, one member's error message was also published on the next member.
 - Gemini 3 and later get no `temperature` (`aiReviewTemperature`, `aiCommentTemperature` are ignored for them): their
   sampling is fixed, and Google announced that upcoming models reject requests that set `temperature`, `top_p`, `top_k`
   or `thinking_budget`. The plugin sends none of these; the only thinking setting is `thinking_level`.

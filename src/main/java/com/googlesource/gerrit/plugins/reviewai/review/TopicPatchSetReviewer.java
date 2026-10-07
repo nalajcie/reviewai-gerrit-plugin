@@ -469,6 +469,8 @@ class TopicPatchSetReviewer {
     } finally {
       changeSetData.setReviewGroupChangesByPrefix(Map.of());
       changeSetData.setReviewGroupHeader(null);
+      // An error message of this member must not be published on the next one.
+      changeSetData.setReviewSystemMessage(null);
     }
   }
 
