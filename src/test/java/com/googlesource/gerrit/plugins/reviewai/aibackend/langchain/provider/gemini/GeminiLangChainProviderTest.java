@@ -95,6 +95,35 @@ public class GeminiLangChainProviderTest {
   }
 
   @Test
+  public void sendsNoTemperatureToGemini3() {
+    Configuration config = Mockito.mock(Configuration.class);
+    when(config.getAiDomain()).thenReturn(Configuration.GEMINI_DOMAIN);
+    when(config.getAiToken()).thenReturn("dummy-token");
+    when(config.getAiModel()).thenReturn("gemini-3.8-flash");
+    when(config.getAiConnectionTimeout()).thenReturn(180);
+
+    LangChainProvider langChainProvider = provider.buildChatModel(config, 1.0);
+
+    assertNull(langChainProvider.getModel().defaultRequestParameters().temperature());
+    assertNull(langChainProvider.getFinalAnswerModel().defaultRequestParameters().temperature());
+    assertNull(langChainProvider.getModel().defaultRequestParameters().topP());
+    assertNull(langChainProvider.getModel().defaultRequestParameters().topK());
+  }
+
+  @Test
+  public void sendsTheConfiguredTemperatureBeforeGemini3() {
+    Configuration config = Mockito.mock(Configuration.class);
+    when(config.getAiDomain()).thenReturn(Configuration.GEMINI_DOMAIN);
+    when(config.getAiToken()).thenReturn("dummy-token");
+    when(config.getAiModel()).thenReturn("gemini-2.5-flash");
+    when(config.getAiConnectionTimeout()).thenReturn(180);
+
+    LangChainProvider langChainProvider = provider.buildChatModel(config, 0.2);
+
+    assertEquals(0.2, langChainProvider.getModel().defaultRequestParameters().temperature(), 0.0);
+  }
+
+  @Test
   public void hasNoFinalAnswerModelBeforeGemini3() {
     Configuration config = Mockito.mock(Configuration.class);
     when(config.getAiDomain()).thenReturn(Configuration.GEMINI_DOMAIN);

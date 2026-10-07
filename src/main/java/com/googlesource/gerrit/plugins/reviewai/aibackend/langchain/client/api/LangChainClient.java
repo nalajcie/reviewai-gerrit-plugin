@@ -49,6 +49,7 @@ import com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.memory.Plugi
 import com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.messages.LangChainChatMessages;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.model.LangChainProvider;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.provider.LangChainProviderFactory;
+import com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.provider.ModelCompatibility;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.provider.openai.OpenAiConversation;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.provider.openai.OpenAiSdkClientFactory;
 import com.googlesource.gerrit.plugins.reviewai.config.AiModelRoute;
@@ -608,7 +609,9 @@ public class LangChainClient extends AiClientBase implements IAiClient {
           memoryId,
           providerType,
           config.getAiModel(),
-          temperature,
+          ModelCompatibility.supportsTemperature(config.getAiModel())
+              ? temperature
+              : "model default",
           providerModel.getEndpoint());
 
       List<ChatMessage> memorySnapshot = memory.messages();
@@ -722,7 +725,9 @@ public class LangChainClient extends AiClientBase implements IAiClient {
             changeSetData.getSpecializedAgentName(),
             memoryId.toString(),
             config.getAiModel(),
-            getTemperature(change),
+            ModelCompatibility.supportsTemperature(config.getAiModel())
+                ? getTemperature(change)
+                : null,
             systemInstructions,
             storedMessages.size(),
             storedMemoryUsed,

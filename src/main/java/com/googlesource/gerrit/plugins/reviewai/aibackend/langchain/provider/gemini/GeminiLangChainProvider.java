@@ -21,6 +21,7 @@ import static com.googlesource.gerrit.plugins.reviewai.config.Configuration.OPEN
 
 import com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.model.LangChainProvider;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.provider.FallbackTokenCountEstimator;
+import com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.provider.ModelCompatibility;
 import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
 import com.googlesource.gerrit.plugins.reviewai.interfaces.aibackend.langchain.provider.ILangChainProvider;
 import dev.langchain4j.http.client.HttpClientBuilderLoader;
@@ -69,7 +70,9 @@ public class GeminiLangChainProvider implements ILangChainProvider {
     return GoogleAiGeminiChatModel.builder()
         .apiKey(config.getAiToken())
         .modelName(config.getAiModel())
-        .temperature(temperature)
+        // Gemini 3 and later use fixed sampling; upcoming models reject the parameter.
+        .temperature(
+            ModelCompatibility.supportsTemperature(config.getAiModel()) ? temperature : null)
         .timeout(Duration.ofSeconds(config.getAiConnectionTimeout()))
         .maxRetries(LANGCHAIN_MAX_RETRIES)
         // Reads the cached input tokens, which LangChain4j drops, for the cost estimate.

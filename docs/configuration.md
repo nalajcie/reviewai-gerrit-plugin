@@ -356,9 +356,13 @@ repository is reviewed on its own, so the AI never sees the other half of such a
 - `aiReviewTemperature`: Specifies the temperature setting for AI when reviewing a Patch Set, with a default
   setting of 0.2. Higher values like 0.8 will make the output more random, while lower values like 0.2 will make it more
   focused and deterministic. Some model families do not support temperature; for those models, the plugin omits the
-  temperature parameter.
+  temperature parameter. This includes Gemini 3 and later (fork): they use fixed sampling (temperature, `top_p` and
+  `top_k` have had no effect since Gemini 3.6 Flash), and Google announced that upcoming Gemini models reject requests
+  that set them, so the plugin never sends a temperature to these models and ignores both temperature keys for them.
+  The plugin sends no `thinking_budget`, `top_p` or `top_k` to Gemini either; the only thinking setting it sends is
+  `thinking_level` LOW on the final-answer request after the tool budget (see `aiMaxToolResponseRounds`).
 - `aiCommentTemperature`: Specifies the temperature setting for AI when replying to a comment, with a default setting of
-  1.0.
+  1.0. Not sent to models that do not support temperature (see `aiReviewTemperature`).
 - `aiReviewPatchSet`: Set to true by default. When switched to false, it disables the automatic review of Patch Sets as
   they are created or updated. A review requested with `/review` (or the Review Agent panel) still runs (fork).
 - `reviewGroupSplitSingleProject` (fork): The default value is false. When true, a review group whose changes are all

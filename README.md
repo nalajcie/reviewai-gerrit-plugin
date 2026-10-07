@@ -35,11 +35,14 @@
 
 Bug fixes also in this fork, submitted upstream:
 
-- With `codeContextPolicy=NONE`, commit-message reviews dropped the first `directive`.
+- With `codeContextPolicy=NONE`, commit-message reviews dropped the first `directive` (merged upstream).
 - In `SPECIALIZED_AGENTS` mode, `directive` values didn't reach the reviewing agents.
 
 Fixes kept in this fork for now (fork-specific code paths or not yet proposed upstream):
 
+- Gemini 3 and later get no `temperature` (`aiReviewTemperature`, `aiCommentTemperature` are ignored for them): their
+  sampling is fixed, and Google announced that upcoming models reject requests that set `temperature`, `top_p`, `top_k`
+  or `thinking_budget`. The plugin sends none of these; the only thinking setting is `thinking_level`.
 - Gemini 3: tool rounds failed with "Function call is missing a thought_signature"; the Gemini client now keeps and
   resends thought signatures (`returnThinking`, `sendThinking`).
 - Gemini 3 thinking tokens are billed as output but were not in the cost estimate (LangChain4j reports them only in the

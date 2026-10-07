@@ -17,6 +17,8 @@
 package com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.provider;
 
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public final class ModelCompatibility {
   private static final String GPT_5_5_MODEL_PREFIX = "gpt-5.5";
@@ -25,11 +27,22 @@ public final class ModelCompatibility {
   private static final String KIMI_K_MODEL_PREFIX = "kimi-k";
   private static final Set<String> TEMPERATURE_UNSUPPORTED_MODEL_PREFIXES =
       Set.of(GPT_5_5_MODEL_PREFIX, GPT_5_6_MODEL_PREFIX, GPT_6_MODEL_PREFIX, KIMI_K_MODEL_PREFIX);
+  private static final Pattern GEMINI_MAJOR_VERSION = Pattern.compile("^gemini-(\\d+)");
+  // Gemini 3 and later use fixed sampling (temperature, top_p and top_k have no effect since 3.6
+  // Flash), and Google announced that upcoming models reject requests that set them.
+  private static final int GEMINI_FIXED_SAMPLING_MAJOR_VERSION = 3;
 
   private ModelCompatibility() {}
 
   public static boolean supportsTemperature(String model) {
     return model == null
-        || TEMPERATURE_UNSUPPORTED_MODEL_PREFIXES.stream().noneMatch(model::startsWith);
+        || (TEMPERATURE_UNSUPPORTED_MODEL_PREFIXES.stream().noneMatch(model::startsWith)
+            && !isGeminiWithFixedSampling(model));
+  }
+
+  private static boolean isGeminiWithFixedSampling(String model) {
+    Matcher matcher = GEMINI_MAJOR_VERSION.matcher(model);
+    return matcher.find()
+        && Integer.parseInt(matcher.group(1)) >= GEMINI_FIXED_SAMPLING_MAJOR_VERSION;
   }
 }

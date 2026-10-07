@@ -71,7 +71,8 @@ public final class AiRequestPreview {
       @SerializedName("specialized_agent") String specializedAgent,
       @SerializedName("memory_id") String memoryId,
       String model,
-      double temperature,
+      /** Null when the model takes no temperature (it is not sent). */
+      Double temperature,
       @SerializedName("system_instructions") String systemInstructions,
       @SerializedName("stored_memory_messages") int storedMemoryMessages,
       @SerializedName("stored_memory_used") boolean storedMemoryUsed,
