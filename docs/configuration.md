@@ -429,6 +429,10 @@ commitMessageDirective = "A ticket trailer (for example Bug: 123) is required."
   follow-up reviews included, gets no ON_DEMAND tools and no tool instructions, and answers from the commit message
   and the patch in one request. With tools it sometimes read build files and sources for all its rounds (10 rounds,
   680k input tokens on one review group) to judge a message that the patch already explains.
+- `commitMessageReviewDirectives` (fork): The default value is true. When false, the `SCOPED_AGENTS` commit-message
+  agent does not get the `directive` rules, which are mostly about code; it keeps its built-in rules and
+  `commitMessageDirective`. Move directives about commit structure (for example the order of commits in a topic) to
+  `commitMessageDirective` before turning this off.
 
 - `enabledFileExtensions`: This limits the reviewed files to the given types. Default file extensions are "py, java, js,
   ts, html, css, cs, cpp, c, h, php, rb, swift, kt, r, jl, go, scala, pl, pm, rs, dart, lua, sh, vb, bat".
@@ -479,7 +483,9 @@ generatedFilePattern = **/*.pb.c
   with `get_content`; larger files keep `patchContextLines`. The `get_content` tool description says so, and a
   `get_content` call for such a file returns a note pointing to the patch. Note that the context lines count towards
   `maxReviewLines`. (`aiFullFileReview` only affects the Gerrit diff used to place comments, not the patch sent to
-  the model.)
+  the model.) Whole files are for the code reviewer: the `SCOPED_AGENTS` commit-message agent and its follow-up stages
+  get the hunks with `patchContextLines` of context, since a commit message is judged from what changed (it got up to
+  140k input tokens per request with whole files).
 - `patchContextBudgetLines` (fork): The default value is 0 (off). Line budget of the patch sent to the AI. When the patch
   (with whole files from `patchFullFileMaxBytes`) is longer, files get less context around their hunks, file by file,
   the file that saves the most lines first: 25 lines, then 10, then `patchContextLines`, until the patch fits.

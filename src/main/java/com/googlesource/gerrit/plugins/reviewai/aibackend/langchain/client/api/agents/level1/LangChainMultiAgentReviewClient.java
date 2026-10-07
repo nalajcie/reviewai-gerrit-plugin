@@ -26,6 +26,7 @@ import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerr
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritChange;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritClient;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.git.GitRepoFiles;
+import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.patch.PatchContextBudget;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.prompt.AiHistory;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.prompt.AiHistoryMessageFilter;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.prompt.agents.level1.router.AiPromptReviewAgentRouter;
@@ -351,16 +352,24 @@ public class LangChainMultiAgentReviewClient extends LangChainClient implements 
       // Also covers its follow-up stages, which copy the stage data.
       stageChangeSetData.setOnDemandToolsDisabled(true);
     }
+    String stagePatchSet = patchSet;
+    String stageIncrementalPatchSet = changeSetData.getIncrementalPatchSet();
+    if (assistantStage == ReviewAssistantStage.REVIEW_COMMIT_MESSAGE && config != null) {
+      // Whole changed files (patchFullFileMaxBytes) help the code reviewer only: the commit
+      // message is judged from the hunks.
+      stagePatchSet = withHunkContextOnly(patchSet);
+      stageIncrementalPatchSet = withHunkContextOnly(stageIncrementalPatchSet);
+    }
     log.debug("Processing LangChain stage: {}", assistantStage);
     if (Boolean.TRUE.equals(change.getIsCommentEvent())
         && !Boolean.TRUE.equals(changeSetData.getForcedReview())) {
-      return askSingleRequest(stageChangeSetData, change, patchSet);
+      return askSingleRequest(stageChangeSetData, change, stagePatchSet);
     }
 
     ConcernReviewerId reviewer = scopedReviewer(assistantStage);
     ReviewConcernLedger previousLedger = changeSetData.getPreviousReviewConcernLedger();
     if (previousLedger == null) {
-      ReviewRequestResult firstReview = askSingleRequest(stageChangeSetData, change, patchSet);
+      ReviewRequestResult firstReview = askSingleRequest(stageChangeSetData, change, stagePatchSet);
       if (firstReview == null) {
         return null;
       }
@@ -374,18 +383,10 @@ public class LangChainMultiAgentReviewClient extends LangChainClient implements 
         concernLedgerOperations().reviewerConcerns(previousLedger, reviewer);
     ReviewerConcerns reviewedConcerns =
         reviewConcerns(
-            stageChangeSetData,
-            change,
-            existingConcerns,
-            changeSetData.getIncrementalPatchSet(),
-            patchSet);
+            stageChangeSetData, change, existingConcerns, stageIncrementalPatchSet, stagePatchSet);
     ReviewRequestResult newIssues =
         findNewIssueReplies(
-            stageChangeSetData,
-            change,
-            reviewedConcerns,
-            changeSetData.getIncrementalPatchSet(),
-            patchSet);
+            stageChangeSetData, change, reviewedConcerns, stageIncrementalPatchSet, stagePatchSet);
     if (newIssues == null) {
       return null;
     }
@@ -394,6 +395,14 @@ public class LangChainMultiAgentReviewClient extends LangChainClient implements 
             .completeFollowUp(
                 newIssues.getResponseContent(), change, previousLedger, reviewedConcerns, false);
     return new ReviewRequestResult(response, newIssues.getRequestBody()) {};
+  }
+
+  private String withHunkContextOnly(String patch) {
+    if (patch == null || config.getPatchFullFileMaxBytes() <= 0) {
+      return patch;
+    }
+    // A budget of one line shortens every file to the smallest context level.
+    return PatchContextBudget.fit(patch, 1, config.getPatchContextLines()).patch();
   }
 
   private ConcernReviewerId scopedReviewer(ReviewAssistantStage stage) {

@@ -52,7 +52,7 @@ public class AiPromptReviewCommitMessage extends AiPromptReview implements IAiPr
                 new ArrayList<>(
                     List.of(
                         prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_REVIEW_RULES"),
-                        getAiAssistantInstructionsReview(false, true, false),
+                        commitMessageReviewRules(),
                         prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_COMMIT_MESSAGES")))),
             prompt("DEFAULT_AI_REVIEW_PROMPT_INSTRUCTIONS_COMMIT_MESSAGES"),
             prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_COMMIT_MESSAGES_LOCATION"),
@@ -80,8 +80,7 @@ public class AiPromptReviewCommitMessage extends AiPromptReview implements IAiPr
             getScopeAndReviewConstraints()));
     sections.add(
         buildSection(
-            prompt("DEFAULT_AI_REVIEW_SECTION_TITLE_MANDATORY_RULES"),
-            getAiAssistantInstructionsReview(false, true, false)));
+            prompt("DEFAULT_AI_REVIEW_SECTION_TITLE_MANDATORY_RULES"), commitMessageReviewRules()));
     sections.add(
         buildSection(
             prompt("DEFAULT_AI_REVIEW_SECTION_TITLE_COMMIT_MESSAGE_REVIEW_REQUIREMENT"),
@@ -110,5 +109,15 @@ public class AiPromptReviewCommitMessage extends AiPromptReview implements IAiPr
         "Compiled Commit Message Review specific AI Assistant Instructions: {}",
         compiledInstructions);
     return compiledInstructions;
+  }
+
+  /**
+   * The built-in history rule, plus the code directives unless commitMessageReviewDirectives is
+   * off.
+   */
+  private String commitMessageReviewRules() {
+    return config.getCommitMessageReviewDirectives()
+        ? getAiAssistantInstructionsReview(false, true, false)
+        : getAiAssistantInstructionsReviewWithoutDirectives(false, true, false);
   }
 }

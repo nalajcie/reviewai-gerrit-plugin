@@ -505,6 +505,7 @@ public class AiPromptFactoryTest {
   @Test
   public void commitMessageRuleFilterKeepsDirectivesWithoutCodeContextRule() {
     Configuration config = mock(Configuration.class);
+    when(config.getCommitMessageReviewDirectives()).thenReturn(true);
     when(config.getDirective()).thenReturn(List.of("First directive", "Second directive"));
     AiPromptReviewCommitMessage prompt =
         new AiPromptReviewCommitMessage(
@@ -524,6 +525,7 @@ public class AiPromptFactoryTest {
   @Test
   public void commitMessageRuleFilterKeepsDirectivesWithOnDemandCodeContextRule() {
     Configuration config = mock(Configuration.class);
+    when(config.getCommitMessageReviewDirectives()).thenReturn(true);
     when(config.getDirective()).thenReturn(List.of("First directive", "Second directive"));
     AiPromptReviewCommitMessage prompt =
         new AiPromptReviewCommitMessage(
@@ -619,6 +621,33 @@ public class AiPromptFactoryTest {
     assertTrue(specializedCommitMessageInstructions.contains(commitMessageRule));
     assertFalse(scopedPatchSetInstructions.contains(commitMessageRule));
     assertFalse(specializedPatchSetInstructions.contains(commitMessageRule));
+  }
+
+  @Test
+  public void commitMessageReviewerCanLeaveOutTheCodeDirectives() {
+    Configuration config = mock(Configuration.class);
+    when(config.getDirective()).thenReturn(List.of("Use module_camelCase names"));
+    when(config.getCommitMessageDirective()).thenReturn(List.of("Subject: 'module: summary'"));
+
+    when(config.getCommitMessageReviewDirectives()).thenReturn(true);
+    String withDirectives =
+        new AiPromptReviewCommitMessage(
+                config, new ChangeSetData(1), patchSetEventChange(), mock(ICodeContextPolicy.class))
+            .getDefaultAiAssistantInstructions();
+    when(config.getCommitMessageReviewDirectives()).thenReturn(false);
+    String withoutDirectives =
+        new AiPromptReviewCommitMessage(
+                config, new ChangeSetData(1), patchSetEventChange(), mock(ICodeContextPolicy.class))
+            .getDefaultAiAssistantInstructions();
+    String codeInstructions =
+        new AiPromptReviewCode(
+                config, new ChangeSetData(1), patchSetEventChange(), mock(ICodeContextPolicy.class))
+            .getDefaultAiAssistantInstructions();
+
+    assertTrue(withDirectives.contains("Use module_camelCase names"));
+    assertFalse(withoutDirectives.contains("Use module_camelCase names"));
+    assertTrue(withoutDirectives.contains("Subject: 'module: summary'"));
+    assertTrue(codeInstructions.contains("Use module_camelCase names"));
   }
 
   @Test

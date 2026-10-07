@@ -114,6 +114,46 @@ public class LangChainMultiAgentReviewClientTest {
   }
 
   @Test
+  public void commitMessageAgentGetsTheHunksWithoutWholeFiles() throws Exception {
+    Configuration config = mock(Configuration.class);
+    when(config.getPatchFullFileMaxBytes()).thenReturn(64 * 1024);
+    when(config.getPatchContextLines()).thenReturn(1);
+    RecordingLangChainMultiAgentReviewClient client =
+        new RecordingLangChainMultiAgentReviewClient(config);
+    GerritChange change = mock(GerritChange.class);
+    when(change.getIsCommentEvent()).thenReturn(false);
+    when(change.getFullChangeId()).thenReturn("change~1");
+    String patch =
+        String.join(
+            "\n",
+            "diff --git a/a.c b/a.c",
+            "--- a/a.c",
+            "+++ b/a.c",
+            "@@ -1,7 +1,7 @@",
+            " one",
+            " two",
+            " three",
+            "-four",
+            "+FOUR",
+            " five",
+            " six",
+            " seven",
+            "");
+
+    client.ask(new ChangeSetData(1), change, patch);
+
+    assertEquals(
+        List.of(ReviewAssistantStage.REVIEW_CODE, ReviewAssistantStage.REVIEW_COMMIT_MESSAGE),
+        client.recordedStages);
+    assertEquals(patch, client.recordedPatchSets.get(0));
+    String commitMessagePatch = client.recordedPatchSets.get(1);
+    assertTrue(commitMessagePatch.contains("-four\n+FOUR"));
+    assertTrue(commitMessagePatch.contains(" three"));
+    assertFalse(commitMessagePatch.contains(" one"));
+    assertFalse(commitMessagePatch.contains(" seven"));
+  }
+
+  @Test
   public void commitMessageAgentRepliesArePinnedToTheCommitMessage() throws Exception {
     RecordingLangChainMultiAgentReviewClient client =
         new RecordingLangChainMultiAgentReviewClient();
@@ -960,6 +1000,10 @@ public class LangChainMultiAgentReviewClientTest {
 
     RecordingLangChainMultiAgentReviewClient() {
       super(null, null, null, null, Runnable::run);
+    }
+
+    RecordingLangChainMultiAgentReviewClient(Configuration config) {
+      super(config, null, null, null, Runnable::run);
     }
 
     @Override
