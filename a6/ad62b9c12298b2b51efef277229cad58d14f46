@@ -1,0 +1,35 @@
+README.md
+  s_eb9a9bd9b99909::t_300a50840dcaf9 25
+docs/configuration.md
+  s_eb9a9bd9b99909::t_0f0c694f7bd8e3 315-319
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClientPatchSetHelper.java
+  s_eb9a9bd9b99909::t_cd6d5698786953 48,208-250
+src/main/java/com/googlesource/gerrit/plugins/reviewai/review/ReviewContextSummary.java
+  s_eb9a9bd9b99909::t_de36a34a14683d 23,90-100,125-128
+src/main/java/com/googlesource/gerrit/plugins/reviewai/review/TopicPatchSetReviewer.java
+  s_eb9a9bd9b99909::t_ced7ad43bfb50f 243-247
+src/main/java/com/googlesource/gerrit/plugins/reviewai/review/topic/TopicPatchSetReviewMerger.java
+  s_eb9a9bd9b99909::t_f7c2ef44fd3f04 22,26,30,35-36,83-101,124-131,136-147
+src/main/resources/localization/localTexts.properties
+  s_eb9a9bd9b99909::t_2d2bc7389b6d7f 118
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClientPatchSetHelperTest.java
+  s_eb9a9bd9b99909::t_8543fcf2c69e12 139-166
+src/test/java/com/googlesource/gerrit/plugins/reviewai/review/ReviewGroupReviewerTest.java
+  s_eb9a9bd9b99909::t_3ee577cfbdfb1c 20,48,138-141,160-172
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a6ad62b9c12298b2b51efef277229cad58d14f46",
+  "prompts": {},
+  "sessions": {
+    "s_eb9a9bd9b99909": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32b3da2f-36ff-431d-a770-6f64e4cf839f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
