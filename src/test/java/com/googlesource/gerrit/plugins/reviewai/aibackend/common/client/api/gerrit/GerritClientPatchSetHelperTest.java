@@ -99,4 +99,41 @@ public class GerritClientPatchSetHelperTest {
     assertEquals(
         List.of("core-libs"), GerritClientPatchSetHelper.extractFilesFromPatch(withGitlinks));
   }
+
+  @Test
+  public void replacesGeneratedFileDiffsWithAPlaceholder() {
+    String generated =
+        String.join(
+            "\n",
+            "diff --git a/cosemsrv/generated/model_data.c b/cosemsrv/generated/model_data.c",
+            "index 1111111..2222222 100644",
+            "--- a/cosemsrv/generated/model_data.c",
+            "+++ b/cosemsrv/generated/model_data.c",
+            "@@ -1,3 +1,3 @@",
+            " static const int a = 1;",
+            "-static const int b = 2;",
+            "+static const int b = 3;",
+            "+static const int c = 4;",
+            "-- ",
+            "2.43.0",
+            "");
+    String patch = HEADER + FILE_DIFF + generated;
+
+    String replaced =
+        GerritClientPatchSetHelper.replaceGeneratedFileDiffs(patch, List.of("**/generated/**"));
+
+    assertTrue(replaced.startsWith(HEADER + FILE_DIFF));
+    assertTrue(
+        replaced.contains(
+            "diff --git a/cosemsrv/generated/model_data.c b/cosemsrv/generated/model_data.c\n"
+                + String.format(GerritClientPatchSetHelper.GENERATED_FILE_PLACEHOLDER, 2, 1)
+                + "\n"));
+    assertTrue(replaced.contains("GENERATED CODE, NOT FOR REVIEW"));
+    assertFalse(replaced.contains("static const int"));
+    assertTrue(replaced.endsWith("-- \n2.43.0\n"));
+    assertEquals(
+        List.of("README", "cosemsrv/generated/model_data.c"),
+        GerritClientPatchSetHelper.extractFilesFromPatch(replaced));
+    assertEquals(patch, GerritClientPatchSetHelper.replaceGeneratedFileDiffs(patch, List.of()));
+  }
 }

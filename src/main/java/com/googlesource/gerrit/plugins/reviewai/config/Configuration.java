@@ -89,6 +89,7 @@ public class Configuration extends ConfigCore {
   private static final List<String> DEFAULT_DIRECTIVES = new ArrayList<>();
   private static final List<String> DEFAULT_COMMIT_MESSAGE_DIRECTIVES = new ArrayList<>();
   private static final List<String> DEFAULT_CODE_CONTEXT_PROJECTS = new ArrayList<>();
+  private static final List<String> DEFAULT_GENERATED_FILE_PATTERNS = new ArrayList<>();
   private static final int DEFAULT_MAX_REVIEW_LINES = 1000;
   private static final int DEFAULT_PATCH_CONTEXT_LINES = 3;
   private static final int DEFAULT_PATCH_FULL_FILE_MAX_BYTES = 0;
@@ -129,6 +130,7 @@ public class Configuration extends ConfigCore {
   public static final String KEY_AI_COMMENT_TEMPERATURE = "aiCommentTemperature";
   public static final String KEY_DIRECTIVES = "directive";
   public static final String KEY_COMMIT_MESSAGE_DIRECTIVE = "commitMessageDirective";
+  public static final String KEY_GENERATED_FILE_PATTERN = "generatedFilePattern";
   public static final String KEY_CODE_CONTEXT_PROJECT = "codeContextProject";
   public static final String KEY_GERRIT_USERNAME = "gerritUserName";
   public static final String KEY_SELECTIVE_LOG_LEVEL_OVERRIDE = "selectiveLogLevelOverride";
@@ -148,6 +150,7 @@ public class Configuration extends ConfigCore {
       Set.of(
           KEY_DIRECTIVES,
           KEY_COMMIT_MESSAGE_DIRECTIVE,
+          KEY_GENERATED_FILE_PATTERN,
           KEY_CODE_CONTEXT_PROJECT,
           KEY_SELECTIVE_LOG_LEVEL_OVERRIDE,
           KEY_AI_PROVIDER,
@@ -476,6 +479,11 @@ public class Configuration extends ConfigCore {
 
   public List<String> getCommitMessageDirective() {
     return splitListIntoItems(KEY_COMMIT_MESSAGE_DIRECTIVE, DEFAULT_COMMIT_MESSAGE_DIRECTIVES);
+  }
+
+  /** Glob patterns of generated files, which the AI gets as a placeholder instead of a diff. */
+  public List<String> getGeneratedFilePattern() {
+    return splitListIntoItems(KEY_GENERATED_FILE_PATTERN, DEFAULT_GENERATED_FILE_PATTERNS);
   }
 
   public boolean getAiProjectInstructionsInReviews() {

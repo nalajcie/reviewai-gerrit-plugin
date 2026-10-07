@@ -70,6 +70,7 @@ enabledFileExtensions:
     vb
     bat
 filterCommentsRelevanceThreshold: 0.6
+generatedFilePattern:
 gerritUserName: gpt
 maxReviewLines: 1000
 mockAiAddress:

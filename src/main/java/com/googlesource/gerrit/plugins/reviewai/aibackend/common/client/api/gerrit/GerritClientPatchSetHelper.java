@@ -19,6 +19,7 @@ package com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.ger
 import static com.googlesource.gerrit.plugins.reviewai.settings.Settings.COMMIT_MESSAGE_FILTER_OUT_PREFIXES;
 import static com.googlesource.gerrit.plugins.reviewai.settings.Settings.GERRIT_COMMIT_MESSAGE_PREFIX;
 import static com.googlesource.gerrit.plugins.reviewai.utils.FileUtils.isFileExtensionEnabled;
+import static com.googlesource.gerrit.plugins.reviewai.utils.FileUtils.isGeneratedFile;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,6 +41,11 @@ public class GerritClientPatchSetHelper {
       Pattern.compile("(?m)^\\+Subproject commit (\\S+)$");
   private static final String NO_GITLINK_COMMIT = "(none)";
   public static final String GITLINK_LINE_PREFIX = "submodule ";
+  public static final String GENERATED_FILE_PLACEHOLDER =
+      "GENERATED CODE, NOT FOR REVIEW (`generatedFilePattern`): %d lines added, %d removed;"
+          + " the content is not shown. Do not review or comment on this file; it is listed only so"
+          + " that the rest of the change can be understood.";
+  private static final String FORMAT_PATCH_SIGNATURE = "\n-- \n";
   private static final String GERRIT_COMMIT_MESSAGE_PATTERN =
       "^.*?" + GERRIT_COMMIT_MESSAGE_PREFIX + "(?:\\[[^\\]]+\\] )?";
 
@@ -149,6 +155,53 @@ public class GerritClientPatchSetHelper {
           .append('\n');
     }
     return renderedPatch.toString();
+  }
+
+  /**
+   * Replaces the diff section of each generated file (matching {@code generatedFilePatterns}) with
+   * a placeholder that names the file, says it is generated code not for review and gives its added
+   * and removed line counts, keeping the {@code diff --git} header so that the section is still
+   * attributed to its path.
+   */
+  public static String replaceGeneratedFileDiffs(
+      String formattedPatch, List<String> generatedFilePatterns) {
+    if (generatedFilePatterns == null || generatedFilePatterns.isEmpty()) {
+      return formattedPatch;
+    }
+    List<Integer> diffSectionStarts = diffSectionStarts(formattedPatch);
+    if (diffSectionStarts.isEmpty()) {
+      return formattedPatch;
+    }
+    StringBuilder replacedPatch = new StringBuilder();
+    replacedPatch.append(formattedPatch, 0, diffSectionStarts.getFirst());
+    for (String diffSection : diffSections(formattedPatch, diffSectionStarts)) {
+      String filename = extractFilenameFromPatchSection(diffSection);
+      if (filename == null || !isGeneratedFile(filename, generatedFilePatterns)) {
+        replacedPatch.append(diffSection);
+        continue;
+      }
+      // The last section of a format-patch carries the "-- " signature, which is kept.
+      int signature = diffSection.indexOf(FORMAT_PATCH_SIGNATURE);
+      String diff = signature < 0 ? diffSection : diffSection.substring(0, signature + 1);
+      int added = 0;
+      int removed = 0;
+      for (String line : diff.lines().skip(1).toList()) {
+        if (line.startsWith("+") && !line.startsWith("+++ ")) {
+          added++;
+        } else if (line.startsWith("-") && !line.startsWith("--- ")) {
+          removed++;
+        }
+      }
+      replacedPatch
+          .append(diff.lines().findFirst().orElse(""))
+          .append('\n')
+          .append(String.format(GENERATED_FILE_PLACEHOLDER, added, removed))
+          .append('\n');
+      if (signature >= 0) {
+        replacedPatch.append(diffSection, signature + 1, diffSection.length());
+      }
+    }
+    return replacedPatch.toString();
   }
 
   private static boolean isGitlinkSection(String diffSection) {

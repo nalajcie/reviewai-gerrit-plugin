@@ -82,4 +82,17 @@ public class FileUtilsTest {
   public void disabledAllTakesPrecedenceOverEnabledAll() {
     assertFalse(FileUtils.isFileExtensionEnabled("src/main.py", List.of("ALL"), List.of("ALL")));
   }
+
+  @Test
+  public void generatedFilesMatchGlobsAtAnyDepthAndAtTheRoot() {
+    List<String> patterns = List.of("**/generated/**", "*.pb.c");
+
+    assertTrue(FileUtils.isGeneratedFile("cosemsrv/generated/model_data.c", patterns));
+    assertTrue(FileUtils.isGeneratedFile("generated/model_defs.h", patterns));
+    assertTrue(FileUtils.isGeneratedFile("/a/b/generated/objects.h", patterns));
+    assertTrue(FileUtils.isGeneratedFile("msg.pb.c", patterns));
+    assertFalse(FileUtils.isGeneratedFile("cosemsrv/metering.c", patterns));
+    assertFalse(FileUtils.isGeneratedFile("cosemsrv/generated.c", patterns));
+    assertFalse(FileUtils.isGeneratedFile("cosemsrv/metering.c", List.of()));
+  }
 }

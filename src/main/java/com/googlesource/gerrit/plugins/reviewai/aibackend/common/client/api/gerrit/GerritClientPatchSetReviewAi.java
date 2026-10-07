@@ -32,9 +32,11 @@ import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.Revi
 import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
 import com.googlesource.gerrit.plugins.reviewai.config.Configuration.TopicReviewScope;
 import com.googlesource.gerrit.plugins.reviewai.interfaces.aibackend.common.client.api.gerrit.IGerritClientPatchSet;
+import com.googlesource.gerrit.plugins.reviewai.utils.FileUtils;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -90,6 +92,10 @@ public class GerritClientPatchSetReviewAi extends GerritClientPatchSet
 
     String formattedPatch = getPatchFromGerrit();
     patchSetFiles = extractFilesFromPatch(formattedPatch);
+    // Generated files are shown only as a placeholder: they are not reviewed, take no comments and
+    // do not make a change reviewable on their own.
+    List<String> generatedFilePatterns = config.getGeneratedFilePattern();
+    patchSetFiles.removeIf(file -> FileUtils.isGeneratedFile(file, generatedFilePatterns));
     if (changeSetData.getSuggestMode()
         && changeSetData.getReviewScope() != ReviewScope.PATCHSET
         && !patchSetFiles.contains("/COMMIT_MSG")) {
@@ -400,11 +406,13 @@ public class GerritClientPatchSetReviewAi extends GerritClientPatchSet
     // Multi-project review groups keep gitlink updates, rendered as one readable line, because
     // they link the superproject change to the submodule changes of the group.
     boolean keepGitlinks = config.getTopicReviewScope() == TopicReviewScope.SUBMITTED_TOGETHER;
-    return filterPatchByEnabledFileExtensions(
-        keepGitlinks ? renderGitlinkDiffs(formattedPatch) : formattedPatch,
-        config.getEnabledFileExtensions(),
-        config.getDisabledFileExtensions(),
-        keepGitlinks);
+    return replaceGeneratedFileDiffs(
+        filterPatchByEnabledFileExtensions(
+            keepGitlinks ? renderGitlinkDiffs(formattedPatch) : formattedPatch,
+            config.getEnabledFileExtensions(),
+            config.getDisabledFileExtensions(),
+            keepGitlinks),
+        config.getGeneratedFilePattern());
   }
 
   private String filterPatchByReviewScope(String formattedPatch) {

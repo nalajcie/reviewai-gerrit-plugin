@@ -15,6 +15,7 @@
 | `codeContextProject` | Read-only extra repositories (coding standards, shared headers, specifications) that the ON_DEMAND tools can browse under `reviewai-context/<project>/`. |
 | `aiBudgetDailyUsd`, `aiBudgetMonthlyUsd`, `aiBudgetProjectMonthlyUsd` | Budgets on the estimated cost: automatic reviews stop at 100 %, manual requests at 120 %. Admin endpoint `ai-usage` reports the spend. See [AI Budgets](docs/configuration.md#ai-budgets). |
 | telemetry | A `project` field on review-run and cost metrics, plus `ai_request/project_count`. See [telemetry](docs/telemetry.md). |
+| `generatedFilePattern` | Generated files (globs) reach the AI only as a placeholder: "generated code, not for review" with their line counts, no content and no comments; a change of only generated files is skipped. In one review group, generated model tables were 86 % of the patch. |
 | `codeContextSearchScope = REPOSITORY` | ON_DEMAND `grep` and `tree` cover the whole repository at the patch set instead of only the changed files, with bounded results; the tool descriptions state the scope. See [codeContextSearchScope](docs/configuration.md#optional-parameters). |
 | `commitMessageReviewTools = false` | The commit-message agent answers in one request, without tools; with them it could spend all its tool rounds reading sources. |
 | Repeated tool calls | A `get_content` or `grep` on a file that `get_content` already returned whole gets a pointer to that result: the model ran 9 searches in a file it already had. |

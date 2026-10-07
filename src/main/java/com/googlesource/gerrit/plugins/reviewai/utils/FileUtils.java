@@ -20,8 +20,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.PathMatcher;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 
@@ -70,6 +72,28 @@ public class FileUtils {
       String filename, List<String> enabledExtensions, List<String> disabledExtensions) {
     return matchesExtensionList(filename, enabledExtensions)
         && (disabledExtensions == null || !matchesExtensionList(filename, disabledExtensions));
+  }
+
+  /**
+   * Whether {@code path} (relative to the repository root) matches one of the glob {@code
+   * patterns}, for example {@code **}{@code /generated/**}. A leading {@code **}{@code /} also
+   * matches files at the root.
+   */
+  public static boolean isGeneratedFile(String path, List<String> patterns) {
+    if (path == null || patterns == null || patterns.isEmpty()) {
+      return false;
+    }
+    String relativePath = path.startsWith("/") ? path.substring(1) : path;
+    for (String pattern : patterns) {
+      if (pattern == null || pattern.isBlank()) {
+        continue;
+      }
+      PathMatcher matcher = FileSystems.getDefault().getPathMatcher("glob:" + pattern.trim());
+      if (matcher.matches(Path.of(relativePath)) || matcher.matches(Path.of("/" + relativePath))) {
+        return true;
+      }
+    }
+    return false;
   }
 
   public static String sanitizeFilename(String filename) {

@@ -729,8 +729,9 @@ public class CommandTest extends OpenAiLangChainReviewTestBase {
     ArgumentCaptor<ReviewInput> captor = ArgumentCaptor.forClass(ReviewInput.class);
     Mockito.verify(revisionApiMock).review(captor.capture());
     Assert.assertEquals(
-        "ReviewAI Message: Review skipped: this patch set changes no files of the types ReviewAI"
-            + " reviews (`enabledFileExtensions`).",
+        "ReviewAI Message: Review skipped: this patch set changes no files ReviewAI reviews (only"
+            + " file types outside `enabledFileExtensions`, or generated code matching"
+            + " `generatedFilePattern`).",
         captor.getValue().message);
     Assert.assertNull(captor.getValue().comments);
     WireMock.verify(

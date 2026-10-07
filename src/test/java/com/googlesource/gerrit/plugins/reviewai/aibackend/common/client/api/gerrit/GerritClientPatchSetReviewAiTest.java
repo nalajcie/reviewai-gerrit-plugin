@@ -117,6 +117,23 @@ public class GerritClientPatchSetReviewAiTest extends TestBase {
   }
 
   @Test
+  public void getPatchSetShowsGeneratedFilesAsAPlaceholderOutsideTheReviewedFiles()
+      throws Exception {
+    RevCommit modifyCommit = createModifyCommit();
+    mockGerritPatch(modifyCommit, getContextLinesPatch(), "context.py", 0);
+    when(config.getGeneratedFilePattern()).thenReturn(List.of("context.py"));
+
+    GerritClientPatchSetReviewAi client =
+        new GerritClientPatchSetReviewAi(config, repositoryManager);
+    String patchSet = client.getPatchSet(new ChangeSetData(1), getGerritChange());
+
+    Assert.assertTrue(patchSet.contains("diff --git a/context.py b/context.py"));
+    Assert.assertTrue(patchSet.contains("GENERATED CODE, NOT FOR REVIEW"));
+    Assert.assertFalse(patchSet.contains("+" + getContextPatchModified().split("\\R")[2]));
+    Assert.assertEquals(List.of(), client.getPatchSetFiles());
+  }
+
+  @Test
   public void getPatchSetBuildsTheHeaderWhenGerritRefusesThePatchOfAMerge() throws Exception {
     // nilee 2026-09-30: "Revision has more than 1 parent" failed the whole review
     RevCommit modifyCommit = createModifyCommit();

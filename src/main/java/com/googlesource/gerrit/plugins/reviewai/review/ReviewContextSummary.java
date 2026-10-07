@@ -16,6 +16,7 @@
 
 package com.googlesource.gerrit.plugins.reviewai.review;
 
+import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritClientPatchSetHelper;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.patch.PatchContextBudget;
 import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
 import com.googlesource.gerrit.plugins.reviewai.localization.Localizer;
@@ -76,6 +77,15 @@ final class ReviewContextSummary {
               config.getPatchContextBudgetLines(),
               String.join(", ", levels));
     }
+    int generatedFiles = countGeneratedFiles(result.patch());
+    if (generatedFiles > 0 && localizer.getText("message.review.context.generated") != null) {
+      context =
+          String.format(
+              localizer.getText("message.review.context.generated"),
+              context,
+              generatedFiles,
+              generatedFiles == 1 ? "file" : "files");
+    }
     return String.format(
         localizer.getText("message.review.context"),
         patch,
@@ -97,6 +107,17 @@ final class ReviewContextSummary {
             .map(file -> file.getKey() + " (" + file.getValue() + " lines)")
             .collect(Collectors.joining(", "))
         + ".";
+  }
+
+  private static int countGeneratedFiles(String patch) {
+    String marker =
+        GerritClientPatchSetHelper.GENERATED_FILE_PLACEHOLDER.substring(
+            0, GerritClientPatchSetHelper.GENERATED_FILE_PLACEHOLDER.indexOf('('));
+    int count = 0;
+    for (int index = patch.indexOf(marker); index >= 0; index = patch.indexOf(marker, index + 1)) {
+      count++;
+    }
+    return count;
   }
 
   private static String approximateTokens(int characters) {

@@ -434,6 +434,19 @@ commitMessageDirective = "A ticket trailer (for example Bug: 123) is required."
 - `disabledFileExtensions`: This excludes the given file types from review. It accepts the same extension, exact file
   name, and dotfile formats as `enabledFileExtensions`. Disabled entries take precedence over enabled entries. The
   default is empty. Use `ALL` to disable every file.
+- `generatedFilePattern` (fork): Repeatable. Glob patterns (Java `PathMatcher` syntax, matched against the path from
+  the repository root; a leading `**/` also matches at the root) of generated files, such as code generated from a
+  model. A changed file that matches is not sent to the AI: the patch keeps its `diff --git` line followed by a
+  placeholder saying that it is generated code not for review, with its added and removed line counts. The file takes
+  no comments, and a change that changes only generated files (or files outside `enabledFileExtensions`) is skipped
+  like one without reviewable files. Review messages count the placeholders in the "Sent to the AI" line. The ON_DEMAND
+  tools can still read these files. The default is empty. Generated data tables are dense: in a 25-change review group
+  they made up 86 % of the patch and doubled the tokens the line count suggested.
+
+```
+generatedFilePattern = **/generated/**
+generatedFilePattern = **/*.pb.c
+```
 - `enabledVoting`: Initially disabled (false). If set to true, allows AI to cast a vote on each reviewed Patch Set by
   assigning a score.
 - `convertNeutralReviewScoreToPositive`: Enabled by default (true). When enabled, a neutral final review score (`0`)
