@@ -1,0 +1,33 @@
+README.md
+  s_eb9a9bd9b99909::t_a70b9622d9f36a 38,43-45
+docs/configuration.md
+  s_eb9a9bd9b99909::t_0a5670cb1412e9 359-363,365
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/data/AiRequestPreview.java
+  s_eb9a9bd9b99909::t_5d41cb02282e18 74-75
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainClient.java
+  s_eb9a9bd9b99909::t_2daaffc90d457b 52,612-614,728-730
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/ModelCompatibility.java
+  s_eb9a9bd9b99909::t_d86a8f1aeddb3a 20-21,30-33,39-46
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/gemini/GeminiLangChainProvider.java
+  s_eb9a9bd9b99909::t_bd37efc14a19f6 24,73-75
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/ModelCompatibilityTest.java
+  s_eb9a9bd9b99909::t_58750c59489972 1-41
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/gemini/GeminiLangChainProviderTest.java
+  s_eb9a9bd9b99909::t_4cd0560c6a8113 97-125
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9609eb38600adb08f5eac1f3d413135523923991",
+  "prompts": {},
+  "sessions": {
+    "s_eb9a9bd9b99909": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32b3da2f-36ff-431d-a770-6f64e4cf839f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
