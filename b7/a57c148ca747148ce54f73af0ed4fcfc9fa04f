@@ -1,0 +1,41 @@
+README.md
+  s_eb9a9bd9b99909::t_5f945ba1cca41c 18
+docs/configuration.md
+  s_eb9a9bd9b99909::t_0fca5ed8d02018 437-449
+src/dev/test/java/com/googlesource/gerrit/plugins/reviewai/CommandTest.java
+  s_eb9a9bd9b99909::t_a5f810ea9f8d79 732-734
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClientPatchSetHelper.java
+  s_eb9a9bd9b99909::t_a3e1a90780a173 22,44-48,160-206
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClientPatchSetReviewAi.java
+  s_eb9a9bd9b99909::t_561e1eac92c55c 35,39,95-98,409-415
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/Configuration.java
+  s_eb9a9bd9b99909::t_37f27b54aa3d20 92,133,153,484-488
+src/main/java/com/googlesource/gerrit/plugins/reviewai/review/ReviewContextSummary.java
+  s_eb9a9bd9b99909::t_512fd560cfc5cd 19,80-88,112-122
+src/main/java/com/googlesource/gerrit/plugins/reviewai/utils/FileUtils.java
+  s_eb9a9bd9b99909::t_db0fc6969b64b9 23,26,77-98
+src/main/resources/localization/localTexts.properties
+  s_eb9a9bd9b99909::t_75c9473f0f89a1 96,108,117
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClientPatchSetHelperTest.java
+  s_eb9a9bd9b99909::t_cb612ec327f4f6 102-138
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClientPatchSetReviewAiTest.java
+  s_eb9a9bd9b99909::t_57bcce84dd21bd 119-135
+src/test/java/com/googlesource/gerrit/plugins/reviewai/utils/FileUtilsTest.java
+  s_eb9a9bd9b99909::t_0c2ee316a18ed8 85-97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b7a57c148ca747148ce54f73af0ed4fcfc9fa04f",
+  "prompts": {},
+  "sessions": {
+    "s_eb9a9bd9b99909": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32b3da2f-36ff-431d-a770-6f64e4cf839f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
