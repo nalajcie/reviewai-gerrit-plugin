@@ -1,0 +1,701 @@
+docs/architecture/review-agents.md
+  s_eb9a9bd9b99909::t_810346e403e42b 9,412,584
+docs/ci-integration.md
+  s_eb9a9bd9b99909::t_b775f7feff2640 70-87,92-94,104-107
+docs/commands.md
+  s_eb9a9bd9b99909::t_bcfcd46a21bfd4 26,161,165,173,176-177,349-351
+docs/configuration.md
+  s_eb9a9bd9b99909::t_d25cce590d5ce7 270-276,471,474-479
+package.json
+  s_eb9a9bd9b99909::t_0be2a24d3a455d 3
+pom.xml
+  s_eb9a9bd9b99909::t_09314e4f4be2ac 10,100
+spotbugs-exclude.xml
+  s_eb9a9bd9b99909::t_626347814b4e03 1-59
+src/dev/main/java/com/googlesource/gerrit/plugins/reviewai/DevModule.java
+  s_eb9a9bd9b99909::t_1c1aaa63738d59 2
+src/dev/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/commands/ClientCommandShowExecutor.java
+  s_eb9a9bd9b99909::t_42a5b9808a2a97 2
+src/dev/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/commands/DevClientCommandExtension.java
+  s_eb9a9bd9b99909::t_f5ba8162db593e 2
+src/dev/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/messages/debug/DebugCodeBlocksConfiguration.java
+  s_eb9a9bd9b99909::t_da03c39f0b0c5f 2
+src/dev/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/messages/debug/DebugCodeBlocksDataDump.java
+  s_eb9a9bd9b99909::t_bded04cad283e6 2
+src/dev/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/messages/debug/DebugCodeBlocksDirectives.java
+  s_eb9a9bd9b99909::t_f046b60d4ca10d 2
+src/dev/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/messages/debug/DebugCodeBlocksDynamicConfiguration.java
+  s_eb9a9bd9b99909::t_b13e731227734c 2
+src/dev/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/messages/debug/DebugCodeBlocksPromptingParamBase.java
+  s_eb9a9bd9b99909::t_276be154e4546e 2
+src/dev/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/messages/debug/DebugCodeBlocksPromptingParamInstructions.java
+  s_eb9a9bd9b99909::t_a6309e0248a840 2
+src/dev/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/messages/debug/DebugCodeBlocksPromptingParamPrompts.java
+  s_eb9a9bd9b99909::t_04310faa96f96a 2
+src/dev/main/java/com/googlesource/gerrit/plugins/reviewai/config/MockAiConfiguration.java
+  s_eb9a9bd9b99909::t_5d92ba67f7bc71 2
+src/dev/main/java/com/googlesource/gerrit/plugins/reviewai/config/dynamic/DynamicConfigManagerDirectives.java
+  s_eb9a9bd9b99909::t_d8021bba361dbe 2
+src/dev/main/java/com/googlesource/gerrit/plugins/reviewai/listener/DevLoggingConfigurator.java
+  s_eb9a9bd9b99909::t_a13c809e7349a6 2
+src/dev/main/java/com/googlesource/gerrit/plugins/reviewai/logging/LoggerFilterDecider.java
+  s_eb9a9bd9b99909::t_ed5243ccac3baf 2
+src/dev/main/java/com/googlesource/gerrit/plugins/reviewai/logging/LoggerFilterDeployed.java
+  s_eb9a9bd9b99909::t_734fdd014bf567 2
+src/dev/main/java/com/googlesource/gerrit/plugins/reviewai/logging/LoggingConfigurationDeployed.java
+  s_eb9a9bd9b99909::t_a98669b4951318 2
+src/dev/main/java/com/googlesource/gerrit/plugins/reviewai/web/DevAiReviewConfig.java
+  s_eb9a9bd9b99909::t_157f732f662feb 2
+src/dev/test/java/com/googlesource/gerrit/plugins/reviewai/CommandTest.java
+  s_eb9a9bd9b99909::t_db7e7c0b629d1e 2,183-198,425,429,455-456,466-505
+src/dev/test/java/com/googlesource/gerrit/plugins/reviewai/ConfigurationDefaultsTest.java
+  s_eb9a9bd9b99909::t_32300e244b9f92 2
+src/dev/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritAiReviewHistoryCollectorTest.java
+  s_eb9a9bd9b99909::t_77ecd8847e87c8 2
+src/dev/test/java/com/googlesource/gerrit/plugins/reviewai/logging/LoggerFilterTesting.java
+  s_eb9a9bd9b99909::t_aa8aef77ca7808 2
+src/dev/test/java/com/googlesource/gerrit/plugins/reviewai/web/AiReviewMessageTest.java
+  s_eb9a9bd9b99909::t_74f7cd4a5cabd2 2,49-50,86,119,164,362,371-441,444,461-463
+src/dev/test/java/com/googlesource/gerrit/plugins/reviewai/web/ReviewAgentModelTest.java
+  s_eb9a9bd9b99909::t_e3ffc01b222359 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/HttpModule.java
+  s_eb9a9bd9b99909::t_bfc221ca1e0926 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/Module.java
+  s_eb9a9bd9b99909::t_88abac2d7517b2 3
+src/main/java/com/googlesource/gerrit/plugins/reviewai/ReviewAiExecutors.java
+  s_eb9a9bd9b99909::t_a1cbe10d5dc50f 3
+src/main/java/com/googlesource/gerrit/plugins/reviewai/ReviewAiLifecycle.java
+  s_eb9a9bd9b99909::t_c44cb5abed5ada 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/ClientBase.java
+  s_eb9a9bd9b99909::t_5b4a24895030b8 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/account/ProjectUserMentionResolver.java
+  s_eb9a9bd9b99909::t_1194811761c4c1 1-86
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/account/ReviewAiUser.java
+  s_eb9a9bd9b99909::t_4e189b0a593a45 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/ai/AiClientBase.java
+  s_eb9a9bd9b99909::t_8c750647f35cdb 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/ai/AiResponseContentMerger.java
+  s_eb9a9bd9b99909::t_8966604bb78fee 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/AiReviewConditionLabelResolver.java
+  s_eb9a9bd9b99909::t_14f8d2b72ce198 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritAiReviewHistoryCollector.java
+  s_eb9a9bd9b99909::t_2f1489493d4991 3
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritChange.java
+  s_eb9a9bd9b99909::t_a04ba2b50219e0 2,40,110-115,117-122,129,132,139,142-144
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClient.java
+  s_eb9a9bd9b99909::t_2f1e8b53febf5b 3
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClientAccount.java
+  s_eb9a9bd9b99909::t_433fb967794600 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClientBase.java
+  s_eb9a9bd9b99909::t_7f81a96efb61ae 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClientComments.java
+  s_eb9a9bd9b99909::t_1039eb44656d50 3,32,71,86-87,98-99,113-114,125-126,139-140,151,211,213-215,281-286,313,319-330,332-342,346
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClientDetail.java
+  s_eb9a9bd9b99909::t_456fc1145a946d 3
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClientFacade.java
+  s_eb9a9bd9b99909::t_bc65e4273a0437 3
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClientPatchSet.java
+  s_eb9a9bd9b99909::t_1331fd22e517b8 3
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClientPatchSetHelper.java
+  s_eb9a9bd9b99909::t_6dfba4a2a39bf7 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClientPatchSetReviewAi.java
+  s_eb9a9bd9b99909::t_bcfc971208a499 3
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClientReview.java
+  s_eb9a9bd9b99909::t_bf62e8d9b9e8c3 3,37,387-388,430-431
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritCodeReviewScoreParser.java
+  s_eb9a9bd9b99909::t_b8210ad1a6e6e3 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/git/GitFileChunkBuilder.java
+  s_eb9a9bd9b99909::t_6b7d5164305286 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/git/GitRepoFiles.java
+  s_eb9a9bd9b99909::t_b2c8f1ad88793a 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/code/context/CodeContextPolicyBase.java
+  s_eb9a9bd9b99909::t_0974ee381e8f38 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/code/context/CodeContextPolicyNone.java
+  s_eb9a9bd9b99909::t_45f02a529cb6eb 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/code/context/CodeContextPolicyOnDemand.java
+  s_eb9a9bd9b99909::t_29b3a726d3d4fe 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/code/context/ondemand/OnDemandCodeContextTools.java
+  s_eb9a9bd9b99909::t_51a07023993697 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/code/context/ondemand/TreeOutputCompressor.java
+  s_eb9a9bd9b99909::t_bafb3604c8c610 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/code/patch/CodeFinder.java
+  s_eb9a9bd9b99909::t_8bcfcff8864df4 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/code/patch/InlineCode.java
+  s_eb9a9bd9b99909::t_49d61846a319ab 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/commands/ClientCommandBase.java
+  s_eb9a9bd9b99909::t_a0c63ce18b4b1a 2,20,22,24-25,73,76-77,97-100,104-109,111-116,118-124,145-155,166
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/commands/ClientCommandCleaner.java
+  s_eb9a9bd9b99909::t_2b5a70009c4b2f 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/commands/ClientCommandExecutor.java
+  s_eb9a9bd9b99909::t_e38dfd76f7ef39 2,156-160,188,252,254-255
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/commands/ClientCommandExtension.java
+  s_eb9a9bd9b99909::t_02695102ec3e3b 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/commands/ClientCommandParser.java
+  s_eb9a9bd9b99909::t_7e13726155d8bc 2,201,228
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/commands/DisabledClientCommandExtension.java
+  s_eb9a9bd9b99909::t_b4b32c630ebb59 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/messages/ClientMessageBase.java
+  s_eb9a9bd9b99909::t_e36b4560a10878 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/messages/ClientMessageCleaner.java
+  s_eb9a9bd9b99909::t_74c7e3ad0bded0 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/messages/ClientMessageParser.java
+  s_eb9a9bd9b99909::t_868775f5b43ac7 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/messages/debug/DebugCodeBlocksCleaner.java
+  s_eb9a9bd9b99909::t_eea97108a0331b 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/messages/debug/DebugCodeBlocksComposer.java
+  s_eb9a9bd9b99909::t_2eb234a8177b8a 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/messages/debug/DebugCodeBlocksReview.java
+  s_eb9a9bd9b99909::t_d7f1720d236e05 2,31,33-46
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/messages/debug/DebugCodeBlocksVersion.java
+  s_eb9a9bd9b99909::t_d2de792cc5d338 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/messages/review/GerritCommentLinkFormatter.java
+  s_eb9a9bd9b99909::t_3b72fdc1fbfd6e 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/messages/review/RepeatedCommentReferenceFormatter.java
+  s_eb9a9bd9b99909::t_41e9252e6a611e 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/messages/review/RepeatedCommentResolver.java
+  s_eb9a9bd9b99909::t_e3b50aa8b9833b 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/patch/comment/GerritCommentRange.java
+  s_eb9a9bd9b99909::t_625b623a842b4d 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/patch/diff/FileDiffProcessed.java
+  s_eb9a9bd9b99909::t_74dd28e2b886a8 2,37
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/patch/filename/FilenameSanitizer.java
+  s_eb9a9bd9b99909::t_9bf6c193404d5d 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiComment.java
+  s_eb9a9bd9b99909::t_dbee4af24d6bbb 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiDataPrompt.java
+  s_eb9a9bd9b99909::t_4044ec2effc784 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiDataPromptBase.java
+  s_eb9a9bd9b99909::t_b9f363e3cd639b 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiDataPromptRequests.java
+  s_eb9a9bd9b99909::t_0586c68a8f3eeb 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiDataPromptReview.java
+  s_eb9a9bd9b99909::t_dc29b8c3d8c4d1 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiHistory.java
+  s_eb9a9bd9b99909::t_766a77fda709d0 2,188,203-204,209
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiHistoryMessageFilter.java
+  s_eb9a9bd9b99909::t_9c7fa2c4e2dee4 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiPrompt.java
+  s_eb9a9bd9b99909::t_593576393456d8 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiPromptBase.java
+  s_eb9a9bd9b99909::t_5c2b2a4b02ccf6 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiPromptConditionLabelFormatter.java
+  s_eb9a9bd9b99909::t_fcd7baf4013070 29-37,46-51,69-70,72-76
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiPromptFactory.java
+  s_eb9a9bd9b99909::t_11539e00a598e6 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiPromptParameters.java
+  s_eb9a9bd9b99909::t_a7bf33b74871a9 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiPromptRequests.java
+  s_eb9a9bd9b99909::t_1d374129c6201a 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiPromptSections.java
+  s_eb9a9bd9b99909::t_eb3094fcfef6ab 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiPromptSuggest.java
+  s_eb9a9bd9b99909::t_208ef660382ea2 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiPromptSuggestRequest.java
+  s_eb9a9bd9b99909::t_4a8ec50a2616a3 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/ConditionLabelCoverage.java
+  s_eb9a9bd9b99909::t_e5a4b67aaa4e65 1-97
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/MessageSanitizer.java
+  s_eb9a9bd9b99909::t_1239f1a7f22db9 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/ProjectInstructions.java
+  s_eb9a9bd9b99909::t_23adfa1b13cff2 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/ProjectInstructionsAppender.java
+  s_eb9a9bd9b99909::t_b07a7378a977a8 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/ReferencedAiDataPromptRequests.java
+  s_eb9a9bd9b99909::t_e81c3e45b6f10b 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level0/singleagent/GerritUiPromptLoader.java
+  s_eb9a9bd9b99909::t_d432bf15ed0b7a 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level1/AiPromptReviewReiterated.java
+  s_eb9a9bd9b99909::t_6daf6ee62d4b66 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level1/commitmessage/AiPromptReviewCommitMessage.java
+  s_eb9a9bd9b99909::t_72e135fbfe3284 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level1/patchset/AiPromptReviewCode.java
+  s_eb9a9bd9b99909::t_9390165cd474f7 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level1/router/AiPromptReviewAgentRouter.java
+  s_eb9a9bd9b99909::t_8951b7022ab832 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level1/router/AiPromptRoutedReviewAgentRequest.java
+  s_eb9a9bd9b99909::t_6de71dc431e67b 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level2/AiPromptSpecializedConflictResolution.java
+  s_eb9a9bd9b99909::t_dbc150ab5b4c1c 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level2/AiPromptSpecializedConsolidation.java
+  s_eb9a9bd9b99909::t_ada477be6f80d2 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level2/AiPromptSpecializedHistoricalRepetition.java
+  s_eb9a9bd9b99909::t_82b41fd8bdbd91 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level2/AiPromptSpecializedReviewAgent.java
+  s_eb9a9bd9b99909::t_ce1e3820183c51 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level2/AiPromptSpecializedReviewCollector.java
+  s_eb9a9bd9b99909::t_9815fbf47ef555 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level2/AiPromptSpecializedReviewTriage.java
+  s_eb9a9bd9b99909::t_fa104f120e7987 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level2/AiPromptSpecializedVerification.java
+  s_eb9a9bd9b99909::t_14eae17fb69104 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level2/SpecializedReviewAgentDefinition.java
+  s_eb9a9bd9b99909::t_91d8991c998a3b 2,21,23
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level2/SpecializedReviewAgentDefinitions.java
+  s_eb9a9bd9b99909::t_c37f38475d0390 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/api/ai/AiDialogueItem.java
+  s_eb9a9bd9b99909::t_2bafcedea077cd 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/api/ai/AiMessageItem.java
+  s_eb9a9bd9b99909::t_6c6158459977d7 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/api/ai/AiReplyItem.java
+  s_eb9a9bd9b99909::t_faa3446b66872b 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/api/ai/AiRequestMessage.java
+  s_eb9a9bd9b99909::t_40c7695d5d8b8d 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/api/ai/AiResponseContent.java
+  s_eb9a9bd9b99909::t_daa2a24d824dd8 2,27
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/api/gerrit/GerritCodeRange.java
+  s_eb9a9bd9b99909::t_c2145b69f5b046 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/api/gerrit/GerritComment.java
+  s_eb9a9bd9b99909::t_6514f7f41734ce 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/api/gerrit/GerritConditionLabel.java
+  s_eb9a9bd9b99909::t_483101a17e790a 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/api/gerrit/GerritFileDiff.java
+  s_eb9a9bd9b99909::t_746499c2f13cea 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/api/gerrit/GerritPatchSetDetail.java
+  s_eb9a9bd9b99909::t_5efeff0af83b5a 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/api/gerrit/GerritPatchSetFileDiff.java
+  s_eb9a9bd9b99909::t_87f58e81dd58d4 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/api/gerrit/GerritPermittedVotingRange.java
+  s_eb9a9bd9b99909::t_a16c00589aa357 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/api/gerrit/GerritReviewFileDiff.java
+  s_eb9a9bd9b99909::t_6ce42da6526912 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/api/git/FileEntry.java
+  s_eb9a9bd9b99909::t_32771a6ccb7247 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/code/patch/CodeFinderDiff.java
+  s_eb9a9bd9b99909::t_2bec0193c341fd 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/data/ChangeSetData.java
+  s_eb9a9bd9b99909::t_d1a81d6699543c 2,43,143-144
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/data/CommentData.java
+  s_eb9a9bd9b99909::t_0c18245449017a 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/data/GerritClientData.java
+  s_eb9a9bd9b99909::t_e62f5b511d0db4 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/data/ReviewAssistantStage.java
+  s_eb9a9bd9b99909::t_46ac24965e16e1 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/data/ReviewScope.java
+  s_eb9a9bd9b99909::t_cef6ac6d0ae863 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/patch/diff/DiffContent.java
+  s_eb9a9bd9b99909::t_eb03fceaddc55f 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/review/ReviewBatch.java
+  s_eb9a9bd9b99909::t_bddb381d6f0cd4 2,28
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/AiModelRequestLimiter.java
+  s_eb9a9bd9b99909::t_ed6439d3d05ff7 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainClient.java
+  s_eb9a9bd9b99909::t_b325a8a9bc4e49 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainConcernReviewer.java
+  s_eb9a9bd9b99909::t_6091c9287130dd 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainConcernWorkflowInputFactory.java
+  s_eb9a9bd9b99909::t_7d412cec4628ba 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainDirectSuggestClient.java
+  s_eb9a9bd9b99909::t_59062991f524a2 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainExecutor.java
+  s_eb9a9bd9b99909::t_747ec9f12127fc 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainJsonSchemaParser.java
+  s_eb9a9bd9b99909::t_a7e949a0a52dd8 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainNewIssueFinder.java
+  s_eb9a9bd9b99909::t_2c34e0517b98d6 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainOpenAiConversationKey.java
+  s_eb9a9bd9b99909::t_63c66e43820df3 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainReviewContextChecker.java
+  s_eb9a9bd9b99909::t_67a4985441b36a 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainStructuredResponseFactory.java
+  s_eb9a9bd9b99909::t_5493cd299ef683 2,25,66,89
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainSuggestClient.java
+  s_eb9a9bd9b99909::t_71e7d97e1782d1 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainSuggestData.java
+  s_eb9a9bd9b99909::t_c5ddf915039d47 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainTokenEstimatorProvider.java
+  s_eb9a9bd9b99909::t_d94bfe5c830b9b 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainToolSchemaUtils.java
+  s_eb9a9bd9b99909::t_6bd05a684b8fb0 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainToolSpecificationFactory.java
+  s_eb9a9bd9b99909::t_fd42d5079274c3 2,25,75,94
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/SuggestedEditSupport.java
+  s_eb9a9bd9b99909::t_f06b53ed963f6c 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level1/LangChainMultiAgentReviewClient.java
+  s_eb9a9bd9b99909::t_911cd278a8ce94 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level2/LangChainSpecializedAgentReviewClient.java
+  s_eb9a9bd9b99909::t_6b83fe3e2e2850 2,864
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level2/LangChainSpecializedSuggestClient.java
+  s_eb9a9bd9b99909::t_58e050ba618fd9 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level2/SpecializedReviewConcernIds.java
+  s_eb9a9bd9b99909::t_052bc9aa1a276d 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level2/SpecializedReviewFindings.java
+  s_eb9a9bd9b99909::t_8a6e5190fc2a24 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level2/SpecializedReviewPastCommentsCollector.java
+  s_eb9a9bd9b99909::t_895b0bca069c9a 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level2/SpecializedReviewPayloads.java
+  s_eb9a9bd9b99909::t_992145e33c810b 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level2/SpecializedReviewRepetitionMerger.java
+  s_eb9a9bd9b99909::t_1052d1e12a4880 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level2/SpecializedReviewStageData.java
+  s_eb9a9bd9b99909::t_90f5837a52d6ef 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level2/SpecializedReviewStageExecutor.java
+  s_eb9a9bd9b99909::t_7dab2d03eca517 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level2/SpecializedReviewTopicVerification.java
+  s_eb9a9bd9b99909::t_cbacb4c8d4c18d 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level2/SpecializedReviewTriage.java
+  s_eb9a9bd9b99909::t_9f8c10d94db6f4 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level2/SpecializedSuggestLangChainClient.java
+  s_eb9a9bd9b99909::t_4a08d56e30a6c9 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level2/SpecializedSuggestReviewContext.java
+  s_eb9a9bd9b99909::t_94198ebc7e86bd 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/memory/LangChainMemoryId.java
+  s_eb9a9bd9b99909::t_3e2140b0e44025 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/memory/PluginChatMemoryStore.java
+  s_eb9a9bd9b99909::t_3db518ef8a6bb9 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/messages/LangChainChatMessages.java
+  s_eb9a9bd9b99909::t_8f698d7ab921bf 2,243,247,249,251-253
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/messages/LangChainMessageTextExtractor.java
+  s_eb9a9bd9b99909::t_48118749f9c4fd 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/model/LangChainProvider.java
+  s_eb9a9bd9b99909::t_ad41fdcda9f518 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/LangChainProviderFactory.java
+  s_eb9a9bd9b99909::t_2c0f7bc7aa2076 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/ModelCompatibility.java
+  s_eb9a9bd9b99909::t_bf696455e7bef4 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/OpenAiCompatibleLangChainProvider.java
+  s_eb9a9bd9b99909::t_20993e9eeacd3c 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/deepseek/DeepSeekLangChainProvider.java
+  s_eb9a9bd9b99909::t_27b396621a7a4e 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/gemini/GeminiLangChainProvider.java
+  s_eb9a9bd9b99909::t_51ffceb8c28a1c 2,91-94
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/moonshot/MoonshotLangChainProvider.java
+  s_eb9a9bd9b99909::t_aa6d4920699e87 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/ollama/OllamaLangChainProvider.java
+  s_eb9a9bd9b99909::t_e7ebe494975032 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/openai/OpenAiConversation.java
+  s_eb9a9bd9b99909::t_f99c664e2287f9 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/openai/OpenAiLangChainProvider.java
+  s_eb9a9bd9b99909::t_2ca37be589babb 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/openai/OpenAiResponsesChatModel.java
+  s_eb9a9bd9b99909::t_60d1610f06453c 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/openai/OpenAiSdkClientFactory.java
+  s_eb9a9bd9b99909::t_309741ad8a78b9 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/openai/OpenAiUriResourceLocator.java
+  s_eb9a9bd9b99909::t_029f213766b8f7 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/openai/model/OpenAiResponse.java
+  s_eb9a9bd9b99909::t_f4e231b7f67b7d 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/avatar/ReviewAiAvatarPluginDetector.java
+  s_eb9a9bd9b99909::t_490d3de3bfc3e7 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/avatar/ReviewAiAvatarProvider.java
+  s_eb9a9bd9b99909::t_ef53230c232ada 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/avatar/ReviewAiAvatarServlet.java
+  s_eb9a9bd9b99909::t_156261a50237f4 2,35-36
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/AiModelRoute.java
+  s_eb9a9bd9b99909::t_7789eb47234024 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/AiProviderConfiguration.java
+  s_eb9a9bd9b99909::t_ef4b048d5b0956 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/ConfigCore.java
+  s_eb9a9bd9b99909::t_b3609b60bf936f 2,237,241,244
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/ConfigCreator.java
+  s_eb9a9bd9b99909::t_7dcf4dcb34bc5c 3
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/Configuration.java
+  s_eb9a9bd9b99909::t_aca1dde076693b 3
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/DevMockAiConfigurationBridge.java
+  s_eb9a9bd9b99909::t_77a43615fa4192 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/dynamic/DynamicConfigManager.java
+  s_eb9a9bd9b99909::t_fcffba4578409c 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/entry/ConfigEntryBase.java
+  s_eb9a9bd9b99909::t_66ceac6e32589d 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/entry/ConfigEntryFactory.java
+  s_eb9a9bd9b99909::t_1cafdd21ed157a 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/entry/ConfigEntryList.java
+  s_eb9a9bd9b99909::t_95aed3a5ace97d 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/entry/ConfigEntryString.java
+  s_eb9a9bd9b99909::t_d9b8d9d78edd42 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/data/AiRequestStore.java
+  s_eb9a9bd9b99909::t_d731f165d8d227 33,385-386,413,437-450
+src/main/java/com/googlesource/gerrit/plugins/reviewai/data/ChangeSetDataHandler.java
+  s_eb9a9bd9b99909::t_817185ce82de2a 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/data/ChangeSetDataProvider.java
+  s_eb9a9bd9b99909::t_27f3642195f457 3,30
+src/main/java/com/googlesource/gerrit/plugins/reviewai/data/DbDialect.java
+  s_eb9a9bd9b99909::t_50e1cc3ed4cca5 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/data/PluginDataHandler.java
+  s_eb9a9bd9b99909::t_4cfecad285ec05 3,40
+src/main/java/com/googlesource/gerrit/plugins/reviewai/data/PluginDataHandlerBaseProvider.java
+  s_eb9a9bd9b99909::t_35237d86abbb0b 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/data/PluginDataHandlerProvider.java
+  s_eb9a9bd9b99909::t_096e6e0feb0a2d 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/data/ReviewAgentRequestStatusStore.java
+  s_eb9a9bd9b99909::t_f05fcbe0276d2a 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/data/ReviewAiDb.java
+  s_eb9a9bd9b99909::t_1f6e702e72d5ca 2,49
+src/main/java/com/googlesource/gerrit/plugins/reviewai/data/langchain/LangChainChatMemoryRepository.java
+  s_eb9a9bd9b99909::t_72a4938828d2c6 2,30
+src/main/java/com/googlesource/gerrit/plugins/reviewai/errors/exceptions/AiConnectionFailException.java
+  s_eb9a9bd9b99909::t_23083ddcfe5d7d 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/errors/exceptions/DynamicDirectivesModifyException.java
+  s_eb9a9bd9b99909::t_eaf1d6be03d9c1 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/interfaces/aibackend/common/client/api/ai/IAiClient.java
+  s_eb9a9bd9b99909::t_27fbeb4fb5abc4 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/interfaces/aibackend/common/client/api/gerrit/IGerritClientPatchSet.java
+  s_eb9a9bd9b99909::t_d6627225a20469 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/interfaces/aibackend/common/client/code/context/ICodeContextPolicy.java
+  s_eb9a9bd9b99909::t_a105e0d4c71134 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/interfaces/aibackend/common/client/commands/IPatchSetProvider.java
+  s_eb9a9bd9b99909::t_9b0694c678be41 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/interfaces/aibackend/common/client/prompt/IAiDataPrompt.java
+  s_eb9a9bd9b99909::t_f4275f66a27ff4 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/interfaces/aibackend/common/client/prompt/IAiPrompt.java
+  s_eb9a9bd9b99909::t_3f2d4b1e97398d 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/interfaces/aibackend/langchain/provider/ILangChainProvider.java
+  s_eb9a9bd9b99909::t_f2ad1a2bf052eb 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/interfaces/config/entry/IConfigEntry.java
+  s_eb9a9bd9b99909::t_a16ba668c2b055 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/interfaces/listener/IEventHandlerType.java
+  s_eb9a9bd9b99909::t_c7c231b1dcd289 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/listener/AiRequestCoordinator.java
+  s_eb9a9bd9b99909::t_534718e5c1ed8a 45
+src/main/java/com/googlesource/gerrit/plugins/reviewai/listener/AiRequestDescriptor.java
+  s_eb9a9bd9b99909::t_e14971e30c91f0 86,88-89
+src/main/java/com/googlesource/gerrit/plugins/reviewai/listener/AiReviewApplicabilityChecker.java
+  s_eb9a9bd9b99909::t_c7ba3a7e2df094 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/listener/EventBuildFeatures.java
+  s_eb9a9bd9b99909::t_fb8e34562dbbb9 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/listener/EventHandlerExecutor.java
+  s_eb9a9bd9b99909::t_655633a674c203 3
+src/main/java/com/googlesource/gerrit/plugins/reviewai/listener/EventHandlerTask.java
+  s_eb9a9bd9b99909::t_adaf4d8ffd3377 3,29,376,380-383,385-390
+src/main/java/com/googlesource/gerrit/plugins/reviewai/listener/EventHandlerTypeCommentAdded.java
+  s_eb9a9bd9b99909::t_bdf176fe004b3c 3,183-185
+src/main/java/com/googlesource/gerrit/plugins/reviewai/listener/EventHandlerTypePatchSetReview.java
+  s_eb9a9bd9b99909::t_21cc7f27df3531 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/listener/GerritEventContextModule.java
+  s_eb9a9bd9b99909::t_ca1bcd0a3b01c3 3
+src/main/java/com/googlesource/gerrit/plugins/reviewai/listener/GerritListener.java
+  s_eb9a9bd9b99909::t_e7324d404efc5b 3
+src/main/java/com/googlesource/gerrit/plugins/reviewai/listener/LoggingConfigurator.java
+  s_eb9a9bd9b99909::t_5d6da3d20ddd8c 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/listener/NoLoggingConfigurator.java
+  s_eb9a9bd9b99909::t_92629053860e5b 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/listener/ReviewAgentEventRequestStatusUpdater.java
+  s_eb9a9bd9b99909::t_90f98151b65bfb 2,58
+src/main/java/com/googlesource/gerrit/plugins/reviewai/listener/TopicPatchSetReviewCoordinator.java
+  s_eb9a9bd9b99909::t_d3f9e555d22dbe 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/localization/Localizer.java
+  s_eb9a9bd9b99909::t_bd03afcb11f6c6 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/localization/SystemMessageFormatter.java
+  s_eb9a9bd9b99909::t_d0ad387d38710d 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/logging/LogArg.java
+  s_eb9a9bd9b99909::t_cff44ac3f97268 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/metrics/ReviewAiMetrics.java
+  s_eb9a9bd9b99909::t_4d11361e08cc3c 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/metrics/cost/AiCostCalculator.java
+  s_eb9a9bd9b99909::t_61393843bbef01 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/metrics/cost/AiCostTracker.java
+  s_eb9a9bd9b99909::t_83cd281607b869 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/metrics/cost/AiPricingCatalog.java
+  s_eb9a9bd9b99909::t_c12a84b6e1b950 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/metrics/cost/AiTokenUsageNormalizer.java
+  s_eb9a9bd9b99909::t_6bcd4322d6e418 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/metrics/cost/DetailedTokenUsage.java
+  s_eb9a9bd9b99909::t_41e319b440521a 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/metrics/cost/ModelPricing.java
+  s_eb9a9bd9b99909::t_bc36d75e84ec88 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/review/PatchSetReviewConversationRecorder.java
+  s_eb9a9bd9b99909::t_d303a8f03bc490 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/review/PatchSetReviewer.java
+  s_eb9a9bd9b99909::t_ed26510ae9b358 3
+src/main/java/com/googlesource/gerrit/plugins/reviewai/review/TopicPatchSetReviewer.java
+  s_eb9a9bd9b99909::t_2caf6f69f36ffb 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/review/topic/TopicPatchSetReviewMerger.java
+  s_eb9a9bd9b99909::t_3f66abe26ffb18 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/review/topic/TopicReviewPatchSet.java
+  s_eb9a9bd9b99909::t_fa0406cecc2f5d 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/review/topic/TopicReviewReplyMapper.java
+  s_eb9a9bd9b99909::t_7ee763ee9866ca 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/settings/AiProviderType.java
+  s_eb9a9bd9b99909::t_58d42435325db4 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/settings/Settings.java
+  s_eb9a9bd9b99909::t_e04011c1206b48 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/utils/CollectionUtils.java
+  s_eb9a9bd9b99909::t_84a53f6ece9383 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/utils/FileUtils.java
+  s_eb9a9bd9b99909::t_3adf3d043ab304 2,20,33-37,39-41
+src/main/java/com/googlesource/gerrit/plugins/reviewai/utils/GsonUtils.java
+  s_eb9a9bd9b99909::t_8d2159e644b586 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/utils/HashUtils.java
+  s_eb9a9bd9b99909::t_5fed9010cc0178 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/utils/JdbcUtils.java
+  s_eb9a9bd9b99909::t_02943bd178ec3e 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/utils/JsonUtils.java
+  s_eb9a9bd9b99909::t_d7503e7d56b274 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/utils/PluginBuild.java
+  s_eb9a9bd9b99909::t_52595b530648fd 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/utils/RegexUtils.java
+  s_eb9a9bd9b99909::t_19c283f90e893e 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/utils/ResourceUtils.java
+  s_eb9a9bd9b99909::t_c5fa82945f7f8e 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/utils/StringUtils.java
+  s_eb9a9bd9b99909::t_751731fabd6876 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/utils/TemplateUtils.java
+  s_eb9a9bd9b99909::t_3214d210b8ef90 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/utils/TextUtils.java
+  s_eb9a9bd9b99909::t_84ae32f05a387a 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/utils/TimeUtils.java
+  s_eb9a9bd9b99909::t_3915e76faecea8 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/web/AiReviewHistory.java
+  s_eb9a9bd9b99909::t_78451da81b8819 3
+src/main/java/com/googlesource/gerrit/plugins/reviewai/web/AiReviewMessage.java
+  s_eb9a9bd9b99909::t_8f680fc69530f5 2,144-147,162-176,286
+src/main/java/com/googlesource/gerrit/plugins/reviewai/web/AiReviewMessageStatus.java
+  s_eb9a9bd9b99909::t_9b0db27abb049b 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/web/AiReviewPermission.java
+  s_eb9a9bd9b99909::t_4c45cc47456a65 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/web/ReviewAgentConversationStore.java
+  s_eb9a9bd9b99909::t_eb073a8c7f4bd8 2,55,251
+src/main/java/com/googlesource/gerrit/plugins/reviewai/web/ReviewAgentConversations.java
+  s_eb9a9bd9b99909::t_21995c73cfba4e 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/web/ReviewAgentGerritMessageIdFinder.java
+  s_eb9a9bd9b99909::t_d31795486ea054 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/web/ReviewAgentModel.java
+  s_eb9a9bd9b99909::t_3eda132ee7322f 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/web/ReviewAgentResponseService.java
+  s_eb9a9bd9b99909::t_9cb15271a29700 2,123-141,150-153,183-184
+src/main/java/com/googlesource/gerrit/plugins/reviewai/web/model/AiReviewHistoryInfo.java
+  s_eb9a9bd9b99909::t_4857ef21c6ddcd 2
+src/main/java/com/googlesource/gerrit/plugins/reviewai/web/model/ReviewAgentConversationInfo.java
+  s_eb9a9bd9b99909::t_7c33af87b1825c 2
+src/main/resources/config/agents/common/concern-review/prompts.json
+  s_eb9a9bd9b99909::t_d02e9495b7e224 9
+src/main/resources/config/agents/common/new-issue-finder/prompts.json
+  s_eb9a9bd9b99909::t_e00a67b3ac17d2 4
+src/main/resources/localization/localTexts.properties
+  s_eb9a9bd9b99909::t_69d53fb8e6f3b3 33,55-56,89
+src/test/java/com/googlesource/gerrit/plugins/reviewai/PluginDataTest.java
+  s_eb9a9bd9b99909::t_6688ceab8aeb28 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/ReviewAiLifecycleTest.java
+  s_eb9a9bd9b99909::t_ba3775d8e88470 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/ReviewTestBase.java
+  s_eb9a9bd9b99909::t_3b45ea33702520 3,58,427-428
+src/test/java/com/googlesource/gerrit/plugins/reviewai/TemporaryFileTest.java
+  s_eb9a9bd9b99909::t_f9ab6bf59dd9c9 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/TestBase.java
+  s_eb9a9bd9b99909::t_7096e254b0a245 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/TestResourceLoader.java
+  s_eb9a9bd9b99909::t_26f53e633972bf 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/AiReviewConditionLabelResolverTest.java
+  s_eb9a9bd9b99909::t_aa9326b5666626 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClientCommentsTest.java
+  s_eb9a9bd9b99909::t_c7a1179bc581d2 24,38-39,42-43,46,59,77-79,113-126,134-135,141,189-249
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClientDetailTest.java
+  s_eb9a9bd9b99909::t_c4b41423ea3c00 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClientPatchSetReviewAiTest.java
+  s_eb9a9bd9b99909::t_2ff1dde47d5bb3 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritCommentThreadIndexTest.java
+  s_eb9a9bd9b99909::t_7c75ef17cfec91 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/git/GitRepoFilesTest.java
+  s_eb9a9bd9b99909::t_a77c9e35009722 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/code/context/ondemand/OnDemandCodeContextToolsTest.java
+  s_eb9a9bd9b99909::t_15b82d83cfcfd0 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/code/context/ondemand/TreeOutputCompressorTest.java
+  s_eb9a9bd9b99909::t_2a7c65be992955 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/code/patch/CodeFinderTest.java
+  s_eb9a9bd9b99909::t_e6e82a83fd46d8 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/commands/ClientCommandCleanerTest.java
+  s_eb9a9bd9b99909::t_1619b34b9a24b7 1-57
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/commands/ClientCommandExecutorTest.java
+  s_eb9a9bd9b99909::t_ecc8dd06e09f31 2,104,114,120,123
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/commands/ClientCommandParserTest.java
+  s_eb9a9bd9b99909::t_6afcffac5588ca 2,21,128-129,225-263,290-291
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/messages/debug/DebugCodeBlocksReviewTest.java
+  s_eb9a9bd9b99909::t_b41f139990cc6d 1-76
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiHistoryTest.java
+  s_eb9a9bd9b99909::t_e46c2701724c76 2,51-69,72-81,105-114,117-121
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiPromptConditionLabelFormatterTest.java
+  s_eb9a9bd9b99909::t_7719ae7e326d04 48-50
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiPromptFactoryTest.java
+  s_eb9a9bd9b99909::t_d86ac3c2a51aec 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiPromptSuggestRequestTest.java
+  s_eb9a9bd9b99909::t_3a2c4e24457753 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/ConditionLabelCoverageTest.java
+  s_eb9a9bd9b99909::t_a2a643ae66e165 1-87
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/LangChainClientTest.java
+  s_eb9a9bd9b99909::t_2f1731a50338eb 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/AiModelRequestLimiterTest.java
+  s_eb9a9bd9b99909::t_8a40b395a199ba 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainExecutorTest.java
+  s_eb9a9bd9b99909::t_18847a3c16262d 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainReviewContextCheckerTest.java
+  s_eb9a9bd9b99909::t_423709371b1bc7 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainToolSpecificationFactoryTest.java
+  s_eb9a9bd9b99909::t_9db03ded6edb5f 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level1/LangChainMultiAgentReviewClientTest.java
+  s_eb9a9bd9b99909::t_04992d540260cd 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level2/LangChainSpecializedAgentReviewClientTest.java
+  s_eb9a9bd9b99909::t_f0028faf2cb178 2,40,80-81,598-610
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level2/SpecializedReviewCollectorsTest.java
+  s_eb9a9bd9b99909::t_93a1a402fdb586 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/memory/LangChainMemoryIdTest.java
+  s_eb9a9bd9b99909::t_566c07a319a4be 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/memory/PluginChatMemoryStoreTest.java
+  s_eb9a9bd9b99909::t_63e66fefcc483f 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/openai/OpenAiLangChainReviewTestBase.java
+  s_eb9a9bd9b99909::t_2c0e4c39b90e47 3
+src/test/java/com/googlesource/gerrit/plugins/reviewai/avatar/ReviewAiAvatarPluginDetectorTest.java
+  s_eb9a9bd9b99909::t_a8bacac9285b03 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/avatar/ReviewAiAvatarProviderTest.java
+  s_eb9a9bd9b99909::t_fcf3966d81cc06 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/integration/CodeReviewPluginIT.java
+  s_eb9a9bd9b99909::t_41c4f89d5fd2d0 3
+src/test/java/com/googlesource/gerrit/plugins/reviewai/listener/AiReviewApplicabilityCheckerTest.java
+  s_eb9a9bd9b99909::t_3b0c27138f0dcb 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/listener/EventHandlerTypeCommentAddedTest.java
+  s_eb9a9bd9b99909::t_ad921738cde6a6 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/listener/EventHandlerTypePatchSetReviewTest.java
+  s_eb9a9bd9b99909::t_b406aa65344b6e 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/listener/GerritEventContextModuleTest.java
+  s_eb9a9bd9b99909::t_3c03b5f8fa4e27 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/localization/SystemMessageFormatterTest.java
+  s_eb9a9bd9b99909::t_c27b21af62d8d8 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/logging/LogArgTest.java
+  s_eb9a9bd9b99909::t_7ae1b52e2f2bc8 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/metrics/ReviewAiMetricsTest.java
+  s_eb9a9bd9b99909::t_0ffe7c06105ef0 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/metrics/cost/AiCostCalculatorTest.java
+  s_eb9a9bd9b99909::t_35f7f626bd03af 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/metrics/cost/AiCostTrackerTest.java
+  s_eb9a9bd9b99909::t_361dd438186da1 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/review/PatchSetReviewConversationRecorderTest.java
+  s_eb9a9bd9b99909::t_8b4fbb8033101f 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/review/topic/TopicPatchSetReviewTest.java
+  s_eb9a9bd9b99909::t_5c372f846c5ac1 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/utils/JsonUtilsTest.java
+  s_eb9a9bd9b99909::t_1f308a10343803 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/web/AiReviewHistoryAccessTest.java
+  s_eb9a9bd9b99909::t_52fc3ee490b6cd 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/web/AiReviewHistoryTest.java
+  s_eb9a9bd9b99909::t_ed1b40dee10bdd 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/web/AiReviewPermissionTest.java
+  s_eb9a9bd9b99909::t_9f66a6ba797553 2
+src/test/java/com/googlesource/gerrit/plugins/reviewai/web/ReviewAgentConversationsTest.java
+  s_eb9a9bd9b99909::t_c5166f728a6752 2
+src/test/resources/__files/commands/forgetThreadDeprecationWarning.txt
+  s_eb9a9bd9b99909::t_7ae2644e662bce 1
+src/test/resources/__files/commands/restartSuccess.txt
+  s_eb9a9bd9b99909::t_bca263225d4f61 1
+src/test/resources/__files/debug/replyDebugBlock.txt
+  s_eb9a9bd9b99909::t_bc80f55e331acc 1-19
+src/test/resources/__files/debug/replyWithPrivateData.json
+  s_eb9a9bd9b99909::t_759b3832393da9 1-18
+src/test/resources/__files/langchain/specializedAgentDefinition.json
+  s_eb9a9bd9b99909::t_3815065267f32b 1-5
+src/test/resources/__files/prompts/verifiedConditionLabelDefaultDescription.txt
+  s_eb9a9bd9b99909::t_4354dc6c041c48 5-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f50075253a0a9fc847a2f2a33c94e889e6c4ce05",
+  "prompts": {},
+  "sessions": {
+    "s_eb9a9bd9b99909": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32b3da2f-36ff-431d-a770-6f64e4cf839f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
