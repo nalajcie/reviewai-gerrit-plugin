@@ -39,6 +39,20 @@ public class SystemMessageFormatterTest {
             new RuntimeException(new com.google.gson.JsonSyntaxException("Invalid escape"))));
     assertEquals(
         "message.openai.connection.error",
+        SystemMessageFormatter.getAiFailureMessageKey(
+            new java.net.ConnectException("connection refused")));
+  }
+
+  @Test
+  public void aiTimeoutHasItsOwnMessage() {
+    // LangChain4j wraps the timeout: AiConnectionFailException -> TimeoutException
+    assertEquals(
+        "message.ai.response.timeout",
+        SystemMessageFormatter.getAiFailureMessageKey(
+            new RuntimeException(
+                new dev.langchain4j.exception.TimeoutException("request timed out"))));
+    assertEquals(
+        "message.ai.response.timeout",
         SystemMessageFormatter.getAiFailureMessageKey(new SocketTimeoutException("timeout")));
   }
 

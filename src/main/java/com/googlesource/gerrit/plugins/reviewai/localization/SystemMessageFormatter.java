@@ -50,11 +50,21 @@ public final class SystemMessageFormatter {
       if (cause instanceof JsonParseException) {
         return "message.ai.response.unreadable";
       }
+      if (isTimeout(cause)) {
+        return "message.ai.response.timeout";
+      }
       if (cause.getCause() == cause) {
         break;
       }
     }
     return "message.openai.connection.error";
+  }
+
+  private static boolean isTimeout(Throwable cause) {
+    return cause instanceof dev.langchain4j.exception.TimeoutException
+        || cause instanceof java.util.concurrent.TimeoutException
+        || cause instanceof java.net.SocketTimeoutException
+        || cause instanceof java.net.http.HttpTimeoutException;
   }
 
   public static String getLocalizedErrorMessage(

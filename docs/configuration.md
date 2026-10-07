@@ -600,7 +600,10 @@ costs.
 
 These parameters should only be modified by advanced users:
 
-- `aiConnectionTimeout`: Defines the timeout for connections to the OpenAI server, with a default of 30 seconds.
+- `aiConnectionTimeout`: Timeout in seconds of one AI request, for every provider, with a default of 180 seconds. A
+  request that times out is retried once; when the retry times out too, the review message says "The AI did not
+  answer in time" (fork; it used to say "Unable to connect to AI server"). Thinking models answering a large review
+  group can take more than two minutes for one request.
 - `aiConnectionMaxRetryAttempts`: Determines the maximum number of retry attempts, defaulting to 2.
 - `aiUploadedChunkSizeMb`: Sets the maximum size, in MB, of repository-content chunks built by the plugin when it needs
   to serialize repository files. The default value is 5 MB.
