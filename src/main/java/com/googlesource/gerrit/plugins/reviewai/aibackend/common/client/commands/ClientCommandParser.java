@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026. The Android Open Source Project
+ * Copyright (c) 2026. Amarula Solutions
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -198,7 +198,7 @@ public class ClientCommandParser extends ClientCommandBase {
           "Parsing command: {} - Parsing args: {}",
           commandMatcher.group(1),
           commandMatcher.group(2));
-      CommandSet command = COMMAND_MAP.get(commandMatcher.group(1));
+      CommandSet command = resolveCommand(commandMatcher.group(1));
       if (command != null) {
         changeSetData.setShowDynamicConfigMessage(
             DYNAMIC_CONFIG_MESSAGE_COMMANDS.contains(command));
@@ -225,7 +225,7 @@ public class ClientCommandParser extends ClientCommandBase {
   private boolean rejectDeniedCommandChain(String comment) {
     Matcher commandMatcher = COMMAND_PATTERN.matcher(comment);
     while (commandMatcher.find()) {
-      CommandSet command = COMMAND_MAP.get(commandMatcher.group(1));
+      CommandSet command = resolveCommand(commandMatcher.group(1));
       if (command == null) {
         return false;
       }

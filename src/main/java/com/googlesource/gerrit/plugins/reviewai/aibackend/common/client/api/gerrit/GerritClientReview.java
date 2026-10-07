@@ -1,5 +1,6 @@
 /*
  * Copyright (c) 2026. The Android Open Source Project
+ * Copyright (c) 2026. Amarula Solutions
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -33,6 +34,7 @@ import com.google.gerrit.extensions.common.CommentInfo;
 import com.google.gerrit.extensions.restapi.RestApiException;
 import com.google.gerrit.server.util.ManualRequestContext;
 import com.google.inject.Inject;
+import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.commands.ClientCommandBase;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.api.ai.AiResponseContent;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.ChangeSetData;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.ReviewScope;
@@ -382,6 +384,8 @@ public class GerritClientReview extends GerritClientAccount {
       String systemMessage,
       String cleanCodeMessage) {
     List<String> messages = new ArrayList<>();
+    Optional.ofNullable(ClientCommandBase.getDeprecationWarning(changeSetData, localizer))
+        .ifPresent(messages::add);
     if (changeSetData.getReviewScopeNote() != null) {
       messages.add(
           SystemMessageFormatter.getPrefixedSystemMessage(
@@ -423,7 +427,8 @@ public class GerritClientReview extends GerritClientAccount {
   private boolean shouldSuppressSystemMessage(ChangeSetData changeSetData, Integer reviewScore) {
     if (reviewScore == null
         || changeSetData.getReviewSystemMessage() != null
-        || changeSetData.getReviewRepeatedCommentsMessage() != null) {
+        || changeSetData.getReviewRepeatedCommentsMessage() != null
+        || changeSetData.hasParsedCommand("forget_thread")) {
       return false;
     }
     Integer existingReviewScore = getCurrentCodeReviewValue(changeSetData);

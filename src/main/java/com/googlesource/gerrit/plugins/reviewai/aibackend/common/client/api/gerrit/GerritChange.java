@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026. The Android Open Source Project
+ * Copyright (c) 2026. Amarula Solutions
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -37,7 +37,7 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @Getter
-public class GerritChange {
+public final class GerritChange {
   private Event event;
   private String eventType;
   private long eventTimeStamp;
@@ -107,40 +107,41 @@ public class GerritChange {
   }
 
   public Optional<PatchSetAttribute> getPatchSetAttribute() {
-    try {
-      return Optional.ofNullable(patchSetEvent.patchSet.get());
-    } catch (NullPointerException e) {
-      if (patchSetNumber == null) {
-        return Optional.empty();
-      }
-      PatchSetAttribute patchSetAttribute = new PatchSetAttribute();
-      patchSetAttribute.number = patchSetNumber;
-      return Optional.of(patchSetAttribute);
+    PatchSetAttribute patchSet =
+        patchSetEvent == null || patchSetEvent.patchSet == null
+            ? null
+            : patchSetEvent.patchSet.get();
+    if (patchSet != null) {
+      return Optional.of(patchSet);
     }
+    if (patchSetNumber == null) {
+      return Optional.empty();
+    }
+    PatchSetAttribute patchSetAttribute = new PatchSetAttribute();
+    patchSetAttribute.number = patchSetNumber;
+    return Optional.of(patchSetAttribute);
   }
 
   public Optional<Integer> getChangeNumber() {
     if (changeNumber != null) {
       return Optional.of(changeNumber);
     }
-    try {
-      return Optional.ofNullable(patchSetEvent.change.get()).map(change -> change.number);
-    } catch (NullPointerException e) {
+    if (patchSetEvent == null || patchSetEvent.change == null) {
       return Optional.empty();
     }
+    return Optional.ofNullable(patchSetEvent.change.get()).map(change -> change.number);
   }
 
   public Optional<String> getTopic() {
     if (topic != null && !topic.isBlank()) {
       return Optional.of(topic);
     }
-    try {
-      return Optional.ofNullable(patchSetEvent.change.get())
-          .map(change -> change.topic)
-          .filter(topic -> !topic.isBlank());
-    } catch (NullPointerException e) {
+    if (patchSetEvent == null || patchSetEvent.change == null) {
       return Optional.empty();
     }
+    return Optional.ofNullable(patchSetEvent.change.get())
+        .map(change -> change.topic)
+        .filter(topic -> !topic.isBlank());
   }
 
   public Optional<String> getSubject() {

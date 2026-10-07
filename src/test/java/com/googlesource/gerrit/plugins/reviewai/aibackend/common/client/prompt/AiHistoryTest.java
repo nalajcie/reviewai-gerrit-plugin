@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026. The Android Open Source Project
+ * Copyright (c) 2026. Amarula Solutions
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -48,8 +48,37 @@ public class AiHistoryTest {
 
   @Test
   public void patchSetHistoryStartsAfterLatestForgetThreadCommand() throws Exception {
+    assertPatchSetHistoryStartsAfterRestart(false);
+  }
+
+  @Test
+  public void patchSetHistoryStartsAfterLatestRestartCommand() throws Exception {
+    assertPatchSetHistoryStartsAfterRestart(true);
+  }
+
+  @Test
+  public void patchSetHistoryStartsAfterSidebarRestartMarker() throws Exception {
+    assertPatchSetHistoryStartsAfterRestart(true, true);
+  }
+
+  private void assertPatchSetHistoryStartsAfterRestart(boolean useRestart) throws Exception {
+    assertPatchSetHistoryStartsAfterRestart(useRestart, false);
+  }
+
+  private void assertPatchSetHistoryStartsAfterRestart(boolean useRestart, boolean sidebarMarker)
+      throws Exception {
     AiHistoryFixture fixture =
         readFixture("patchSetHistoryStartsAfterLatestForgetThreadCommand.json");
+    if (useRestart) {
+      fixture.patchSetComments.forEach(
+          comment ->
+              comment.setMessage(comment.getMessage().replace("/forget_thread", "/restart")));
+    }
+    if (sidebarMarker) {
+      fixture.patchSetComments.stream()
+          .filter(comment -> comment.getMessage().contains("/restart"))
+          .forEach(comment -> comment.setMessage("/restart"));
+    }
     HashMap<String, GerritComment> patchSetCommentMap = mapById(fixture.patchSetComments);
 
     AiHistory aiHistory =
@@ -73,8 +102,23 @@ public class AiHistoryTest {
 
   @Test
   public void inlineThreadHistoryDropsMessagesBeforeForgetThreadCutoff() throws Exception {
+    assertInlineThreadHistoryDropsMessagesBeforeRestart(false);
+  }
+
+  @Test
+  public void inlineThreadHistoryDropsMessagesBeforeRestartCutoff() throws Exception {
+    assertInlineThreadHistoryDropsMessagesBeforeRestart(true);
+  }
+
+  private void assertInlineThreadHistoryDropsMessagesBeforeRestart(boolean useRestart)
+      throws Exception {
     AiHistoryFixture fixture =
         readFixture("inlineThreadHistoryDropsMessagesBeforeForgetThreadCutoff.json");
+    if (useRestart) {
+      fixture.patchSetComments.forEach(
+          comment ->
+              comment.setMessage(comment.getMessage().replace("/forget_thread", "/restart")));
+    }
     HashMap<String, GerritComment> commentMap = mapById(fixture.inlineComments);
     HashMap<String, GerritComment> patchSetCommentMap = mapById(fixture.patchSetComments);
     GerritComment currentComment = commentMap.get(fixture.currentCommentId);

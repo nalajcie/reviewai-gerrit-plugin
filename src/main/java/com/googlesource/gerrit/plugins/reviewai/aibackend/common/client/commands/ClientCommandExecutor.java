@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026. The Android Open Source Project
+ * Copyright (c) 2026. Amarula Solutions
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -153,7 +153,11 @@ public class ClientCommandExecutor extends ClientCommandBase {
       if (!commandAvailability.isAvailable(command)) {
         continue;
       }
-      String key = "message.command.help." + command.name().toLowerCase(Locale.ROOT);
+      String key =
+          "message.command.help."
+              + (command == CommandSet.FORGET_THREAD
+                  ? "restart"
+                  : command.name().toLowerCase(Locale.ROOT));
       if (command == CommandSet.REVIEW && !commandAvailability.isDebugAvailable()) {
         key += ".nodebug";
       }
@@ -181,7 +185,7 @@ public class ClientCommandExecutor extends ClientCommandBase {
     if (commandName.isEmpty()) {
       return null;
     }
-    return COMMAND_MAP.get(commandName.toLowerCase(Locale.ROOT));
+    return resolveCommand(commandName.toLowerCase(Locale.ROOT));
   }
 
   private String getSingleCommandHelpMessage(CommandSet command) {
@@ -245,10 +249,10 @@ public class ClientCommandExecutor extends ClientCommandBase {
           joinWithNewLine(
               List.of(
                   String.format(
-                      localizer.getText("message.command.help.command.title"), "/forget_thread"),
+                      localizer.getText("message.command.help.command.title"), "/restart"),
                   "",
-                  localizer.getText("message.command.help.command.forget_thread.syntax"),
-                  localizer.getText("message.command.help.command.forget_thread.description")));
+                  localizer.getText("message.command.help.command.restart.syntax"),
+                  localizer.getText("message.command.help.command.restart.description")));
       case CONFIGURE ->
           joinWithNewLine(
               List.of(

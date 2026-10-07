@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026. The Android Open Source Project
+ * Copyright (c) 2026. Amarula Solutions
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,7 +16,6 @@
 
 package com.googlesource.gerrit.plugins.reviewai.utils;
 
-import java.lang.reflect.Field;
 import java.util.*;
 import java.util.function.Function;
 import java.util.regex.Pattern;
@@ -108,19 +107,6 @@ public class TextUtils extends StringUtils {
 
   public static List<String> getNumberedList(List<String> components) {
     return getNumberedList(components, null, null);
-  }
-
-  public static String prettyStringifyObject(Object object) {
-    List<String> lines = new ArrayList<>();
-    for (Field field : object.getClass().getDeclaredFields()) {
-      field.setAccessible(true);
-      try {
-        lines.add(field.getName() + COLON_SPACE + field.get(object));
-      } catch (IllegalAccessException e) {
-        log.debug("Error while accessing field {} in {}", field.getName(), object, e);
-      }
-    }
-    return joinWithNewLine(lines);
   }
 
   public static String sortTextLines(String value) {

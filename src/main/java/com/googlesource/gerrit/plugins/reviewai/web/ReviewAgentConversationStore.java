@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026. The Android Open Source Project
+ * Copyright (c) 2026. Amarula Solutions
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -52,7 +52,7 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @Singleton
-public class ReviewAgentConversationStore {
+public final class ReviewAgentConversationStore {
   static final long SHARED_USER_ID = 0L;
 
   private static final String KEY_REVIEW_AGENT_CONVERSATIONS = "reviewAgentConversations";
@@ -248,7 +248,7 @@ public class ReviewAgentConversationStore {
       for (ReviewAgentConversationInfo conversation : conversations.values()) {
         upsertConversation(c, changeId, SHARED_USER_ID, conversation);
       }
-    } catch (Exception e) {
+    } catch (IOException | SQLException | RuntimeException e) {
       log.warn("Failed to migrate review-agent conversations for change {}", changeId, e);
     }
   }

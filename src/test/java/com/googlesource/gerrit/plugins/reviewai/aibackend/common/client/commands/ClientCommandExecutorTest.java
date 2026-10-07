@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026. The Android Open Source Project
+ * Copyright (c) 2026. Amarula Solutions
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -100,8 +100,7 @@ public class ClientCommandExecutorTest {
     assertTrue(help.contains("message.command.help.review.nodebug"));
     assertTrue(help.contains("message.command.help.suggest"));
     for (String hidden :
-        List.of(
-            "configure", "show", "directives", "forget_thread", "notes.debug", "help.review\n")) {
+        List.of("configure", "show", "directives", "restart", "notes.debug", "help.review\n")) {
       assertFalse(hidden, help.contains("message.command.help." + hidden));
     }
   }
@@ -111,16 +110,16 @@ public class ClientCommandExecutorTest {
     String help = help(AiRole.ADMINISTRATOR, true, "");
 
     for (String shown :
-        List.of("configure", "show", "directives", "forget_thread", "notes.debug", "review\n")) {
+        List.of("configure", "show", "directives", "restart", "notes.debug", "review\n")) {
       assertTrue(shown, help.contains("message.command.help." + shown));
     }
   }
 
   @Test
-  public void helpForAModeratorShowsForgetThreadButNoDevCommands() {
+  public void helpForAModeratorShowsRestartButNoDevCommands() {
     String help = help(AiRole.MODERATOR, false, "");
 
-    assertTrue(help.contains("message.command.help.forget_thread"));
+    assertTrue(help.contains("message.command.help.restart"));
     assertFalse(help.contains("message.command.help.show"));
   }
 

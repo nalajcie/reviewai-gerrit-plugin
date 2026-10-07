@@ -267,10 +267,13 @@ expressions and evaluation failures are logged and fail closed, so they do not s
 ### Condition Labels and CI Awareness
 
 When `aiReviewApplicableIf` references labels, ReviewAI supplies the current value, possible values, and configured
-description of each Condition Label to the review workflow. Agents treat a label as evidence only when its description
-is directly relevant to the concern being assessed. A positive vote or a label name alone is not blanket proof that an
-unrelated concern has been resolved. For example, `Verified+1` supports marking a compilation concern as fixed only
-when the `Verified` label description conclusively establishes that the relevant code was compiled successfully.
+description of each Condition Label to the review workflow. ReviewAI derives the review scopes a passing vote proves
+from the wording of that description and states them in the prompt as a `Covers` entry (compilation, automated tests,
+static analysis, security scanning, documentation). A covered scope is conclusive: agents do not report findings there
+that rest on missing or inconclusive evidence, such as a search that returned no match or a declaration they could not
+see. Direct evidence in the patch — a syntax error, a removed declaration, an incompatible signature — may still be
+reported, a label whose votes conflict covers nothing, and a label name alone is never treated as proof for an
+unrelated concern.
 
 During a follow-up review, conclusive label evidence can mark a tracked concern as fixed. At specialization level 2,
 the feedback classifier can also exclude a specialized agent for the current review, but only when a positive label's
@@ -465,10 +468,15 @@ commitMessageDirective = "A ticket trailer (for example Bug: 123) is required."
   files up to 64 KB with their whole content, and to fit the budget of 3000 lines (patchContextBudgetLines) 4 files
   with 25 lines of context.`
 - `codeContextPolicy`: Defines the code context policy used when AI needs repository context outside the formatted
-  patch. The default value is `NONE`.
+  patch. The default value is `ON_DEMAND`.
   The currently supported policies are:
     - **ON_DEMAND**: Lets the model request repository context during review through tool calls for listing the file
-      tree, searching references, and reading file content.
+      tree (`tree`), searching references (`grep`), and reading file content (`get_content`). What `tree` and `grep`
+      cover is set by `codeContextSearchScope` (the files changed by the Patch Set, or the whole repository at that
+      Patch Set), and the tool descriptions tell the model which scope applies, so a miss in the changed files is not
+      read as "not declared anywhere". Searches honor `enabledFileExtensions` and `disabledFileExtensions`, and
+      oversized `grep` results are truncated with an explicit notice. Every lookup consumes a tool-response round, so
+      leave room in `aiMaxToolResponseRounds`.
     - **NONE**: Does not expose repository context tools. Reviews and interactions rely on the formatted patch and
       Gerrit discussion history only.
 - `codeContextProject`: Repeatable. Additional repositories that the ON_DEMAND tools can read, as

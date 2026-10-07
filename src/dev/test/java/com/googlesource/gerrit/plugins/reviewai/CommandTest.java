@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026. The Android Open Source Project
+ * Copyright (c) 2026. Amarula Solutions
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -178,6 +178,22 @@ public class CommandTest extends OpenAiLangChainReviewTestBase {
     testRequestSent();
     String userPrompt = getUserPrompt();
     Assert.assertTrue(userPrompt.contains(message));
+  }
+
+  @Test
+  public void commentWithFilePathIsTreatedAsMessage() throws RestApiException {
+    String message =
+        "Defined in "
+            + "common/src/commonMain/kotlin/com/amarula/travelsmart/common/ui/screens/"
+            + "ViewExpenseScreen.kt";
+    setupCommandComment(message);
+    setupMockRequestCreateResponse("openAiResponseRequest.json");
+
+    handleEventBasedOnType(EventHandlerTask.SupportedEvents.COMMENT_ADDED);
+
+    testRequestSent();
+    Assert.assertTrue(getUserPrompt().contains(message));
+    Assert.assertNull(changeSetData.getReviewSystemMessage());
   }
 
   @Test
@@ -406,11 +422,11 @@ public class CommandTest extends OpenAiLangChainReviewTestBase {
   }
 
   @Test
-  public void commandReviewDoesNotPersistDynamicConfigAfterChainedForgetThreadCommand()
+  public void commandReviewDoesNotPersistDynamicConfigAfterChainedRestartCommand()
       throws Exception {
     PluginDataHandler changeHandler = getChangeDataHandler();
     changeHandler.setJsonValue(KEY_DYNAMIC_CONFIG, Map.of("aiModel", "OpenAI/gpt-4.1"));
-    setupCommandComment("/forget_thread /review");
+    setupCommandComment("/restart /review");
     setupMockRequestCreateResponse("openAiResponseRequest.json");
 
     handleEventBasedOnType(EventHandlerTask.SupportedEvents.COMMENT_ADDED);
@@ -436,8 +452,8 @@ public class CommandTest extends OpenAiLangChainReviewTestBase {
   }
 
   @Test
-  public void commandForgetThreadAllowsAiModerator() throws Exception {
-    setupCommandComment("/forget_thread");
+  public void commandRestartAllowsAiModerator() throws Exception {
+    setupCommandComment("/restart");
     grantSubmitPermission();
 
     handleEventBasedOnType(EventHandlerTask.SupportedEvents.COMMENT_ADDED);
@@ -445,6 +461,46 @@ public class CommandTest extends OpenAiLangChainReviewTestBase {
     Assert.assertEquals(
         "Conversation history successfully removed", changeSetData.getReviewSystemMessage());
     Assert.assertTrue(changeSetData.hasParsedCommand(CommandSet.FORGET_THREAD));
+  }
+
+  @Test
+  public void commandForgetThreadAliasEmitsDeprecationWarning() throws Exception {
+    setupCommandComment("/forget_thread");
+    grantSubmitPermission();
+
+    handleEventBasedOnType(EventHandlerTask.SupportedEvents.COMMENT_ADDED);
+
+    Assert.assertTrue(changeSetData.hasParsedCommand(CommandSet.FORGET_THREAD));
+    Assert.assertTrue(
+        testRequestSent().getValue().message.contains(
+            readTestFile("__files/commands/forgetThreadDeprecationWarning.txt").stripTrailing()));
+  }
+
+  @Test
+  public void commandForgetThreadAliasWarningSurvivesChainedReview() throws Exception {
+    setupCommandComment("/forget_thread /review");
+    grantSubmitPermission();
+    setupMockRequestCreateResponse("openAiResponseRequest.json");
+
+    handleEventBasedOnType(EventHandlerTask.SupportedEvents.COMMENT_ADDED);
+
+    Assert.assertTrue(changeSetData.getForcedReview());
+    Assert.assertTrue(
+        testRequestSent().getValue().message.contains(
+            readTestFile("__files/commands/forgetThreadDeprecationWarning.txt").stripTrailing()));
+  }
+
+  @Test
+  public void commandHelpRestartAndDeprecatedAlias() throws Exception {
+    // /restart is a moderator command: /help explains it only to users who can run it.
+    grantSubmitPermission();
+    for (String command : java.util.List.of("/help restart", "/help forget_thread")) {
+      setupCommandComment(command);
+
+      handleEventBasedOnType(EventHandlerTask.SupportedEvents.COMMENT_ADDED);
+
+      Assert.assertTrue(changeSetData.getReviewSystemMessage().contains("`/restart`"));
+    }
   }
 
   @Test

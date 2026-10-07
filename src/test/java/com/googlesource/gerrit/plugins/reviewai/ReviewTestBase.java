@@ -1,5 +1,6 @@
 /*
  * Copyright (c) 2026. The Android Open Source Project
+ * Copyright (c) 2026. Amarula Solutions
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -54,6 +55,7 @@ import com.google.inject.AbstractModule;
 import com.google.inject.Guice;
 import com.google.inject.TypeLiteral;
 import com.google.inject.util.Providers;
+import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.account.ProjectUserMentionResolver;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritClient;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritClientComments;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritClientFacade;
@@ -422,7 +424,8 @@ public class ReviewTestBase extends TestBase {
                     null,
                     new ReviewConcernPublisher(getTestReviewAiDb()),
                     reviewFeedbackPublisher,
-                    getClientCommandExtension()),
+                    getClientCommandExtension(),
+                    new ProjectUserMentionResolver(accountCacheMock, permissionBackend)),
                 gerritClientPatchSet));
     aiReviewApplicabilityChecker = mock(AiReviewApplicabilityChecker.class);
     when(aiReviewApplicabilityChecker.isApplicable(any(), anyString())).thenReturn(true);

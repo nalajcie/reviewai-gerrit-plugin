@@ -1,5 +1,6 @@
 /*
  * Copyright (c) 2026. The Android Open Source Project
+ * Copyright (c) 2026. Amarula Solutions
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -179,7 +180,9 @@ public class EventHandlerTypeCommentAdded implements IEventHandlerType {
   }
 
   private boolean hasConditionLabelTransition(String applicableIf) {
-    CommentAddedEvent commentEvent = (CommentAddedEvent) change.getPatchSetEvent();
+    if (!(change.getPatchSetEvent() instanceof CommentAddedEvent commentEvent)) {
+      return false;
+    }
     try {
       ApprovalAttribute[] approvals =
           commentEvent.approvals == null ? null : commentEvent.approvals.get();

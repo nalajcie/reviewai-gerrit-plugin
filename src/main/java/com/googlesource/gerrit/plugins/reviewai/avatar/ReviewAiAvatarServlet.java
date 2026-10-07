@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026. The Android Open Source Project
+ * Copyright (c) 2026. Amarula Solutions
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -32,7 +32,8 @@ public class ReviewAiAvatarServlet extends HttpServlet {
   @Override
   protected void doGet(HttpServletRequest request, HttpServletResponse response)
       throws IOException {
-    try (InputStream avatar = getClass().getResourceAsStream(AVATAR_RESOURCE_PATH)) {
+    try (InputStream avatar =
+        ReviewAiAvatarServlet.class.getResourceAsStream(AVATAR_RESOURCE_PATH)) {
       if (avatar == null) {
         response.sendError(HttpServletResponse.SC_NOT_FOUND);
         return;

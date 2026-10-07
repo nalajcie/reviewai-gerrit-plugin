@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026. The Android Open Source Project
+ * Copyright (c) 2026. Amarula Solutions
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -120,6 +120,25 @@ class ReviewAgentResponseService {
             false));
   }
 
+  static boolean isStandaloneRestartCommand(String message) {
+    return "/restart".equals(message) || "/forget_thread".equals(message);
+  }
+
+  AiReviewMessage.Output restart(ChangeResource resource, Configuration config, String message) {
+    ReviewAgentCommandContext commandContext =
+        parseReviewAgentCommand(resource, config, message, true);
+    return new AiReviewMessage.Output(
+        true,
+        getDirectResponseText(
+            config,
+            commandContext.changeSetData(),
+            commandContext.pluginDataHandlerProvider(),
+            commandContext.localizer(),
+            commandContext.administratorUser(),
+            true),
+        false);
+  }
+
   String getPreamble(
       ChangeResource resource, Configuration config, AiReviewMessage.Input input, String message) {
     if (input == null || !Boolean.TRUE.equals(input.reviewAgent)) {
@@ -128,6 +147,10 @@ class ReviewAgentResponseService {
     ReviewAgentCommandContext commandContext =
         parseReviewAgentCommand(resource, config, message, false);
     List<String> messages = new ArrayList<>();
+    Optional.ofNullable(
+            ClientCommandBase.getDeprecationWarning(
+                commandContext.changeSetData(), commandContext.localizer()))
+        .ifPresent(messages::add);
     Optional.ofNullable(getPartialReviewPositiveScoreMessage(commandContext))
         .ifPresent(messages::add);
     if (!commandContext.administratorUser()
@@ -157,6 +180,8 @@ class ReviewAgentResponseService {
               getDynamicConfigurationMessage(config, pluginDataHandlerProvider, localizer))
           .ifPresent(messages::add);
     }
+    Optional.ofNullable(ClientCommandBase.getDeprecationWarning(changeSetData, localizer))
+        .ifPresent(messages::add);
     if (changeSetData.getReviewSystemMessage() != null) {
       messages.add(
           prefixSystemMessage
