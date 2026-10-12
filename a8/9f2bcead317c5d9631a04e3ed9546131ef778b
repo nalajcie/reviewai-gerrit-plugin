@@ -1,0 +1,20 @@
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiDataPromptRequests.java
+  s_afe0861c0ed32a::t_a0a7dc58c34ccf 99-100
+  s_afe0861c0ed32a::t_f06ace74d1c671 101-103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a89f2bcead317c5d9631a04e3ed9546131ef778b",
+  "prompts": {},
+  "sessions": {
+    "s_afe0861c0ed32a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2ee387de-a17d-4592-a6d7-069e72eb816d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
