@@ -1,0 +1,45 @@
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainExecutorTest.java
+  s_afe0861c0ed32a::t_6bfef1c16abd2a 44,349-358,361-390,393-442,448-453
+  s_afe0861c0ed32a::t_590c30a6bf4c7f 359-360,391-392,443-447
+  s_afe0861c0ed32a::t_905a75f0d11fea 454
+src/test/java/com/googlesource/gerrit/plugins/reviewai/utils/GsonUtilsTest.java
+  s_afe0861c0ed32a::t_590c30a6bf4c7f 110-111
+  s_afe0861c0ed32a::t_80e9d12d055ff3 20,81-109,112-121
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainConcernReviewer.java
+  s_afe0861c0ed32a::t_590c30a6bf4c7f 61-65
+  s_afe0861c0ed32a::t_fb78eed33fd80a 66-67
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainClient.java
+  s_afe0861c0ed32a::t_590c30a6bf4c7f 239-245,265-271,276-282,285-292,295-302,305-312,315-322,1114-1120
+  s_afe0861c0ed32a::t_b17fcc21afdbf6 908-919
+  s_afe0861c0ed32a::t_d4d62c4cfc2f41 26,69,96
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/LangChainClientTest.java
+  s_afe0861c0ed32a::t_590c30a6bf4c7f 284
+  s_afe0861c0ed32a::t_6bfef1c16abd2a 24
+  s_afe0861c0ed32a::t_c20600e17d92d9 258-283,285-295
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainExecutor.java
+  s_afe0861c0ed32a::t_024bf230d847d3 327-328,336
+  s_afe0861c0ed32a::t_8a7752b0782f94 29,62,70-75,81-82,85-86,94-98,102-108,236-238,241-242,244,248,250-254,297-300,302-324,326,329-335,337-343,358-380,394-398
+  s_afe0861c0ed32a::t_590c30a6bf4c7f 99-101
+  s_afe0861c0ed32a::t_6f2e7859ab001e 325
+src/main/java/com/googlesource/gerrit/plugins/reviewai/utils/GsonUtils.java
+  s_afe0861c0ed32a::t_b17fcc21afdbf6 96-97
+  s_afe0861c0ed32a::t_590c30a6bf4c7f 77-81,98
+  s_afe0861c0ed32a::t_74734ac6f7bdbf 21,76,82-95,99-146
+  s_afe0861c0ed32a::t_53fd177753e239 147
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d7621d628594d691c8f301352cd78fb0f4c2ba93",
+  "prompts": {},
+  "sessions": {
+    "s_afe0861c0ed32a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2ee387de-a17d-4592-a6d7-069e72eb816d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
