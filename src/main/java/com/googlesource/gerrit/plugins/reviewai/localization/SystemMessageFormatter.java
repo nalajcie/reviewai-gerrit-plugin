@@ -42,8 +42,9 @@ public final class SystemMessageFormatter {
   }
 
   /**
-   * The message key of a failed AI request: an answer that could not be parsed is told apart from a
-   * request that did not reach the AI.
+   * The message key of a failed AI request: an answer that could not be parsed, a timeout and an
+   * overloaded or failing AI service (HTTP 429 or 5xx) are told apart from a request that did not
+   * reach the AI.
    */
   public static String getAiFailureMessageKey(Throwable failure) {
     for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
@@ -52,6 +53,10 @@ public final class SystemMessageFormatter {
       }
       if (isTimeout(cause)) {
         return "message.ai.response.timeout";
+      }
+      if (cause instanceof dev.langchain4j.exception.RateLimitException
+          || cause instanceof dev.langchain4j.exception.InternalServerException) {
+        return "message.ai.service.unavailable";
       }
       if (cause.getCause() == cause) {
         break;

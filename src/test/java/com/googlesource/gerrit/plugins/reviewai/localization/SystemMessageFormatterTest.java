@@ -57,6 +57,20 @@ public class SystemMessageFormatterTest {
   }
 
   @Test
+  public void overloadedAiServiceHasItsOwnMessage() {
+    // Gemini 503 "This model is currently experiencing high demand", after the retries
+    assertEquals(
+        "message.ai.service.unavailable",
+        SystemMessageFormatter.getAiFailureMessageKey(
+            new RuntimeException(
+                new dev.langchain4j.exception.InternalServerException("503 UNAVAILABLE"))));
+    assertEquals(
+        "message.ai.service.unavailable",
+        SystemMessageFormatter.getAiFailureMessageKey(
+            new dev.langchain4j.exception.RateLimitException("429 RESOURCE_EXHAUSTED")));
+  }
+
+  @Test
   public void prefixesSystemMessageOnlyOnce() {
     Localizer localizer = localizer();
 
