@@ -21,6 +21,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -252,6 +253,44 @@ public class LangChainClientTest {
     assertTrue(reply.isDuplicated());
     assertFalse(reply.isRepeated());
     assertEquals("Same issue already reported by CORRECTNESS.", reply.getDuplicatedReason());
+  }
+
+  @Test
+  public void readsTheJsonAnswerOutOfReasoningText() {
+    // Gemini wrote out its reasoning after the last tool round; the whole text was posted as one
+    // patch set comment
+    String responseText =
+        "No tool rounds left, but that's fine.\n\n```\nif (s == NULL) {\n\treturn -1;\n}\n```\n"
+            + "{\"replies\": [{\"reply\": \"Reset the counter in `lyt_reload()`.\","
+            + " \"filename\": \"osd/view/layout.c\", \"lineNumber\": 566}]}";
+    TestableLangChainClient client = new TestableLangChainClient();
+
+    AiResponseContent responseContent = client.parseResponseContent(responseText);
+
+    assertEquals(1, responseContent.getReplies().size());
+    assertEquals(
+        "Reset the counter in `lyt_reload()`.", responseContent.getReplies().get(0).getReply());
+    assertTrue(
+        responseContent.getMessageContent() == null
+            || responseContent.getMessageContent().isEmpty());
+  }
+
+  @Test
+  public void refusesAnAnswerWithAnUnreadableRepliesObject() {
+    String responseText = "Let me think.\n{\"replies\": [{\"reply\": \"cut off";
+    TestableLangChainClient client = new TestableLangChainClient();
+
+    assertThrows(
+        com.google.gson.JsonParseException.class, () -> client.parseResponseContent(responseText));
+  }
+
+  @Test
+  public void keepsAPlainTextAnswer() {
+    TestableLangChainClient client = new TestableLangChainClient();
+
+    AiResponseContent responseContent = client.parseResponseContent("Looks good to me.");
+
+    assertEquals("Looks good to me.", responseContent.getMessageContent());
   }
 
   @Test

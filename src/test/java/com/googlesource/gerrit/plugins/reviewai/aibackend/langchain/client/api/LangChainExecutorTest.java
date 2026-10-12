@@ -41,6 +41,7 @@ import dev.langchain4j.memory.chat.TokenWindowChatMemory;
 import dev.langchain4j.model.TokenCountEstimator;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.request.ChatRequest;
+import dev.langchain4j.model.chat.request.ResponseFormat;
 import dev.langchain4j.model.chat.request.ToolChoice;
 import dev.langchain4j.model.chat.request.json.JsonObjectSchema;
 import dev.langchain4j.model.chat.response.ChatResponse;
@@ -343,6 +344,112 @@ public class LangChainExecutorTest {
 
     assertEquals("{\"replies\":[]}", result.text());
     assertEquals(3, model.requests.size());
+  }
+
+  @Test
+  public void asksForTheJsonAnswerAgainWithTheAnswerFormatWhenTheAnswerHasNone() {
+    Configuration config = Mockito.mock(Configuration.class);
+    when(config.getAiMaxToolResponseRounds()).thenReturn(10);
+    GerritChange change = Mockito.mock(GerritChange.class);
+    when(change.getFullChangeId()).thenReturn("project~branch~change");
+    GitRepoFiles gitRepoFiles = Mockito.mock(GitRepoFiles.class);
+    when(gitRepoFiles.getPatchSetFileTree(config, change, null)).thenReturn(List.of());
+    String prose = "No tool rounds left, but that's fine. In `f()` `if (p) { return; }` leaks.";
+    RecordingChatModel model =
+        new RecordingChatModel(
+            AiMessage.from(List.of(toolRequest("call_1"))), AiMessage.from(prose));
+    RecordingChatModel answerModel =
+        new RecordingChatModel(AiMessage.from("{\"replies\":[{\"reply\":\"leak\"}]}"));
+
+    AiMessage result =
+        new LangChainExecutor(
+                config, null, List.of(treeToolSpecification()), true, gitRepoFiles, null)
+            .expectingAnswerFormat(ResponseFormat.JSON)
+            .execute(model, answerModel, change, new ChangeSetData(0), memory());
+
+    assertEquals("{\"replies\":[{\"reply\":\"leak\"}]}", result.text());
+    assertEquals(1, answerModel.requests.size());
+    ChatRequest reformat = answerModel.requests.get(0);
+    assertEquals(ResponseFormat.JSON, reformat.responseFormat());
+    assertTrue(reformat.toolSpecifications() == null || reformat.toolSpecifications().isEmpty());
+    String reformatText = ((UserMessage) reformat.messages().getLast()).singleText();
+    assertTrue(reformatText.startsWith(LangChainExecutor.REFORMAT_INSTRUCTION));
+    assertTrue(reformatText.contains(prose));
+    assertTrue(reformatText.contains("### tree {}"));
+  }
+
+  @Test
+  public void keepsAnAnswerWithAJsonObjectInsideText() {
+    Configuration config = Mockito.mock(Configuration.class);
+    when(config.getAiMaxToolResponseRounds()).thenReturn(10);
+    GerritChange change = Mockito.mock(GerritChange.class);
+    when(change.getFullChangeId()).thenReturn("project~branch~change");
+    GitRepoFiles gitRepoFiles = Mockito.mock(GitRepoFiles.class);
+    when(gitRepoFiles.getPatchSetFileTree(config, change, null)).thenReturn(List.of());
+    String answer = "Reasoning first.\n{\"replies\":[{\"reply\":\"leak\"}]}";
+    RecordingChatModel model =
+        new RecordingChatModel(
+            AiMessage.from(List.of(toolRequest("call_1"))), AiMessage.from(answer));
+
+    AiMessage result =
+        new LangChainExecutor(
+                config, null, List.of(treeToolSpecification()), true, gitRepoFiles, null)
+            .expectingAnswerFormat(ResponseFormat.JSON)
+            .execute(model, change, memory());
+
+    // the client reads the JSON object out of the text; no second request
+    assertEquals(answer, result.text());
+    assertEquals(2, model.requests.size());
+  }
+
+  @Test
+  public void keepsATextAnswerWhenNoAnswerFormatIsExpected() {
+    Configuration config = Mockito.mock(Configuration.class);
+    when(config.getAiMaxToolResponseRounds()).thenReturn(5);
+    RecordingChatModel model = new RecordingChatModel(AiMessage.from("plain text"));
+
+    // the requests carry the response format, so the provider enforces it
+    AiMessage result =
+        new LangChainExecutor(
+                config, ResponseFormat.JSON, List.of(treeToolSpecification()), true, null, null)
+            .expectingAnswerFormat(ResponseFormat.JSON)
+            .execute(model, Mockito.mock(GerritChange.class), memory());
+
+    assertEquals("plain text", result.text());
+    assertEquals(1, model.requests.size());
+  }
+
+  @Test
+  public void asksAgainWithoutTheAnswerFormatWhenTheProviderRefusesIt() {
+    Configuration config = Mockito.mock(Configuration.class);
+    when(config.getAiMaxToolResponseRounds()).thenReturn(5);
+    List<ChatRequest> answerRequests = new ArrayList<>();
+    ChatModel answerModel =
+        new ChatModel() {
+          @Override
+          public ChatResponse chat(ChatRequest request) {
+            answerRequests.add(request);
+            if (request.responseFormat() != null) {
+              throw new IllegalArgumentException("response schema not supported");
+            }
+            return ChatResponse.builder().aiMessage(AiMessage.from("{\"replies\":[]}")).build();
+          }
+        };
+    RecordingChatModel model = new RecordingChatModel(AiMessage.from("Only prose."));
+
+    AiMessage result =
+        new LangChainExecutor(config, null, List.of(treeToolSpecification()), true, null, null)
+            .expectingAnswerFormat(ResponseFormat.JSON)
+            .execute(
+                model,
+                answerModel,
+                Mockito.mock(GerritChange.class),
+                new ChangeSetData(0),
+                memory());
+
+    assertEquals("{\"replies\":[]}", result.text());
+    assertEquals(2, answerRequests.size());
+    assertEquals(1, model.requests.size());
   }
 
   @Test

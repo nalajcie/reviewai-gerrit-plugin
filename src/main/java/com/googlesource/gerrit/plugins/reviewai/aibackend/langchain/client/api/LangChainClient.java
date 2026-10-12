@@ -23,6 +23,7 @@ import static com.googlesource.gerrit.plugins.reviewai.utils.JsonUtils.unwrapJso
 import com.google.common.annotations.VisibleForTesting;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonSyntaxException;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.ai.AiClientBase;
@@ -65,6 +66,7 @@ import com.googlesource.gerrit.plugins.reviewai.localization.Localizer;
 import com.googlesource.gerrit.plugins.reviewai.metrics.ReviewAiMetrics;
 import com.googlesource.gerrit.plugins.reviewai.metrics.cost.AiCostTracker;
 import com.googlesource.gerrit.plugins.reviewai.settings.AiProviderType;
+import com.googlesource.gerrit.plugins.reviewai.utils.GsonUtils;
 import dev.langchain4j.agent.tool.ToolSpecification;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.ChatMessage;
@@ -91,6 +93,7 @@ import lombok.extern.slf4j.Slf4j;
 public class LangChainClient extends AiClientBase implements IAiClient {
 
   private static final String FORMAT_REPLIES_SCHEMA_RESOURCE = "config/formatRepliesSchema.json";
+  private static final String REPLIES_KEY = "replies";
   private static final String FORMAT_SPECIALIZED_REPLIES_SCHEMA_RESOURCE =
       "config/formatSpecializedRepliesSchema.json";
   private static final String FORMAT_SPECIALIZED_TRIAGE_SCHEMA_RESOURCE =
@@ -233,12 +236,13 @@ public class LangChainClient extends AiClientBase implements IAiClient {
         getProviderResponseFormat(config, contextTools, structuredResponseFormat);
     this.toolExecutor =
         new LangChainExecutor(
-            config,
-            toolExecutorResponseFormat,
-            contextTools,
-            requireInitialToolUse,
-            gitRepoFiles,
-            costTracker);
+                config,
+                toolExecutorResponseFormat,
+                contextTools,
+                requireInitialToolUse,
+                gitRepoFiles,
+                costTracker)
+            .expectingAnswerFormat(structuredResponseFormat);
     this.concernReviewer =
         new LangChainConcernReviewer(
             config,
@@ -258,56 +262,64 @@ public class LangChainClient extends AiClientBase implements IAiClient {
         getProviderResponseFormat(config, contextTools, specializedRepliesResponseFormat);
     this.specializedRepliesToolExecutor =
         new LangChainExecutor(
-            config,
-            specializedToolExecutorResponseFormat,
-            contextTools,
-            requireInitialToolUse,
-            gitRepoFiles,
-            costTracker);
+                config,
+                specializedToolExecutorResponseFormat,
+                contextTools,
+                requireInitialToolUse,
+                gitRepoFiles,
+                costTracker)
+            .expectingAnswerFormat(specializedRepliesResponseFormat);
     ResponseFormat specializedTriageToolExecutorResponseFormat =
         getProviderResponseFormat(config, contextTools, specializedTriageResponseFormat);
     this.specializedTriageToolExecutor =
         new LangChainExecutor(
-            config,
-            specializedTriageToolExecutorResponseFormat,
-            contextTools,
-            requireInitialToolUse,
-            gitRepoFiles,
-            costTracker);
+                config,
+                specializedTriageToolExecutorResponseFormat,
+                contextTools,
+                requireInitialToolUse,
+                gitRepoFiles,
+                costTracker)
+            .expectingAnswerFormat(specializedTriageResponseFormat);
     this.specializedConsolidationToolExecutor =
         new LangChainExecutor(
-            config,
-            getProviderResponseFormat(config, contextTools, specializedConsolidationResponseFormat),
-            contextTools,
-            requireInitialToolUse,
-            gitRepoFiles,
-            costTracker);
+                config,
+                getProviderResponseFormat(
+                    config, contextTools, specializedConsolidationResponseFormat),
+                contextTools,
+                requireInitialToolUse,
+                gitRepoFiles,
+                costTracker)
+            .expectingAnswerFormat(specializedConsolidationResponseFormat);
     this.specializedHistoricalRepetitionToolExecutor =
         new LangChainExecutor(
-            config,
-            getProviderResponseFormat(
-                config, contextTools, specializedHistoricalRepetitionResponseFormat),
-            contextTools,
-            requireInitialToolUse,
-            gitRepoFiles,
-            costTracker);
+                config,
+                getProviderResponseFormat(
+                    config, contextTools, specializedHistoricalRepetitionResponseFormat),
+                contextTools,
+                requireInitialToolUse,
+                gitRepoFiles,
+                costTracker)
+            .expectingAnswerFormat(specializedHistoricalRepetitionResponseFormat);
     this.specializedConflictResolutionToolExecutor =
         new LangChainExecutor(
-            config,
-            getProviderResponseFormat(
-                config, contextTools, specializedConflictResolutionResponseFormat),
-            contextTools,
-            requireInitialToolUse,
-            gitRepoFiles,
-            costTracker);
+                config,
+                getProviderResponseFormat(
+                    config, contextTools, specializedConflictResolutionResponseFormat),
+                contextTools,
+                requireInitialToolUse,
+                gitRepoFiles,
+                costTracker)
+            .expectingAnswerFormat(specializedConflictResolutionResponseFormat);
     this.specializedVerificationToolExecutor =
         new LangChainExecutor(
-            config,
-            getProviderResponseFormat(config, contextTools, specializedVerificationResponseFormat),
-            contextTools,
-            requireInitialToolUse,
-            gitRepoFiles,
-            costTracker);
+                config,
+                getProviderResponseFormat(
+                    config, contextTools, specializedVerificationResponseFormat),
+                contextTools,
+                requireInitialToolUse,
+                gitRepoFiles,
+                costTracker)
+            .expectingAnswerFormat(specializedVerificationResponseFormat);
     this.concernLedgerOperations = new ReviewConcernLedgerOperations(localizer, config);
     this.singleAgentConcernWorkflow =
         new LangChainSingleAgentConcernWorkflow(
@@ -893,6 +905,18 @@ public class LangChainClient extends AiClientBase implements IAiClient {
     if (isJsonObjectAsString(responseText)) {
       return convertResponseContentFromJson(unwrapJsonCode(responseText));
     }
+    // Text around the JSON answer (reasoning written out, mostly after the last tool round) must
+    // not reach the change as a comment of its own.
+    String embeddedAnswer = GsonUtils.findLastJsonObject(responseText, REPLIES_KEY);
+    if (embeddedAnswer != null) {
+      log.warn(
+          "Read the JSON answer out of a {}-character answer with other text around it",
+          responseText.length());
+      return convertResponseContentFromJson(embeddedAnswer);
+    }
+    if (responseText != null && responseText.contains("\"" + REPLIES_KEY + "\"")) {
+      throw new JsonSyntaxException("The answer holds an unreadable JSON object with replies");
+    }
     return new AiResponseContent(responseText);
   }
 
@@ -1087,12 +1111,13 @@ public class LangChainClient extends AiClientBase implements IAiClient {
             && config.getCodeContextPolicy() == CodeContextPolicies.ON_DEMAND
             && shouldUseOpenAiResponses(config.getAiProviderType());
     return new LangChainExecutor(
-        config,
-        getProviderResponseFormat(config, contextTools, responseFormat),
-        tools,
-        requireInitialToolUse && !tools.isEmpty(),
-        gitRepoFiles,
-        costTracker);
+            config,
+            getProviderResponseFormat(config, contextTools, responseFormat),
+            tools,
+            requireInitialToolUse && !tools.isEmpty(),
+            gitRepoFiles,
+            costTracker)
+        .expectingAnswerFormat(responseFormat);
   }
 
   private ResponseFormat getProviderResponseFormat(

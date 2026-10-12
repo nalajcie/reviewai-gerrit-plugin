@@ -26,6 +26,7 @@ import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
 import com.googlesource.gerrit.plugins.reviewai.errors.exceptions.AiRequestSupersededException;
 import com.googlesource.gerrit.plugins.reviewai.logging.LogArg;
 import com.googlesource.gerrit.plugins.reviewai.metrics.cost.AiCostTracker;
+import com.googlesource.gerrit.plugins.reviewai.utils.GsonUtils;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import dev.langchain4j.agent.tool.ToolSpecification;
 import dev.langchain4j.data.message.AiMessage;
@@ -58,6 +59,7 @@ class LangChainExecutor {
   static final int DIGEST_MAX_RESULT_CHARS = 20_000;
   static final int DIGEST_MAX_TOTAL_CHARS = 150_000;
   static final int LOGGED_ANSWER_MAX_CHARS = 300;
+  private static final String NO_JSON_ANSWER = "no readable JSON object";
   private static final Pattern EMPTY_JSON_OBJECT =
       Pattern.compile("\\s*(?:```(?:json)?\\s*)?\\{\\s*}\\s*(?:```)?\\s*");
   static final String DIGEST_INSTRUCTION =
@@ -65,16 +67,23 @@ class LangChainExecutor {
           + " results of the lookups you made. Do not ask for more context. Return your final"
           + " answer now, in the required format, based on the review request above and these"
           + " results.]";
+  static final String REFORMAT_INSTRUCTION =
+      "[ReviewAI: your answer below is not one JSON object in the required format, so it could"
+          + " not be used. Tools are no longer available. Return your final answer again as one"
+          + " JSON object in the required format, with no text before or after it, based on the"
+          + " review request above, your answer and the results of the lookups you made.]";
+  static final int REFORMAT_MAX_ANSWER_CHARS = 30_000;
   static final String TOOL_BUDGET_NOTE =
       "[ReviewAI tool budget: round %d of %d used, %d left. Request all the lookups you still"
           + " need in one round; answer as soon as you have enough context.]";
   static final String TOOL_BUDGET_LAST_ROUND =
       "[ReviewAI tool budget: this was the last tool round. Tool calls are no longer executed;"
-          + " return your final answer now.]";
+          + " return your final answer now: only the JSON object in the required format, with no"
+          + " text before or after it.]";
   static final String TOOL_BUDGET_EXHAUSTED =
       "REJECTED: the tool budget of %d rounds is used up and this call was not executed. Do not"
-          + " call any tool again. Return your final answer now, in the required format, based on"
-          + " the context you already have.";
+          + " call any tool again. Return your final answer now, only the JSON object in the"
+          + " required format, based on the context you already have.";
 
   private final Configuration config;
   private final ResponseFormat structuredResponseFormat;
@@ -82,6 +91,21 @@ class LangChainExecutor {
   private final boolean requireInitialToolUse;
   private final GitRepoFiles gitRepoFiles;
   private final AiCostTracker costTracker;
+  // The format the answer must follow when the requests cannot carry it (Gemini with tools).
+  private ResponseFormat answerFormat;
+
+  /**
+   * Sets the format the final answer must follow when the requests carry no response format,
+   * because the provider takes none together with tools (Gemini). An answer without a readable JSON
+   * object is then asked for again, without tools and with this format. No effect when the requests
+   * carry a response format.
+   */
+  LangChainExecutor expectingAnswerFormat(ResponseFormat format) {
+    if (structuredResponseFormat == null) {
+      answerFormat = format;
+    }
+    return this;
+  }
 
   AiMessage execute(ChatModel model, GerritChange change, ChatMemory memory) {
     return execute(model, change, new ChangeSetData(0), memory);
@@ -209,18 +233,25 @@ class LangChainExecutor {
     // needs thought signatures and invites more calls), giving the tool results as text. A review
     // that used up its tool budget is otherwise paid for and lost.
     int digestAttempts = 0;
-    while (needsFinalAnswer(aiMessage, iteration) && digestAttempts < MAX_DIGEST_ATTEMPTS) {
+    String unusableReason;
+    while ((unusableReason = unusableAnswerReason(aiMessage, iteration)) != null
+        && digestAttempts < MAX_DIGEST_ATTEMPTS) {
       digestAttempts++;
       log.info(
-          "No final answer after {} tool rounds ({}); asking without tools, with {} tool results"
-              + " as text (attempt {} of {})",
+          "No usable final answer after {} tool rounds ({}); asking without tools, with {} tool"
+              + " results as text (attempt {} of {})",
           iteration,
-          aiMessage.hasToolExecutionRequests() ? "tool calls pending" : "empty reply",
+          unusableReason,
           toolTranscript.size(),
           digestAttempts,
           MAX_DIGEST_ATTEMPTS);
+      String previousAnswer = NO_JSON_ANSWER.equals(unusableReason) ? aiMessage.text() : null;
       response =
-          chatForAnswer(model, answerModel, buildDigestRequest(initialMessages, toolTranscript));
+          chatForDigest(
+              model,
+              answerModel,
+              buildDigestRequest(initialMessages, toolTranscript, previousAnswer, answerFormat),
+              buildDigestRequest(initialMessages, toolTranscript, previousAnswer, null));
       recordCost(response, change, changeSetData);
       aiMessage = response != null ? response.aiMessage() : null;
       logAiMessageToolRequests("digest-answer-" + digestAttempts, aiMessage);
@@ -263,17 +294,54 @@ class LangChainExecutor {
   }
 
   /**
-   * A reply after tool rounds that is no answer: more tool calls, no text, or an empty JSON object
-   * (Gemini 3 Flash answered "{}" after 8 tool rounds, without the required fields).
+   * Why a reply is no usable answer, or null when it is one. After tool rounds: more tool calls, no
+   * text, or an empty JSON object (Gemini 3 Flash answered "{}" after 8 tool rounds, without the
+   * required fields). With an expected answer format, also a text without a readable JSON object
+   * (Gemini wrote out its reasoning after the last tool round and appended a broken JSON object).
    */
-  private static boolean needsFinalAnswer(AiMessage aiMessage, int toolRounds) {
-    if (aiMessage == null || toolRounds == 0) {
-      return false;
+  private String unusableAnswerReason(AiMessage aiMessage, int toolRounds) {
+    if (aiMessage == null) {
+      return null;
     }
-    return aiMessage.hasToolExecutionRequests()
-        || aiMessage.text() == null
-        || aiMessage.text().isBlank()
-        || EMPTY_JSON_OBJECT.matcher(aiMessage.text()).matches();
+    if (toolRounds > 0) {
+      if (aiMessage.hasToolExecutionRequests()) {
+        return "tool calls pending";
+      }
+      if (aiMessage.text() == null
+          || aiMessage.text().isBlank()
+          || EMPTY_JSON_OBJECT.matcher(aiMessage.text()).matches()) {
+        return "empty reply";
+      }
+    }
+    if (answerFormat != null
+        && !aiMessage.hasToolExecutionRequests()
+        && aiMessage.text() != null
+        && !aiMessage.text().isBlank()
+        && GsonUtils.findLastJsonObject(aiMessage.text(), null) == null) {
+      return NO_JSON_ANSWER;
+    }
+    return null;
+  }
+
+  /**
+   * Sends a digest request with the answer format to the quick model, and without the format (with
+   * the usual model fallback) when that fails: an answer in free text is still better than none.
+   */
+  private ChatResponse chatForDigest(
+      ChatModel model, ChatModel answerModel, ChatRequest request, ChatRequest unformattedRequest) {
+    if (request.responseFormat() == null) {
+      return chatForAnswer(model, answerModel, request);
+    }
+    try {
+      return AiModelRequestLimiter.chat(config, answerModel, request);
+    } catch (AiRequestSupersededException e) {
+      throw e;
+    } catch (RuntimeException e) {
+      log.warn(
+          "Final-answer request with the response format failed, retrying without it: {}",
+          e.getMessage());
+      return chatForAnswer(model, answerModel, unformattedRequest);
+    }
   }
 
   private static String transcriptEntry(ToolExecutionRequest request, String output) {
@@ -287,7 +355,29 @@ class LangChainExecutor {
   /** The original request plus one user message with the tool results, and no tools. */
   static ChatRequest buildDigestRequest(
       List<ChatMessage> initialMessages, List<String> transcript) {
-    StringBuilder digest = new StringBuilder(DIGEST_INSTRUCTION);
+    return buildDigestRequest(initialMessages, transcript, null, null);
+  }
+
+  /**
+   * The original request plus one user message with the tool results, and no tools. With {@code
+   * previousAnswer}, an answer that was not in the required format, the message asks to return it
+   * again in that format; {@code answerFormat}, when set, is the response format of the request.
+   */
+  static ChatRequest buildDigestRequest(
+      List<ChatMessage> initialMessages,
+      List<String> transcript,
+      String previousAnswer,
+      ResponseFormat answerFormat) {
+    StringBuilder digest;
+    if (previousAnswer == null) {
+      digest = new StringBuilder(DIGEST_INSTRUCTION);
+    } else {
+      digest = new StringBuilder(REFORMAT_INSTRUCTION).append("\n\n### Your answer\n");
+      digest.append(
+          previousAnswer.length() > REFORMAT_MAX_ANSWER_CHARS
+              ? previousAnswer.substring(0, REFORMAT_MAX_ANSWER_CHARS) + "\n[... cut]"
+              : previousAnswer);
+    }
     int omitted = 0;
     for (String entry : transcript) {
       if (digest.length() + entry.length() > DIGEST_MAX_TOTAL_CHARS) {
@@ -301,7 +391,11 @@ class LangChainExecutor {
     }
     List<ChatMessage> messages = new ArrayList<>(initialMessages);
     messages.add(UserMessage.from(digest.toString()));
-    return ChatRequest.builder().messages(messages).build();
+    ChatRequest.Builder request = ChatRequest.builder().messages(messages);
+    if (answerFormat != null) {
+      request.responseFormat(answerFormat);
+    }
+    return request.build();
   }
 
   private static void logFinalAnswer(int toolRounds, AiMessage aiMessage) {

@@ -58,12 +58,13 @@ final class LangChainConcernReviewer {
             .loadStructuredResponseFormat();
     toolExecutor =
         new LangChainExecutor(
-            config,
-            providerResponseFormat.apply(responseFormat),
-            contextTools,
-            requireInitialToolUse,
-            gitRepoFiles,
-            costTracker);
+                config,
+                providerResponseFormat.apply(responseFormat),
+                contextTools,
+                requireInitialToolUse,
+                gitRepoFiles,
+                costTracker)
+            .expectingAnswerFormat(responseFormat);
   }
 
   ReviewerConcerns review(

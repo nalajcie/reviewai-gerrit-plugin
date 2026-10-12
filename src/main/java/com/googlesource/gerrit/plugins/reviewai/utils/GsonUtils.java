@@ -18,6 +18,7 @@ package com.googlesource.gerrit.plugins.reviewai.utils;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.Strictness;
 import com.google.gson.stream.JsonReader;
@@ -70,6 +71,78 @@ public class GsonUtils {
       }
       throw e;
     }
+  }
+
+  /**
+   * The last JSON object inside a text that also holds other text, as models sometimes write their
+   * reasoning before the JSON answer. Each candidate object is read strictly, after the string
+   * repair of {@link #repairJsonStrings(String)}; empty objects do not count, and with {@code
+   * requiredKey} only objects with that top-level key do. Returns the repaired object text, or null
+   * when there is none.
+   */
+  public static String findLastJsonObject(String text, String requiredKey) {
+    if (text == null) {
+      return null;
+    }
+    String found = null;
+    int from = 0;
+    while (true) {
+      int start = text.indexOf('{', from);
+      if (start < 0) {
+        return found;
+      }
+      int end = matchingBrace(text, start);
+      String candidate = end < 0 ? null : readableJsonObject(text.substring(start, end + 1));
+      JsonObject object =
+          candidate == null ? null : getStrictGson().fromJson(candidate, JsonObject.class);
+      if (object != null && !object.isEmpty() && (requiredKey == null || object.has(requiredKey))) {
+        found = candidate;
+        from = end + 1;
+      } else {
+        from = start + 1;
+      }
+    }
+  }
+
+  private static Gson getStrictGson() {
+    return new GsonBuilder().setStrictness(Strictness.STRICT).create();
+  }
+
+  /** The object text, repaired if needed, when it reads as one JSON object; null otherwise. */
+  private static String readableJsonObject(String candidate) {
+    for (String text : new String[] {candidate, repairJsonStrings(candidate)}) {
+      try {
+        if (getStrictGson().fromJson(text, JsonObject.class) != null) {
+          return text;
+        }
+      } catch (JsonParseException ignored) {
+        // try the repaired text, or give up on this candidate
+      }
+    }
+    return null;
+  }
+
+  /** The index of the brace closing the one at {@code start}, skipping JSON strings; or -1. */
+  private static int matchingBrace(String text, int start) {
+    int depth = 0;
+    boolean inString = false;
+    for (int i = start; i < text.length(); i++) {
+      char c = text.charAt(i);
+      if (inString) {
+        if (c == '\\') {
+          i++;
+        } else if (c == '"') {
+          inString = false;
+        }
+      } else if (c == '"') {
+        inString = true;
+      } else if (c == '{') {
+        depth++;
+      } else if (c == '}' && --depth == 0) {
+        return i;
+      }
+    }
+    return -1;
   }
 
   private static <T> T firstJsonValue(String content, Class<T> clazz) {

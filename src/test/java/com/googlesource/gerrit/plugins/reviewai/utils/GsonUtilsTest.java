@@ -17,6 +17,7 @@
 package com.googlesource.gerrit.plugins.reviewai.utils;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 
 import com.google.gson.JsonSyntaxException;
@@ -76,5 +77,46 @@ public class GsonUtilsTest {
         () ->
             GsonUtils.jsonToClassRepairingStrings(
                 "{\"replies\": [{\"reply\": \"x\\_\"", AiResponseContent.class));
+  }
+
+  @Test
+  public void findsTheJsonAnswerAfterReasoningText() {
+    // Gemini wrote out its reasoning, with C code, after the last tool round and appended the
+    // JSON answer, which has an invalid escape
+    String answer =
+        "No tool rounds left, but that's fine.\n\nLook at `alert_setText`:\n\n```\n"
+            + "static int alert_setText(char *d, const char *s)\n{\n\tif (s == NULL) {\n"
+            + "\t\treturn -1;\n\t}\n\tmemset(d, ' ', 8);\n\tdo {} while (0);\n}\n```\n"
+            + "So the reset is missing.\n\n"
+            + "{\n  \"replies\": [\n    {\"reply\": \"Reset the counter\", \"codeSnippet\":"
+            + " \"int f(uint32_t \\*flag)\", \"lineNumber\": 566}\n  ]\n}";
+
+    String json = GsonUtils.findLastJsonObject(answer, "replies");
+
+    AiResponseContent content = GsonUtils.jsonToClass(json, AiResponseContent.class);
+    assertEquals("Reset the counter", content.getReplies().getFirst().getReply());
+    assertEquals("int f(uint32_t \\*flag)", content.getReplies().getFirst().getCodeSnippet());
+  }
+
+  @Test
+  public void findsTheLastJsonObjectWithTheKey() {
+    String answer =
+        "Draft: {\"replies\": [{\"reply\": \"draft\"}]} and an example {\"x\": 1}.\n"
+            + "Final: {\"replies\": [{\"reply\": \"final\"}]}\nDone.";
+
+    String json = GsonUtils.findLastJsonObject(answer, "replies");
+
+    assertEquals("{\"replies\": [{\"reply\": \"final\"}]}", json);
+    assertEquals(
+        "{\"replies\": [{\"reply\": \"final\"}]}", GsonUtils.findLastJsonObject(answer, null));
+  }
+
+  @Test
+  public void findsNoJsonObjectInProseWithCode() {
+    String answer = "In `f()`: `if (p == NULL) { return -1; }` and `do {} while (0);` look fine.";
+
+    assertNull(GsonUtils.findLastJsonObject(answer, null));
+    assertNull(GsonUtils.findLastJsonObject(null, null));
+    assertNull(GsonUtils.findLastJsonObject("{\"replies\": [", "replies"));
   }
 }
