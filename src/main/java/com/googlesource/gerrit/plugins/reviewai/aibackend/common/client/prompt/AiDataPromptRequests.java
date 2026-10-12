@@ -96,9 +96,11 @@ public class AiDataPromptRequests extends AiDataPromptBase {
         return request;
       }
     }
-    log.warn(
-        "Error extracting request from message history: no user message found in {}",
-        messageHistory);
+    // Normal when the thread was started by the AI; the request comes from the comment instead.
+    log.info(
+        "No user message in the {} messages of the history; using the comment as the request",
+        messageHistory.size());
+    log.debug("Message history without a user message: {}", messageHistory);
     return null;
   }
 
