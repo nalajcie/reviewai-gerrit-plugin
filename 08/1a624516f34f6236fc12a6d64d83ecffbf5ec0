@@ -1,0 +1,68 @@
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/anthropic/AnthropicErrors.java
+  s_c9951275810d16::t_cf76a60916f6ca 1-132
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/anthropic/AnthropicChatModelTest.java
+  s_c9951275810d16::t_7aabb78f949ede 1-605
+  s_c9951275810d16::t_fd8981e0dce960 606-618
+src/test/java/com/googlesource/gerrit/plugins/reviewai/config/AnthropicConfigurationTest.java
+  s_c9951275810d16::t_b325ff7a0c9c53 1-117
+  s_c9951275810d16::t_6bca7b84a825a1 118-125
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/anthropic/AnthropicLangChainProviderTest.java
+  s_c9951275810d16::t_980fb75ec5077a 1-123
+  s_c9951275810d16::t_f9013df614f177 124-126
+src/main/java/com/googlesource/gerrit/plugins/reviewai/errors/exceptions/AiCreditsExhaustedException.java
+  s_c9951275810d16::t_a048c2283b54d1 1-26
+src/test/java/com/googlesource/gerrit/plugins/reviewai/metrics/cost/AnthropicPricingTest.java
+  s_c9951275810d16::t_c6e21e4728d16d 67,69
+  s_c9951275810d16::t_c1782ccdc24bb2 1-66,68,70-95
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/anthropic/AnthropicTokenCountEstimator.java
+  s_c9951275810d16::t_53fd7f9676d96b 1-53
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/anthropic/AnthropicChatModel.java
+  s_c9951275810d16::t_fb1d3d423c22c9 1-658
+  s_c9951275810d16::t_802708597e7263 659-660
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/anthropic/AnthropicLangChainProvider.java
+  s_c9951275810d16::t_e67cdf31f90c17 1-99
+pom.xml
+  s_c9951275810d16::t_24d2bf76f235f9 222-223,243-246,368-373
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainClient.java
+  s_c9951275810d16::t_078d3304e795b7 1131-1134
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainTokenEstimatorProvider.java
+  s_c9951275810d16::t_1c67c804248a9c 91
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/LangChainProviderFactory.java
+  s_c9951275810d16::t_01936a993165ea 19,35,46
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/AiProviderConfiguration.java
+  s_c9951275810d16::t_e3157136c35381 34,40,46,65-66,299,310
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/Configuration.java
+  s_c9951275810d16::t_8c164fd81c9e20 49,70-71,125-127,221-223,630-644
+src/main/java/com/googlesource/gerrit/plugins/reviewai/localization/SystemMessageFormatter.java
+  s_c9951275810d16::t_d707be5e4aba7b 22,47-48,52-54
+src/main/java/com/googlesource/gerrit/plugins/reviewai/metrics/cost/AiCostTracker.java
+  s_c9951275810d16::t_4aaf6383c57b56 114-115,120
+src/main/java/com/googlesource/gerrit/plugins/reviewai/settings/AiProviderType.java
+  s_c9951275810d16::t_0e8ef85108656c 26-27
+src/main/resources/config/aiPricing.json
+  s_c9951275810d16::t_b67cff12d28ff3 9-10,228-256
+src/main/resources/localization/localTexts.properties
+  s_c9951275810d16::t_ffec40959e9b6e 95
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/LangChainClientTest.java
+  s_c9951275810d16::t_4ded6f231a8164 323-333
+src/test/java/com/googlesource/gerrit/plugins/reviewai/metrics/cost/AiCostTrackerTest.java
+  s_c9951275810d16::t_473bbf4d2308ee 110-126
+src/test/resources/__files/commands/dumpConfig.txt
+  s_c9951275810d16::t_a3a6eb57cf825f 37-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "081a624516f34f6236fc12a6d64d83ecffbf5ec0",
+  "prompts": {},
+  "sessions": {
+    "s_c9951275810d16": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f9a33476-6fa5-4b64-befa-70a388a6c680",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
