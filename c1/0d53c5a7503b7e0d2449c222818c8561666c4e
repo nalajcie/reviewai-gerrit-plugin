@@ -1,0 +1,30 @@
+src/main/resources/config/promptsAiRequests.json
+  s_c9951275810d16::t_ecdc8b1d424e4d 5-7
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiPromptFactoryTest.java
+  s_c9951275810d16::t_df24f5b0e7f02f 585-586,608-609,636-639,644
+  s_c9951275810d16::t_12cf9f555b6c35 67-131
+  s_c9951275810d16::t_91451ac0c075eb 582,607
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level0/singleagent/AiPromptReview.java
+  s_c9951275810d16::t_ecdc8b1d424e4d 41-43,183,307-315
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiPromptRequests.java
+  s_c9951275810d16::t_ecdc8b1d424e4d 28,53,58-78
+  s_c9951275810d16::t_289a4e33758438 79-80
+src/main/resources/config/promptsAi.json
+  s_c9951275810d16::t_ecdc8b1d424e4d 9-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c10d53c5a7503b7e0d2449c222818c8561666c4e",
+  "prompts": {},
+  "sessions": {
+    "s_c9951275810d16": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f9a33476-6fa5-4b64-befa-70a388a6c680",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
