@@ -77,6 +77,24 @@ public class AnthropicConfigurationTest {
   }
 
   @Test
+  public void appliesTheClaudeRelevanceThresholdOnlyToClaude() {
+    Map<String, String> values = Map.of("filterCommentsRelevanceThreshold", "0.6");
+    Configuration claude =
+        config(Map.of("aiModels", new String[] {"Anthropic/claude-sonnet-5-5"}), values);
+    Configuration gemini =
+        config(Map.of("aiModels", new String[] {"Gemini/gemini-3.8-flash"}), values);
+    Configuration claudeCustom =
+        config(
+            Map.of("aiModels", new String[] {"Anthropic/claude-opus-5-5"}),
+            Map.of(
+                "filterCommentsRelevanceThreshold", "0.6", "anthropicRelevanceThreshold", "0.3"));
+
+    assertEquals(0.4, claude.getFilterCommentsRelevanceThreshold(), 0.0);
+    assertEquals(0.6, gemini.getFilterCommentsRelevanceThreshold(), 0.0);
+    assertEquals(0.3, claudeCustom.getFilterCommentsRelevanceThreshold(), 0.0);
+  }
+
+  @Test
   public void readsTheAnthropicSettings() {
     Configuration config =
         config(

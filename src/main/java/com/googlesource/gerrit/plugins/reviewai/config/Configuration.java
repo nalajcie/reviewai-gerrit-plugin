@@ -128,6 +128,7 @@ public class Configuration extends ConfigCore {
   private static final int DEFAULT_ANTHROPIC_MAX_TOKENS = 32000;
   private static final boolean DEFAULT_ANTHROPIC_FALLBACK = true;
   private static final boolean DEFAULT_ANTHROPIC_THINK_FIRST = true;
+  private static final double DEFAULT_ANTHROPIC_RELEVANCE_THRESHOLD = 0.4;
   private static final String DEFAULT_MOCK_AI_ADDRESS = DEFAULT_EMPTY_SETTING;
   private static final List<String> DEFAULT_SELECTIVE_LOG_LEVEL_OVERRIDE = new ArrayList<>();
   // A budget of zero means "no limit".
@@ -228,6 +229,7 @@ public class Configuration extends ConfigCore {
   private static final String KEY_ANTHROPIC_MAX_TOKENS = "anthropicMaxTokens";
   private static final String KEY_ANTHROPIC_FALLBACK = "anthropicFallback";
   private static final String KEY_ANTHROPIC_THINK_FIRST = "anthropicThinkFirst";
+  private static final String KEY_ANTHROPIC_RELEVANCE_THRESHOLD = "anthropicRelevanceThreshold";
   private final AiProviderConfiguration aiProviderConfiguration;
   private final ThreadLocal<AiModelRoute> aiModelRouteOverride = new ThreadLocal<>();
 
@@ -533,7 +535,14 @@ public class Configuration extends ConfigCore {
         DEFAULT_CONVERT_NEUTRAL_REVIEW_SCORE_TO_POSITIVE);
   }
 
+  /**
+   * Replies scored below this relevance are dropped. Claude scores its findings lower than Gemini,
+   * so the Anthropic provider has a threshold of its own.
+   */
   public double getFilterCommentsRelevanceThreshold() {
+    if (getAiProviderType() == AiProviderType.ANTHROPIC) {
+      return getDouble(KEY_ANTHROPIC_RELEVANCE_THRESHOLD, DEFAULT_ANTHROPIC_RELEVANCE_THRESHOLD);
+    }
     return getDouble(
         KEY_FILTER_COMMENTS_RELEVANCE_THRESHOLD, DEFAULT_FILTER_COMMENTS_RELEVANCE_THRESHOLD);
   }

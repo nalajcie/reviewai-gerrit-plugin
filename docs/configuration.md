@@ -204,6 +204,10 @@ timeout and `aiConnectionMaxRetryAttempts` its retry count (the SDK retries 429,
   reaches it is logged at WARN; a tool call it cut off is dropped.
 - `anthropicThinkFirst`: end Claude's system prompt with "Think the problem through before you answer.", Anthropic's
   advice for JSON answers that need working out (at `high` it brings accuracy close to `xhigh`). The default is `true`.
+- `anthropicRelevanceThreshold`: replaces `filterCommentsRelevanceThreshold` while Claude runs the review. Claude
+  rates its findings lower than Gemini (real issues came back at 0.25-0.5), so the default is `0.4`. A model chosen in
+  the Review Agent panel or as `aiModelsDefault` uses it; an agent routed to Claude only through `aiAgentModels` keeps
+  the default provider's threshold.
 - `anthropicFallback`: server-side refusal fallback (`fallbacks: "default"`, beta header
   `server-side-fallback-2026-07-01`) on Opus 5.x, Sonnet 5.5 and Fable 5.x; Haiku has none. When a safety classifier
   declines a request, the API runs it on the model Anthropic recommends for that category and returns that answer
