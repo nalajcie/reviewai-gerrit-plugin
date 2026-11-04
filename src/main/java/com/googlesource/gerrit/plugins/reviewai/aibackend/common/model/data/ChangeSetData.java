@@ -90,6 +90,9 @@ public final class ChangeSetData {
   private transient String reviewGroupHeader;
   // Tells the user why a group review covered less than they asked for; shown in the message.
   private transient String reviewScopeNote;
+  // A note about the whole review group, shown once: only in the message to reviewGroupNoteChange.
+  private transient String reviewGroupNote;
+  private transient GerritChange reviewGroupNoteChange;
   // What the AI got in the last review request, for the review message ("Sent to the AI: ...")
   private transient String reviewContextSummary;
   // Changed files whose patch context was shortened to fit patchContextBudgetLines, as their

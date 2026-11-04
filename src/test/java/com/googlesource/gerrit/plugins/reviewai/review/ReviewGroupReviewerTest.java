@@ -519,8 +519,17 @@ public class ReviewGroupReviewerTest {
     doAnswer(
             invocation -> {
               GerritChange reviewed = invocation.getArgument(0);
+              boolean groupNote =
+                  changeSetData.getReviewGroupNoteChange() != null
+                      && changeSetData
+                          .getReviewGroupNoteChange()
+                          .getFullChangeId()
+                          .equals(reviewed.getFullChangeId());
               scopeNotes.put(
-                  reviewed.getChangeNumber().orElseThrow(), changeSetData.getReviewScopeNote());
+                  reviewed.getChangeNumber().orElseThrow(),
+                  changeSetData.getReviewScopeNote()
+                      + " | "
+                      + (groupNote ? changeSetData.getReviewGroupNote() : null));
               return null;
             })
         .when(patchSetReviewer)
@@ -534,11 +543,53 @@ public class ReviewGroupReviewerTest {
             new ReviewGroupMember(notes, config, true)),
         false);
 
-    String groupNote = "4 related changes in midash, one by one. 2 without files: 30, 33.";
-    assertEquals(Map.of(31, groupNote, 32, groupNote, 30, "2 without files: 30, 33."), scopeNotes);
+    // The note on the members without files goes once, to the triggering change
+    String splitNote = "4 related changes in midash, one by one.";
+    assertEquals(
+        Map.of(
+            31,
+            splitNote + " | null",
+            32,
+            splitNote + " | null",
+            30,
+            "null | 2 without files: 30, 33."),
+        scopeNotes);
     verify(patchSetReviewer, never()).review(notes, false);
     assertNull(changeSetData.getReviewScopeNote());
+    assertNull(changeSetData.getReviewGroupNote());
     assertNull(changeSetData.getReviewSystemMessage());
+  }
+
+  @Test
+  public void theNoteOnMembersWithoutFilesGoesOnlyToTheTriggerOfAMergedReview() throws Exception {
+    when(localizer.getText("message.review.group.no.files")).thenReturn("%d without files: %s.");
+    GerritChange notes = change("core-libs", 13, "doc: notes");
+    when(patchSetReviewer.shouldSkipAiReviewForEmptyPatchSet(notes)).thenReturn(true);
+    List<String> groupNotesAtPublication = new ArrayList<>();
+    doAnswer(
+            invocation -> {
+              GerritChange published = invocation.getArgument(1);
+              groupNotesAtPublication.add(
+                  published.getChangeNumber().orElseThrow()
+                      + ":"
+                      + (changeSetData.getReviewGroupNoteChange() == published
+                          ? changeSetData.getReviewGroupNote()
+                          : null));
+              return null;
+            })
+        .when(patchSetReviewer)
+        .publishTopicReviewPart(any(), any(), any(), any());
+
+    reviewer.reviewGroup(
+        List.of(
+            new ReviewGroupMember(superproject, config, true),
+            new ReviewGroupMember(coreLibs, config, true),
+            new ReviewGroupMember(notes, config, true)),
+        false);
+
+    assertEquals(List.of("10:1 without files: 13.", "11:null"), groupNotesAtPublication);
+    assertNull(changeSetData.getReviewScopeNote());
+    assertNull(changeSetData.getReviewGroupNote());
   }
 
   @Test

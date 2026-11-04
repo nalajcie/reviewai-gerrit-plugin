@@ -167,6 +167,33 @@ public class GerritClientReviewTest {
   }
 
   @Test
+  public void reviewGroupNoteIsShownOnlyOnItsChange() throws Exception {
+    ReviewBatch inlineComment = new ReviewBatch("Inline comment");
+    inlineComment.setFilename("src/Example.java");
+    inlineComment.setLine(42);
+    changeSetData.setReviewGroupNote("2 of the related changes change no files.");
+    changeSetData.setReviewGroupNoteChange(new GerritChange("other~master~I1"));
+
+    client.setReview(change, List.of(inlineComment), changeSetData);
+
+    String message = capturedMessage();
+    assertTrue(message == null || !message.contains("2 of the related changes change no files."));
+  }
+
+  @Test
+  public void reviewGroupNoteIsShownOnItsChange() throws Exception {
+    ReviewBatch inlineComment = new ReviewBatch("Inline comment");
+    inlineComment.setFilename("src/Example.java");
+    inlineComment.setLine(42);
+    changeSetData.setReviewGroupNote("2 of the related changes change no files.");
+    changeSetData.setReviewGroupNoteChange(change);
+
+    client.setReview(change, List.of(inlineComment), changeSetData);
+
+    assertTrue(capturedMessage().contains("2 of the related changes change no files."));
+  }
+
+  @Test
   public void reviewWithoutCommentsSaysWhatWasReviewed() throws Exception {
     stubNoIssuesTexts();
     when(config.getAiReviewCommitMessages()).thenReturn(true);

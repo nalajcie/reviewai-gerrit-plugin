@@ -208,6 +208,48 @@ class TopicPatchSetReviewer {
             .filter(patchSet -> reviewableChanges.contains(patchSet.change()))
             .toList();
     GerritChange triggeringChange = members.getFirst().change();
+    // The note on members without reviewable files concerns the whole group: it goes once, to the
+    // triggering change, or to the first reviewed change when the trigger gets no message.
+    boolean triggerAnswered =
+        withoutReviewableFiles.contains(triggeringChange)
+            || publishedPatchSets.stream()
+                .anyMatch(patchSet -> patchSet.change() == triggeringChange)
+            || publishedPatchSets.isEmpty();
+    changeSetData.setReviewGroupNote(withoutFilesNote);
+    changeSetData.setReviewGroupNoteChange(
+        triggerAnswered ? triggeringChange : publishedPatchSets.getFirst().change());
+    if (withoutFilesNote != null) {
+      changeSetData.reportProgress(withoutFilesNote);
+      if (preview) {
+        changeSetData.getRequestPreview().note(withoutFilesNote);
+      }
+    }
+    try {
+      reviewGroupPatchSets(
+          members,
+          patchSets,
+          publishedPatchSets,
+          withoutReviewableFiles,
+          triggeringChange,
+          includeAiFailureDetails,
+          preview);
+    } finally {
+      changeSetData.setReviewGroupNote(null);
+      changeSetData.setReviewGroupNoteChange(null);
+    }
+  }
+
+  private void reviewGroupPatchSets(
+      List<ReviewGroupMember> members,
+      List<TopicReviewPatchSet> patchSets,
+      List<TopicReviewPatchSet> publishedPatchSets,
+      List<GerritChange> withoutReviewableFiles,
+      GerritChange triggeringChange,
+      boolean includeAiFailureDetails,
+      boolean preview)
+      throws Exception {
+    // Published once, as the review group note (see reviewGroup)
+    String withoutFilesNote = null;
     if (publishedPatchSets.isEmpty()) {
       log.debug("No reviewable review group patch sets remain after patch filtering.");
       reportTriggerWithoutFiles(

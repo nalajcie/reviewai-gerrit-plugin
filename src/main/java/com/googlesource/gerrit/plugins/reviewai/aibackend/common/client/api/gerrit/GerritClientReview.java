@@ -55,6 +55,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.PriorityQueue;
 import java.util.Queue;
@@ -500,6 +501,15 @@ public class GerritClientReview extends GerritClientAccount {
       messages.add(
           SystemMessageFormatter.getPrefixedSystemMessage(
               localizer, changeSetData.getReviewScopeNote()));
+    }
+    if (changeSetData.getReviewGroupNote() != null
+        && change != null
+        && changeSetData.getReviewGroupNoteChange() != null
+        && Objects.equals(
+            change.getFullChangeId(), changeSetData.getReviewGroupNoteChange().getFullChangeId())) {
+      messages.add(
+          SystemMessageFormatter.getPrefixedSystemMessage(
+              localizer, changeSetData.getReviewGroupNote()));
     }
     if (changeSetData.getReviewNoticeMessage() != null) {
       messages.add(
