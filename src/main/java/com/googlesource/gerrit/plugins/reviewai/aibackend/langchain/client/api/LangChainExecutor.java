@@ -40,6 +40,7 @@ import dev.langchain4j.model.chat.request.ChatRequestParameters;
 import dev.langchain4j.model.chat.request.ResponseFormat;
 import dev.langchain4j.model.chat.request.ToolChoice;
 import dev.langchain4j.model.chat.response.ChatResponse;
+import dev.langchain4j.model.output.FinishReason;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -187,9 +188,15 @@ class LangChainExecutor {
       // The last round keeps ToolChoice.AUTO: Gemini ignores NONE anyway (the budget note asks for
       // the answer), and a request with NONE or another thinking level never hits the implicit
       // cache, so the whole conversation was billed at the full input price.
+      // The request after the last round asks for the final answer: it gets the output limit.
       response =
           AiModelRequestLimiter.chat(
-              config, model, buildChatRequest(requestMessages, ToolChoice.AUTO));
+              config,
+              model,
+              buildChatRequest(
+                  requestMessages,
+                  ToolChoice.AUTO,
+                  iteration >= maxToolResponseRounds ? finalAnswerMaxOutputTokens() : null));
       recordCost(response, change, changeSetData);
       aiMessage = response != null ? response.aiMessage() : null;
       logAiMessageToolRequests("tool-continuation-" + iteration, aiMessage);
@@ -223,7 +230,9 @@ class LangChainExecutor {
       // Same model and tool choice as the tool rounds, so the conversation stays cached
       response =
           AiModelRequestLimiter.chat(
-              config, model, buildChatRequest(requestMessages, ToolChoice.AUTO));
+              config,
+              model,
+              buildChatRequest(requestMessages, ToolChoice.AUTO, finalAnswerMaxOutputTokens()));
       recordCost(response, change, changeSetData);
       aiMessage = response != null ? response.aiMessage() : null;
       logAiMessageToolRequests("final-answer-" + finalAnswerAttempts, aiMessage);
@@ -234,7 +243,8 @@ class LangChainExecutor {
     // that used up its tool budget is otherwise paid for and lost.
     int digestAttempts = 0;
     String unusableReason;
-    while ((unusableReason = unusableAnswerReason(aiMessage, iteration)) != null
+    while ((unusableReason = unusableAnswerReason(aiMessage, iteration, isTruncated(response)))
+            != null
         && digestAttempts < MAX_DIGEST_ATTEMPTS) {
       digestAttempts++;
       log.info(
@@ -250,8 +260,18 @@ class LangChainExecutor {
           chatForDigest(
               model,
               answerModel,
-              buildDigestRequest(initialMessages, toolTranscript, previousAnswer, answerFormat),
-              buildDigestRequest(initialMessages, toolTranscript, previousAnswer, null));
+              buildDigestRequest(
+                  initialMessages,
+                  toolTranscript,
+                  previousAnswer,
+                  answerFormat,
+                  finalAnswerMaxOutputTokens()),
+              buildDigestRequest(
+                  initialMessages,
+                  toolTranscript,
+                  previousAnswer,
+                  null,
+                  finalAnswerMaxOutputTokens()));
       recordCost(response, change, changeSetData);
       aiMessage = response != null ? response.aiMessage() : null;
       logAiMessageToolRequests("digest-answer-" + digestAttempts, aiMessage);
@@ -299,9 +319,23 @@ class LangChainExecutor {
    * required fields). With an expected answer format, also a text without a readable JSON object
    * (Gemini wrote out its reasoning after the last tool round and appended a broken JSON object).
    */
-  private String unusableAnswerReason(AiMessage aiMessage, int toolRounds) {
+  private String unusableAnswerReason(AiMessage aiMessage, int toolRounds, boolean truncated) {
     if (aiMessage == null) {
       return null;
+    }
+    // An answer cut at the output limit is asked for again, in the required format, unless its
+    // JSON object is complete.
+    if (truncated
+        && toolRounds > 0
+        && !aiMessage.hasToolExecutionRequests()
+        && aiMessage.text() != null
+        && !aiMessage.text().isBlank()
+        && GsonUtils.findLastJsonObject(aiMessage.text(), null) == null) {
+      log.info(
+          "Final answer of {} characters was cut at the output limit ({} tokens)",
+          aiMessage.text().length(),
+          finalAnswerMaxOutputTokens());
+      return NO_JSON_ANSWER;
     }
     if (toolRounds > 0) {
       if (aiMessage.hasToolExecutionRequests()) {
@@ -344,6 +378,16 @@ class LangChainExecutor {
     }
   }
 
+  /** The output limit of the final-answer requests; null for none. */
+  private Integer finalAnswerMaxOutputTokens() {
+    int limit = config.getAiFinalAnswerMaxOutputTokens();
+    return limit > 0 ? limit : null;
+  }
+
+  private static boolean isTruncated(ChatResponse response) {
+    return response != null && response.finishReason() == FinishReason.LENGTH;
+  }
+
   private static String transcriptEntry(ToolExecutionRequest request, String output) {
     String text = output == null ? "" : output;
     if (text.length() > DIGEST_MAX_RESULT_CHARS) {
@@ -368,6 +412,16 @@ class LangChainExecutor {
       List<String> transcript,
       String previousAnswer,
       ResponseFormat answerFormat) {
+    return buildDigestRequest(initialMessages, transcript, previousAnswer, answerFormat, null);
+  }
+
+  /** Like {@link #buildDigestRequest(List, List, String, ResponseFormat)}, with an output limit. */
+  static ChatRequest buildDigestRequest(
+      List<ChatMessage> initialMessages,
+      List<String> transcript,
+      String previousAnswer,
+      ResponseFormat answerFormat,
+      Integer maxOutputTokens) {
     StringBuilder digest;
     if (previousAnswer == null) {
       digest = new StringBuilder(DIGEST_INSTRUCTION);
@@ -392,7 +446,13 @@ class LangChainExecutor {
     List<ChatMessage> messages = new ArrayList<>(initialMessages);
     messages.add(UserMessage.from(digest.toString()));
     ChatRequest.Builder request = ChatRequest.builder().messages(messages);
-    if (answerFormat != null) {
+    if (maxOutputTokens != null) {
+      var parameters = ChatRequestParameters.builder().maxOutputTokens(maxOutputTokens);
+      if (answerFormat != null) {
+        parameters.responseFormat(answerFormat);
+      }
+      request.parameters(parameters.build());
+    } else if (answerFormat != null) {
       request.responseFormat(answerFormat);
     }
     return request.build();
@@ -427,10 +487,20 @@ class LangChainExecutor {
   }
 
   private ChatRequest buildChatRequest(List<ChatMessage> messages, ToolChoice toolChoice) {
+    return buildChatRequest(messages, toolChoice, null);
+  }
+
+  private ChatRequest buildChatRequest(
+      List<ChatMessage> messages, ToolChoice toolChoice, Integer maxOutputTokens) {
     ChatRequest.Builder requestBuilder = ChatRequest.builder().messages(messages);
 
     var parametersBuilder = ChatRequestParameters.builder();
     boolean parametersUsed = false;
+
+    if (maxOutputTokens != null) {
+      parametersBuilder.maxOutputTokens(maxOutputTokens);
+      parametersUsed = true;
+    }
 
     if (onDemandTools != null && !onDemandTools.isEmpty()) {
       parametersBuilder.toolSpecifications(onDemandTools).toolChoice(toolChoice);

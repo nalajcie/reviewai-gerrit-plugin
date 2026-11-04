@@ -18,6 +18,7 @@ package com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.client.api;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.when;
 
@@ -199,6 +200,95 @@ public class LangChainExecutorTest {
         toolResultText(model.requests.get(2).messages(), "call_2").contains("last tool round"));
     assertEquals(ToolChoice.AUTO, model.requests.get(3).toolChoice());
     assertTrue(toolResultText(model.requests.get(3).messages(), "call_3").startsWith("REJECTED"));
+  }
+
+  @Test
+  public void limitsTheOutputOfTheFinalAnswerRequestsOnly() {
+    Configuration config = Mockito.mock(Configuration.class);
+    when(config.getAiMaxToolResponseRounds()).thenReturn(2);
+    when(config.getAiFinalAnswerMaxOutputTokens()).thenReturn(8192);
+    GerritChange change = Mockito.mock(GerritChange.class);
+    when(change.getFullChangeId()).thenReturn("project~branch~change");
+    GitRepoFiles gitRepoFiles = Mockito.mock(GitRepoFiles.class);
+    when(gitRepoFiles.getPatchSetFileTree(config, change, null)).thenReturn(List.of());
+    RecordingChatModel model =
+        new RecordingChatModel(
+            AiMessage.from(List.of(toolRequest("call_1"))),
+            AiMessage.from(List.of(toolRequest("call_2"))),
+            AiMessage.from(List.of(toolRequest("call_3"))),
+            AiMessage.from("done"));
+
+    AiMessage result =
+        new LangChainExecutor(
+                config, null, List.of(treeToolSpecification()), true, gitRepoFiles, null)
+            .execute(model, change, memory());
+
+    assertEquals("done", result.text());
+    assertEquals(4, model.requests.size());
+    assertNull(model.requests.get(0).maxOutputTokens());
+    assertNull(model.requests.get(1).maxOutputTokens());
+    // the request after the last tool round and the rejection round ask for the final answer
+    assertEquals(Integer.valueOf(8192), model.requests.get(2).maxOutputTokens());
+    assertEquals(Integer.valueOf(8192), model.requests.get(3).maxOutputTokens());
+    // they keep the tools, so that the conversation stays cached
+    assertEquals(ToolChoice.AUTO, model.requests.get(3).toolChoice());
+    assertEquals(1, model.requests.get(3).toolSpecifications().size());
+  }
+
+  @Test
+  public void asksAgainForAFinalAnswerCutAtTheOutputLimit() {
+    Configuration config = Mockito.mock(Configuration.class);
+    when(config.getAiMaxToolResponseRounds()).thenReturn(1);
+    when(config.getAiFinalAnswerMaxOutputTokens()).thenReturn(100);
+    GerritChange change = Mockito.mock(GerritChange.class);
+    when(change.getFullChangeId()).thenReturn("project~branch~change");
+    GitRepoFiles gitRepoFiles = Mockito.mock(GitRepoFiles.class);
+    when(gitRepoFiles.getPatchSetFileTree(config, change, null)).thenReturn(List.of());
+    String cutAnswer = "Let me think about every file again. {\"replies\": [{\"reply\": \"The ";
+    RecordingChatModel model =
+        new RecordingChatModel(
+            AiMessage.from(List.of(toolRequest("call_1"))), AiMessage.from(cutAnswer));
+    model.truncated.add(1);
+    String answer = "{\"replies\": []}";
+    RecordingChatModel answerModel = new RecordingChatModel(AiMessage.from(answer));
+
+    // No answer format: the request carries a response format (OpenAI), yet the cut JSON is redone
+    AiMessage result =
+        new LangChainExecutor(
+                config, null, List.of(treeToolSpecification()), true, gitRepoFiles, null)
+            .execute(model, answerModel, change, new ChangeSetData(0), memory());
+
+    assertEquals(answer, result.text());
+    assertEquals(1, answerModel.requests.size());
+    ChatRequest reformat = answerModel.requests.getFirst();
+    assertEquals(Integer.valueOf(100), reformat.maxOutputTokens());
+    String reformatText = ((UserMessage) reformat.messages().getLast()).singleText();
+    assertTrue(reformatText.startsWith(LangChainExecutor.REFORMAT_INSTRUCTION));
+    assertTrue(reformatText.contains(cutAnswer));
+  }
+
+  @Test
+  public void keepsAFinalAnswerCutAfterItsJsonObject() {
+    Configuration config = Mockito.mock(Configuration.class);
+    when(config.getAiMaxToolResponseRounds()).thenReturn(1);
+    when(config.getAiFinalAnswerMaxOutputTokens()).thenReturn(100);
+    GerritChange change = Mockito.mock(GerritChange.class);
+    when(change.getFullChangeId()).thenReturn("project~branch~change");
+    GitRepoFiles gitRepoFiles = Mockito.mock(GitRepoFiles.class);
+    when(gitRepoFiles.getPatchSetFileTree(config, change, null)).thenReturn(List.of());
+    String answer = "{\"replies\": []} And one more remark that was cut";
+    RecordingChatModel model =
+        new RecordingChatModel(
+            AiMessage.from(List.of(toolRequest("call_1"))), AiMessage.from(answer));
+    model.truncated.add(1);
+
+    AiMessage result =
+        new LangChainExecutor(
+                config, null, List.of(treeToolSpecification()), true, gitRepoFiles, null)
+            .execute(model, change, memory());
+
+    assertEquals(answer, result.text());
+    assertEquals(2, model.requests.size());
   }
 
   @Test
@@ -586,6 +676,8 @@ public class LangChainExecutorTest {
     private final List<AiMessage> responses;
     private final List<ChatRequest> requests = new ArrayList<>();
     private final TokenUsage tokenUsage;
+    // Responses (by index) cut at the output limit
+    private final java.util.Set<Integer> truncated = new java.util.HashSet<>();
 
     private RecordingChatModel(AiMessage... responses) {
       this(null, responses);
@@ -602,6 +694,10 @@ public class LangChainExecutorTest {
       return ChatResponse.builder()
           .aiMessage(responses.get(requests.size() - 1))
           .tokenUsage(tokenUsage)
+          .finishReason(
+              truncated.contains(requests.size() - 1)
+                  ? dev.langchain4j.model.output.FinishReason.LENGTH
+                  : dev.langchain4j.model.output.FinishReason.STOP)
           .build();
     }
   }

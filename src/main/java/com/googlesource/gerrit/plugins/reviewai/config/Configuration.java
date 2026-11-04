@@ -113,6 +113,7 @@ public class Configuration extends ConfigCore {
   private static final int DEFAULT_AI_MAX_CONCURRENT_REQUESTS = 0;
   private static final int DEFAULT_AI_MAX_MEMORY_TOKENS = 16384;
   private static final int DEFAULT_AI_MAX_TOOL_RESPONSE_ROUNDS = 3;
+  private static final int DEFAULT_AI_FINAL_ANSWER_MAX_OUTPUT_TOKENS = 8192;
   private static final int DEFAULT_TOPIC_PATCH_SET_WAIT_MS = 3000;
   private static final String DEFAULT_TOPIC_REVIEW_SCOPE = "PROJECT_BRANCH";
   private static final String DEFAULT_CODE_CONTEXT_SEARCH_SCOPE = "CHANGED_FILES";
@@ -206,6 +207,8 @@ public class Configuration extends ConfigCore {
   private static final String KEY_AI_UPLOADED_CHUNK_SIZE_MB = "aiUploadedChunkSizeMb";
   private static final String KEY_AI_MAX_CONCURRENT_REQUESTS = "aiMaxConcurrentRequests";
   private static final String KEY_AI_MAX_TOOL_RESPONSE_ROUNDS = "aiMaxToolResponseRounds";
+  private static final String KEY_AI_FINAL_ANSWER_MAX_OUTPUT_TOKENS =
+      "aiFinalAnswerMaxOutputTokens";
   private static final String KEY_TOPIC_PATCH_SET_WAIT_MS = "topicPatchSetWaitMs";
   private static final String KEY_TOPIC_REVIEW_SCOPE = "topicReviewScope";
   private static final String KEY_CODE_CONTEXT_SEARCH_SCOPE = "codeContextSearchScope";
@@ -581,6 +584,17 @@ public class Configuration extends ConfigCore {
   public int getAiMaxToolResponseRounds() {
     return Math.max(
         1, getInt(KEY_AI_MAX_TOOL_RESPONSE_ROUNDS, DEFAULT_AI_MAX_TOOL_RESPONSE_ROUNDS));
+  }
+
+  /**
+   * The output token limit of the requests that ask for the final answer after the tool budget (the
+   * request after the last tool round, the rejection round and the tool-free retries); 0 or less
+   * sets none.
+   */
+  public int getAiFinalAnswerMaxOutputTokens() {
+    return Math.max(
+        0,
+        getInt(KEY_AI_FINAL_ANSWER_MAX_OUTPUT_TOKENS, DEFAULT_AI_FINAL_ANSWER_MAX_OUTPUT_TOKENS));
   }
 
   public int getTopicPatchSetWaitMs() {
