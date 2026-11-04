@@ -138,7 +138,7 @@ preprocessing return `NOT_SUPPORTED` and do not increment these metrics.
 
 `reviewai/ai_request/*` uses these dimensions:
 
-- `provider`: AI provider name, such as `OPENAI`, `GEMINI`, `DEEPSEEK`, `MOONSHOT`, or `OLLAMA`.
+- `provider`: AI provider name, such as `OPENAI`, `GEMINI`, `DEEPSEEK`, `MOONSHOT`, `ANTHROPIC`, or `OLLAMA`.
 - `model`: configured model name used for the request.
 - `stage`: ReviewAI assistant stage, including the agent specialization for specialized-agent requests, or `unknown`
   if no stage is available.
@@ -266,6 +266,13 @@ plugin, as described below.
 | `MoonShot/kimi-k2.7-code`                              |  0.95 |         0.19 |        0.95 |   4.00 | —                                            |
 | `MoonShot/kimi-k2.6`                                   |  0.95 |         0.16 |        0.95 |   4.00 | —                                            |
 | `MoonShot/moonshot-v1-8k`                              |  0.20 |         0.20 |        0.20 |   2.00 | —                                            |
+| `Anthropic/claude-opus-5-5`                            |  4.00 |         0.20 |        5.00 |  20.00 | —                                            |
+| `Anthropic/claude-sonnet-5-5`                          |  2.00 |         0.20 |        2.50 |  10.00 | —                                            |
+| `Anthropic/claude-haiku-5-5`                           |  0.10 |         0.01 |       0.125 |   0.50 | 0.50 / 0.05 / 0.625 / 2.50 above 100K        |
+
+Claude prices (fork) are from Anthropic's pricing of 2026-11-04; the cache write is the 5-minute TTL rate (1.25x
+input), the only TTL the plugin uses. Claude reports `cache_read_input_tokens` and `cache_creation_input_tokens`
+next to the uncached `input_tokens`; the plugin counts their sum as the input and prices each part at its rate.
 
 DeepSeek uses peak and off-peak pricing based on request time. The built-in catalog uses peak rates so that estimated
 cost does not understate the maximum charge; official off-peak rates are 50% lower.

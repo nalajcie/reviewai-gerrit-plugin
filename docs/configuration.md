@@ -139,6 +139,7 @@ Supported providers are:
 - DeepSeek
 - MoonShot
 - Gemini
+- Anthropic (Claude; fork, see [Anthropic Provider](#anthropic-provider))
 - Ollama
 
 Model and token settings are grouped by the provider part of the route. If a provider is configured without explicit
@@ -168,6 +169,75 @@ With this configuration, the Review Agent exposes `OpenAI/gpt-5.4`, `OpenAI/gpt-
 Ollama does not require an `aiTokens` entry. A bare model can also be configured as `aiModels = llama3.2`. When no
 configured token-backed provider identifies the bare model route, the plugin guesses `Ollama/llama3.2`. If a bare model
 matches a configured or default model for a token-backed provider that has a token, that provider route is used.
+
+## Anthropic Provider
+
+Fork addition. Claude models run through the official Anthropic Java SDK (`com.anthropic:anthropic-java`, Messages
+API), behind the same LangChain4j tool loop as the other providers.
+
+```ini
+# secure.config
+[plugin "reviewai-gerrit-plugin"]
+    aiTokens = Anthropic/{anthropicApiKey}
+
+# gerrit.config
+[plugin "reviewai-gerrit-plugin"]
+    aiProviders = Anthropic
+    aiModels = Anthropic/claude-sonnet-5-5
+    aiModelsDefault = Anthropic/claude-sonnet-5-5
+    anthropicEffort = medium
+    anthropicMaxTokens = 16000
+    anthropicFallback = true
+```
+
+Without `aiModels`, the provider offers `Anthropic/claude-opus-5-5`, `Anthropic/claude-sonnet-5-5` and
+`Anthropic/claude-haiku-5-5`. The endpoint is `https://api.anthropic.com`; `aiDomain` replaces it only when it is not
+another provider's default endpoint (a proxy URL with or without `/v1`). `aiConnectionTimeout` is the SDK request
+timeout and `aiConnectionMaxRetryAttempts` its retry count (the SDK retries 429, 529 and 5xx with backoff).
+
+- `anthropicEffort`: `output_config.effort`, how much Claude thinks: `low`, `medium`, `high`, `xhigh` or `max`. The
+  default is `medium` (the API default of Opus 5.5 and Haiku 5.5; Sonnet 5.5 defaults to `high`). Thinking itself is
+  adaptive and always on: the plugin never sends `thinking`, `temperature`, `top_p` or `top_k` (the 5.5 models reject
+  sampling parameters and thinking budgets). The fresh requests for the final answer after the tool budget use `low`.
+- `anthropicMaxTokens`: `max_tokens` of every request, thinking included. The default is `16000`. An answer that
+  reaches it is logged at WARN; a tool call it cut off is dropped.
+- `anthropicFallback`: server-side refusal fallback (`fallbacks: "default"`, beta header
+  `server-side-fallback-2026-07-01`) on Opus 5.x, Sonnet 5.5 and Fable 5.x; Haiku has none. When a safety classifier
+  declines a request, the API runs it on the model Anthropic recommends for that category and returns that answer
+  (logged at INFO with the serving model). The default is `true`. A refusal that is not retried (or a refusal by the
+  fallback model too) is logged at WARN with its category and gives no answer, like an unreadable one.
+
+Requests:
+
+- `tool_choice` is `auto` (or `none`): forced tool use (`any`/`tool`) returns 400 on Opus 5.5 and Sonnet 5.5.
+- Prompt caching: one `cache_control` breakpoint on the system prompt (tools render before it) plus top-level automatic
+  caching, so every tool round reads the prefix the previous round wrote. The system prompt and the tool definitions
+  are the same bytes in every round. Cache entries live 5 minutes.
+- Structured answers: a request without tools gets the JSON schema as `output_config.format`; with tools the JSON answer
+  is read from the text, as for Gemini.
+- Thinking blocks (and their signatures) are sent back unchanged within a review's tool loop. The thinking blocks of
+  earlier turns (before the last user message, for example a stored chat history) are left out, because Claude rejects
+  a thinking block once anything before it changed, and the plugin's chat memory drops its oldest messages beyond
+  `aiMaxMemoryTokens`.
+
+Errors: a 429 or 529 (overloaded) after the SDK retries says "The AI service is overloaded or temporarily unavailable".
+A request refused because the organization's credit balance is too low (400, or a 402 billing error) is logged at ERROR
+and the review message says "Claude API credits are used up; the review will run again after the credits refresh or an
+admin adds credits".
+
+Pricing: the built-in catalog has the three models (see [Telemetry](telemetry.md#built-in-pricing)). As `aiPricing`
+lines, with the 5-minute cache write at 1.25x input and Haiku's price above 100K prompt tokens as the long tier:
+
+```ini
+[plugin "reviewai-gerrit-plugin"]
+    aiPricing = Anthropic/claude-opus-5-5,input=4,cachedInput=0.20,cacheWrite=5,output=20
+    aiPricing = Anthropic/claude-sonnet-5-5,input=2,cachedInput=0.20,cacheWrite=2.50,output=10
+    aiPricing = Anthropic/claude-haiku-5-5,input=0.10,cachedInput=0.01,cacheWrite=0.125,output=0.50,longThreshold=100000,longInput=0.50,longCachedInput=0.05,longCacheWrite=0.625,longOutput=2.50
+```
+
+A response served by the fallback model is priced at the requested model's rates (the estimate can be off by the
+difference). Token counts for the chat memory are estimated locally (cl100k count + 30 %, the newer Claude tokenizer's
+overhead); the cost uses the counts the API reports.
 
 ## AI Pricing Overrides
 
