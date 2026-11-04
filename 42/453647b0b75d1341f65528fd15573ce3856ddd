@@ -1,0 +1,41 @@
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/Configuration.java
+  s_c9951275810d16::t_c39e8b199e1614 590-592
+  s_c9951275810d16::t_ca7c4595674471 116,210-211,589,593-597
+  s_c9951275810d16::t_306a9f1e661c35 598-599
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainExecutorTest.java
+  s_c9951275810d16::t_79f75f5bd91862 21,205-293,679-680,697-700
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainExecutor.java
+  s_c9951275810d16::t_5a8c520d32e419 329
+  s_c9951275810d16::t_ca7c4595674471 43,191,194-199,233-235,246-247,263-274,322,326-328,330-339,381-390,415-424,449-455,490-494,500-503
+  s_c9951275810d16::t_16a4e6e6bbd2a1 504
+docs/configuration.md
+  s_c9951275810d16::t_c39e8b199e1614 615-620
+README.md
+  s_c9951275810d16::t_c39e8b199e1614 30
+src/test/resources/__files/commands/dumpConfig.txt
+  s_a0d2aadcda9887::t_509ce1f9a9eb38 16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "42453647b0b75d1341f65528fd15573ce3856ddd",
+  "prompts": {},
+  "sessions": {
+    "s_a0d2aadcda9887": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-ae0461980824e177b",
+        "model": "unknown"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    },
+    "s_c9951275810d16": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f9a33476-6fa5-4b64-befa-70a388a6c680",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
