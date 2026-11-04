@@ -71,6 +71,43 @@ public class SystemMessageFormatterTest {
   }
 
   @Test
+  public void exhaustedSpendingCapHasItsOwnMessage() {
+    // Gemini 28.10: 429 RESOURCE_EXHAUSTED, wrapped by LangChain4j and by the review client
+    String body =
+        "{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"Your project has exceeded"
+            + " its monthly spending cap. Please go to AI Studio at https://ai.studio/spend to"
+            + " manage your project spend cap.\",\n    \"status\": \"RESOURCE_EXHAUSTED\"\n"
+            + "  }\n}";
+    RuntimeException failure =
+        new RuntimeException(
+            "Error while processing LangChain request",
+            new dev.langchain4j.exception.RateLimitException(body));
+
+    assertEquals(
+        SystemMessageFormatter.AI_SPENDING_LIMIT_MESSAGE_KEY,
+        SystemMessageFormatter.getAiFailureMessageKey(failure));
+    assertTrue(SystemMessageFormatter.isAiSpendingLimit(failure));
+    assertTrue(SystemMessageFormatter.logAiSpendingLimit(failure, "project~master~I1"));
+    assertFalse(
+        SystemMessageFormatter.isAiSpendingLimit(
+            new dev.langchain4j.exception.RateLimitException("429 RESOURCE_EXHAUSTED")));
+    assertFalse(SystemMessageFormatter.logAiSpendingLimit(new RuntimeException(), "c"));
+  }
+
+  @Test
+  public void spendingLimitMessageIsLocalized() throws Exception {
+    java.util.Properties texts = new java.util.Properties();
+    try (var input =
+        getClass().getClassLoader().getResourceAsStream("localization/localTexts.properties")) {
+      texts.load(input);
+    }
+    assertEquals(
+        "The monthly AI spending limit has been reached. Reviews resume after an administrator"
+            + " raises the limit or next month.",
+        texts.getProperty(SystemMessageFormatter.AI_SPENDING_LIMIT_MESSAGE_KEY));
+  }
+
+  @Test
   public void prefixesSystemMessageOnlyOnce() {
     Localizer localizer = localizer();
 

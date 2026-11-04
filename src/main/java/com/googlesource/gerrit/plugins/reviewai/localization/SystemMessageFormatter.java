@@ -22,10 +22,13 @@ import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
 import com.googlesource.gerrit.plugins.reviewai.utils.JsonUtils;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 public final class SystemMessageFormatter {
   private static final String PLUGIN_MESSAGE_PREFIX_KEY = "plugin.message.prefix";
   private static final String NORMAL_MESSAGE_LABEL_KEY = "plugin.message.label";
@@ -34,6 +37,17 @@ public final class SystemMessageFormatter {
   private static final String UNKNOWN_ENUM_CONFIG_WARNING_KEY =
       "message.config.unknown.enum.warning";
   private static final String ERROR_REASON_LABEL_KEY = "message.error.reason";
+
+  public static final String AI_SPENDING_LIMIT_MESSAGE_KEY = "message.ai.spending.limit";
+
+  /**
+   * Lower-case texts of AI provider errors that mean the account has no budget left. A provider
+   * whose error says so in other words adds its text here.
+   */
+  static final List<String> AI_SPENDING_LIMIT_MARKERS =
+      List.of(
+          // Gemini: 429 RESOURCE_EXHAUSTED "Your project has exceeded its monthly spending cap."
+          "exceeded its monthly spending cap");
 
   private SystemMessageFormatter() {}
 
@@ -47,6 +61,9 @@ public final class SystemMessageFormatter {
    * reach the AI.
    */
   public static String getAiFailureMessageKey(Throwable failure) {
+    if (isAiSpendingLimit(failure)) {
+      return AI_SPENDING_LIMIT_MESSAGE_KEY;
+    }
     for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
       if (cause instanceof JsonParseException) {
         return "message.ai.response.unreadable";
@@ -63,6 +80,43 @@ public final class SystemMessageFormatter {
       }
     }
     return "message.openai.connection.error";
+  }
+
+  /**
+   * Whether the AI provider refused the request because the account cannot spend more (a monthly
+   * spending cap, an exhausted credit balance), as opposed to a temporary overload: retrying does
+   * not help until an administrator acts. Recognized by {@link #AI_SPENDING_LIMIT_MARKERS} in the
+   * error body of any cause, whatever the HTTP status the provider uses.
+   */
+  public static boolean isAiSpendingLimit(Throwable failure) {
+    int depth = 0;
+    for (Throwable cause = failure; cause != null && depth < 16; cause = cause.getCause()) {
+      String message = cause.getMessage();
+      if (message != null) {
+        String lowerCaseMessage = message.toLowerCase(Locale.ROOT);
+        if (AI_SPENDING_LIMIT_MARKERS.stream().anyMatch(lowerCaseMessage::contains)) {
+          return true;
+        }
+      }
+      depth++;
+    }
+    return false;
+  }
+
+  /**
+   * Logs at ERROR a failure that {@link #isAiSpendingLimit(Throwable)} recognizes, so that an
+   * administrator finds it without reading stack traces; returns whether it was one.
+   */
+  public static boolean logAiSpendingLimit(Throwable failure, String changeId) {
+    if (!isAiSpendingLimit(failure)) {
+      return false;
+    }
+    log.error(
+        "AI spending limit reached: the AI provider refuses requests until the limit is raised"
+            + " (change {}): {}",
+        changeId,
+        failure.getMessage());
+    return true;
   }
 
   private static boolean isTimeout(Throwable cause) {

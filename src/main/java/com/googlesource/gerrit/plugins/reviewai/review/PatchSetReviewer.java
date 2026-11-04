@@ -185,14 +185,15 @@ public class PatchSetReviewer {
           openAiClient.getRequestBody() == null ? "<unavailable>" : openAiClient.getRequestBody(),
           e.getMessage(),
           e);
+      SystemMessageFormatter.logAiSpendingLimit(e, change.getFullChangeId());
+      String failureMessageKey = SystemMessageFormatter.getAiFailureMessageKey(e);
       String publicErrorMessage =
-          SystemMessageFormatter.getLocalizedErrorMessage(
-              localizer, SystemMessageFormatter.getAiFailureMessageKey(e));
+          SystemMessageFormatter.getLocalizedErrorMessage(localizer, failureMessageKey);
       changeSetData.setReviewSystemMessage(publicErrorMessage);
       changeSetData.setReviewStatusMessage(
           includeAiFailureDetails
               ? SystemMessageFormatter.getLocalizedErrorMessageWithReason(
-                  localizer, SystemMessageFormatter.getAiFailureMessageKey(e), e)
+                  localizer, failureMessageKey, e)
               : publicErrorMessage);
     }
     if (reviewReply == null && changeSetData.getReviewSystemMessage() == null) {

@@ -542,14 +542,15 @@ class TopicPatchSetReviewer {
           config.getAiModel(),
           e.getMessage(),
           e);
+      SystemMessageFormatter.logAiSpendingLimit(e, primaryChange.getFullChangeId());
+      String failureMessageKey = SystemMessageFormatter.getAiFailureMessageKey(e);
       String publicErrorMessage =
-          SystemMessageFormatter.getLocalizedErrorMessage(
-              localizer, SystemMessageFormatter.getAiFailureMessageKey(e));
+          SystemMessageFormatter.getLocalizedErrorMessage(localizer, failureMessageKey);
       changeSetData.setReviewSystemMessage(publicErrorMessage);
       changeSetData.setReviewStatusMessage(
           includeAiFailureDetails
               ? SystemMessageFormatter.getLocalizedErrorMessageWithReason(
-                  localizer, SystemMessageFormatter.getAiFailureMessageKey(e), e)
+                  localizer, failureMessageKey, e)
               : publicErrorMessage);
     }
 
