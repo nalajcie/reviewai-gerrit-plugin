@@ -1,0 +1,19 @@
+src/dev/test/java/com/googlesource/gerrit/plugins/reviewai/web/AiReviewMessageTest.java
+  s_c9951275810d16::t_14fd811c41e0b9 305
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d9bf5342f8e84ebf95a692ef90f607766fff9360",
+  "prompts": {},
+  "sessions": {
+    "s_c9951275810d16": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f9a33476-6fa5-4b64-befa-70a388a6c680",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
