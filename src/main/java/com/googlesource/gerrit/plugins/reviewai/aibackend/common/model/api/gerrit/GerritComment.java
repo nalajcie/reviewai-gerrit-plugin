@@ -54,6 +54,9 @@ public class GerritComment {
   // Metadata field populated from Gerrit change messages when a label vote is attached.
   private String reviewScore;
 
+  // Publication metadata captured before moderator disagreement is normalized to dismissal.
+  private transient boolean preserveResolvedThread;
+
   @Data
   public static class Author {
     @SerializedName("_account_id")
@@ -79,6 +82,10 @@ public class GerritComment {
   public boolean isResolved() {
     // unresolved is null for the messages from Patch Set details
     return unresolved != null && !unresolved;
+  }
+
+  public boolean isDisagreement() {
+    return Settings.GERRIT_DEFAULT_MESSAGE_DISAGREE.equals(message);
   }
 
   public Integer getAuthorAccountId() {

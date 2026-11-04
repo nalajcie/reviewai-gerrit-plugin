@@ -29,6 +29,7 @@ import static org.mockito.Mockito.when;
 import com.google.gerrit.entities.BranchNameKey;
 import com.google.gerrit.entities.Change;
 import com.google.gerrit.entities.Project;
+import com.google.gerrit.server.CurrentUser;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritChange;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritClient;
 import com.googlesource.gerrit.plugins.reviewai.config.ConfigCreator;
@@ -45,6 +46,7 @@ public class ReviewGroupResolverTest {
   private final ConfigCreator configCreator = mock(ConfigCreator.class);
   private final AiReviewPermission aiReviewPermission = mock(AiReviewPermission.class);
   private final GerritClient gerritClient = mock(GerritClient.class);
+  private final CurrentUser eventUser = mock(CurrentUser.class);
   private final Configuration triggerConfig = mock(Configuration.class);
   private final Configuration coreLibsConfig = mock(Configuration.class);
   private final Configuration primeConfig = mock(Configuration.class);
@@ -68,14 +70,14 @@ public class ReviewGroupResolverTest {
         .thenReturn(primeConfig);
     when(coreLibsConfig.getAiReviewPatchSet()).thenReturn(true);
     when(primeConfig.getAiReviewPatchSet()).thenReturn(true);
-    when(aiReviewPermission.isAiReviewConfigured(Project.nameKey("core-libs"))).thenReturn(true);
-    when(aiReviewPermission.isAiReviewConfigured(Project.nameKey("PRIME"))).thenReturn(false);
+    when(aiReviewPermission.canAiReview(coreLibs, eventUser)).thenReturn(true);
+    when(aiReviewPermission.canAiReview(prime, eventUser)).thenReturn(false);
     for (Configuration config : List.of(triggerConfig, coreLibsConfig, primeConfig)) {
       checkers.put(config, mock(AiReviewApplicabilityChecker.class));
       when(config.getAiReviewApplicableIf()).thenReturn("label:Verified=+1");
     }
     resolver =
-        new ReviewGroupResolver(configCreator, aiReviewPermission) {
+        new ReviewGroupResolver(configCreator, aiReviewPermission, eventUser) {
           @Override
           protected AiReviewApplicabilityChecker newApplicabilityChecker(Configuration config) {
             return checkers.get(config);
@@ -102,6 +104,17 @@ public class ReviewGroupResolverTest {
 
     assertSame(prime, group.get(2).change());
     assertFalse(group.get(2).reviewable());
+  }
+
+  @Test
+  public void membersTheEventUserMayNotAiReviewAreContextOnly() {
+    // A deny or block of the AI Review permission for the event user on the member's branch.
+    when(aiReviewPermission.canAiReview(coreLibs, eventUser)).thenReturn(false);
+
+    List<ReviewGroupMember> group = resolver.resolve(triggerConfig, gerritClient, superproject);
+
+    assertTrue(group.get(0).reviewable());
+    assertFalse(group.get(1).reviewable());
   }
 
   @Test

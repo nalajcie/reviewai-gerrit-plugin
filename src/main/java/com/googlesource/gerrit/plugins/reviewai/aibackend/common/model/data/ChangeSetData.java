@@ -71,6 +71,8 @@ public final class ChangeSetData {
   private transient Set<String> reviewFeedbackControlAuthorizedCommentIds = Set.of();
   private transient Boolean moderatorFeaturesAllowed = false;
   private transient boolean reviewFeedbackClassified;
+  private transient GerritChange reviewChange;
+  private transient boolean reviewPublished;
   private transient AiRequestCancellation aiRequestCancellation = new AiRequestCancellation();
   // Shared by the copies made for the stages of one review, like the cancellation.
   private transient AiUsageSummary aiUsageSummary = new AiUsageSummary();
@@ -111,6 +113,7 @@ public final class ChangeSetData {
   private String reviewStatusMessage;
   private String reviewNoticeMessage;
   private String reviewRepeatedCommentsMessage;
+  private String reviewDetachedConcernsMessage;
   private Set<String> parsedCommands = new HashSet<>();
   private Map<String, Map<String, String>> parsedCommandOptions = new HashMap<>();
 

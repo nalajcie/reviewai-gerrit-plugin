@@ -27,6 +27,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.google.gson.JsonObject;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritChange;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritClient;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.code.context.CodeContextPolicyBase.CodeContextPolicies;
@@ -315,6 +316,43 @@ public class LangChainSingleAgentConcernWorkflowTest {
   }
 
   @Test
+  public void suggestReassessesLedgerAndDismissalDespiteExistingReviewContext() throws Exception {
+    GerritClient gerritClient = mock(GerritClient.class);
+    GerritChange change = change(true);
+    when(gerritClient.getClientData(change)).thenReturn(dismissalClientData());
+    TestClient client = new TestClient(gerritClient);
+    client.existingReviewContext = true;
+    client.feedbackResponse = DISMISS_FEEDBACK_RESPONSE;
+    client.concernReviewResponse = DISMISS_CONCERN_REVIEW_RESPONSE;
+    ChangeSetData data = dismissalChangeSetData();
+    data.setSuggestMode(true);
+    data.setIncrementalPatchSet(null);
+    data.setReviewFeedbackDismissalAuthorizedCommentIds(Set.of("dismiss-request"));
+
+    AiResponseContent response = client.ask(data, change, readTestResource(FULL_PATCH));
+
+    assertEquals(
+        List.of(
+            ReviewAssistantStage.CLASSIFY_REVIEW_FEEDBACK, ReviewAssistantStage.REVIEW_CONCERNS),
+        client.stages);
+    assertEquals(
+        "old-present",
+        client
+            .concernData
+            .getConcernWorkflowInput()
+            .getConcerns()
+            .getConcerns()
+            .getFirst()
+            .getId());
+    assertTrue(data.isReviewFeedbackClassified());
+    assertTrue(data.getReviewFeedbackMemory().isConcernDismissalAuthorized("old-present"));
+    assertEquals(
+        ConcernStatus.DISMISSED,
+        pendingLedger(response).getReviewers().getFirst().getConcerns().getFirst().getStatus());
+    assertTrue(response.getReplies().isEmpty());
+  }
+
+  @Test
   public void authorizedModeratorFeedbackCanDismissConcern() throws Exception {
     GerritClient gerritClient = mock(GerritClient.class);
     GerritChange change = change(true);
@@ -341,6 +379,50 @@ public class LangChainSingleAgentConcernWorkflowTest {
   }
 
   @Test
+  public void authorizedModeratorDisagreementBecomesDismissalRequest() throws Exception {
+    assertDisagreementClassification(true);
+  }
+
+  @Test
+  public void ordinaryUserDisagreementRemainsFeedback() throws Exception {
+    assertDisagreementClassification(false);
+  }
+
+  private void assertDisagreementClassification(boolean dismissalAllowed) throws Exception {
+    GerritClient gerritClient = mock(GerritClient.class);
+    GerritChange change = change(true);
+    GerritClientData clientData = feedbackClientData("__files/feedback/disagreeReplyComments.json");
+    GerritComment original = clientData.getCommentData().getCommentMap().get("dismiss-request");
+    String originalMessage = original.getMessage();
+    when(gerritClient.getClientData(change)).thenReturn(clientData);
+    TestClient client = new TestClient(gerritClient);
+    client.feedbackResponse = DISMISS_FEEDBACK_RESPONSE;
+    ChangeSetData data = dismissalChangeSetData();
+    if (dismissalAllowed) {
+      data.setReviewFeedbackDismissalAuthorizedCommentIds(Set.of("dismiss-request"));
+      client.concernReviewResponse = DISMISS_CONCERN_REVIEW_RESPONSE;
+    }
+
+    AiResponseContent response = client.ask(data, change, readTestResource(FULL_PATCH));
+
+    var classified =
+        client.feedbackData.getReviewFeedbackClassificationInput().getComments().getFirst();
+    assertEquals(dismissalAllowed, classified.isDismissalAllowed());
+    assertEquals(
+        dismissalAllowed
+            ? readTestResource("__files/feedback/dismissConcernRequest.txt").trim()
+            : originalMessage,
+        classified.getTargetComment().getMessage());
+    assertEquals(originalMessage, original.getMessage());
+    assertEquals(
+        dismissalAllowed ? ConcernStatus.DISMISSED : ConcernStatus.PRESENT,
+        pendingLedger(response).getReviewers().getFirst().getConcerns().getFirst().getStatus());
+    assertEquals(
+        dismissalAllowed,
+        data.getReviewFeedbackMemory().isConcernDismissalAuthorized("old-present"));
+  }
+
+  @Test
   public void ordinaryUserFeedbackCannotDismissConcern() throws Exception {
     GerritClient gerritClient = mock(GerritClient.class);
     GerritChange change = change(true);
@@ -363,6 +445,40 @@ public class LangChainSingleAgentConcernWorkflowTest {
     assertEquals(
         ConcernStatus.PRESENT,
         pendingLedger(response).getReviewers().getFirst().getConcerns().getFirst().getStatus());
+  }
+
+  @Test
+  public void concernReviewReceivesLatestPublishedAiAcknowledgement() throws Exception {
+    JsonObject fixture =
+        getGson()
+            .fromJson(
+                readTestResource("__files/langchain/concernThreadContext.json"), JsonObject.class);
+    ReviewerConcerns concerns = getGson().fromJson(fixture.get("concerns"), ReviewerConcerns.class);
+    concerns.setReviewer(new ConcernReviewerId(ConcernReviewerId.Kind.SINGLE_AGENT, "PATCHSET"));
+    ReviewConcernLedger ledger = new ReviewConcernLedger();
+    ledger.setReviewers(List.of(concerns));
+    HashMap<String, GerritComment> commentsById = new HashMap<>();
+    for (GerritComment comment :
+        getGson().fromJson(fixture.get("comments"), GerritComment[].class)) {
+      commentsById.put(comment.getId(), comment);
+    }
+    GerritClient gerritClient = mock(GerritClient.class);
+    GerritChange change = change(false);
+    when(gerritClient.getClientData(change))
+        .thenReturn(
+            new GerritClientData(
+                null, List.of(), new CommentData(List.of(), commentsById, new HashMap<>()), 0));
+    TestClient client = new TestClient(gerritClient);
+    client.concernReviewResponse = "__files/langchain/concernReviewResponse.json";
+    ChangeSetData data = new ChangeSetData(fixture.get("aiAccountId").getAsInt());
+    data.setPreviousReviewConcernLedger(ledger);
+    data.setIncrementalPatchSet(readTestResource(INCREMENTAL_PATCH));
+
+    client.ask(data, change, readTestResource(FULL_PATCH));
+
+    assertEquals(
+        fixture.get("expectedThreadContext"),
+        getGson().toJsonTree(client.concernData.getConcernWorkflowInput().getThreadContext()));
   }
 
   @Test
@@ -541,8 +657,12 @@ public class LangChainSingleAgentConcernWorkflowTest {
   }
 
   private static GerritClientData feedbackClientData() throws IOException {
+    return feedbackClientData(FEEDBACK_COMMENTS);
+  }
+
+  private static GerritClientData feedbackClientData(String resource) throws IOException {
     FeedbackCommentsFixture fixture =
-        getGson().fromJson(readTestResource(FEEDBACK_COMMENTS), FeedbackCommentsFixture.class);
+        getGson().fromJson(readTestResource(resource), FeedbackCommentsFixture.class);
     HashMap<String, GerritComment> commentsById = new HashMap<>();
     fixture.allComments.forEach(comment -> commentsById.put(comment.getId(), comment));
     return new GerritClientData(
@@ -594,6 +714,7 @@ public class LangChainSingleAgentConcernWorkflowTest {
     private ChangeSetData feedbackData;
     private String concernReviewResponse = CONCERN_REVIEW_RESPONSE;
     private String feedbackResponse = FEEDBACK_RESPONSE;
+    private boolean existingReviewContext;
 
     private TestClient() {
       this(null);
@@ -601,6 +722,11 @@ public class LangChainSingleAgentConcernWorkflowTest {
 
     private TestClient(GerritClient gerritClient) {
       super(configuration(), null, gerritClient, null);
+    }
+
+    @Override
+    protected boolean hasExistingReviewContext(ChangeSetData changeSetData) {
+      return existingReviewContext;
     }
 
     @Override

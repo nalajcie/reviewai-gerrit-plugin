@@ -55,6 +55,23 @@ To add the following content, please edit the `project.config` file in `refs/met
     ...
 ```
 
+### AI Review Permission
+
+ReviewAI uses Gerrit's native **AI Review** permission for the specific change. On Gerrit 3.15, grant this permission
+to the intended groups on the destination branches through the project's Access settings, or inherit the grant
+from a parent project. By default, without an applicable grant, REST requests are rejected and automatic reviews
+are skipped.
+For event-triggered reviews, the permission is checked for the comment author or patch set uploader.
+
+Gerrit's `GerritBackendFeature__allow_ai_review_for_registered_users` feature flag also applies to ReviewAI through
+the native permission backend. Events whose author cannot be resolved and failed permission checks do not start
+reviews.
+
+On Gerrit 3.14 (fork) the same native check applies, with Gerrit 3.14's default-allow model for `aiReview`: without
+any `aiReview` rule everyone may use it; once an ALLOW rule applies to the branch, only the allowed groups may; DENY
+and BLOCK rules are honoured in both cases. In a review group (`topicReviewScope = SUBMITTED_TOGETHER`), a member is
+reviewed only when the event user may AI-review that member's change; otherwise it is context only.
+
 ### Secure Configuration
 
 Please ensure **strict control over the access permissions of `refs/meta/config`** if sensitive information such as
@@ -224,6 +241,55 @@ Budgets are checked before a request starts, so a single large request can take 
 estimate is not an invoice; see [Telemetry](telemetry.md#cost-calculation). Administrators can read the current spend
 from the [usage endpoint](telemetry.md#ai-usage-endpoint).
 
+## Per-Agent Models
+
+Use `aiAgentModels` in `gerrit.config` or a project's `project.config` to assign a provider/model to a review role:
+
+```ini
+[plugin "reviewai-gerrit-plugin"]
+    aiModels = OpenAI/<review-model>
+    aiModels = Gemini/<security-model>
+    aiModels = DeepSeek/<commit-message-model>
+    aiModelsDefault = OpenAI/<review-model>
+    aiAgentModels = SECURITY=Gemini/<security-model>
+    aiAgentModels = COMMIT_MESSAGE=DeepSeek/<commit-message-model>
+```
+
+The model names in this example are placeholders. Each assigned route must appear in the effective `aiModels` list;
+credentials continue to use `aiTokens`. Unknown roles, malformed routes, and duplicate assignments for a role within
+one configuration scope are errors detected before model execution.
+
+Supported roles are `CODE`, `COMMIT_MESSAGE`, `CORRECTNESS`, `TESTABILITY`, `CODE_QUALITY`, `DOCUMENTATION`, `SECURITY`,
+`ROUTER`, `FEEDBACK_CLASSIFIER`, `TRIAGE`, `CONSOLIDATION`, `HISTORICAL_REPETITION`, `CONFLICT_RESOLUTION`, and
+`VERIFICATION`. `CODE` covers the combined reviewer in `SINGLE_AGENT` mode and the Patch Set reviewer in `SCOPED_AGENTS`
+mode. An assignment only affects roles invoked by the selected specialization level. Specialist assignments also apply
+when that reviewer reassesses stored concerns or finds new issues; concern ownership remains independent of the model.
+
+Project assignments override global assignments by role, retaining assignments for other roles. To make a role inherit
+the request's model instead of a global assignment, configure `aiAgentModels = SECURITY=REQUEST` in the project.
+Unassigned roles also inherit the request's selected model, which falls back to `aiModelsDefault`. Assignments are
+captured when the review client is created and applied independently within each parallel invocation and its tool loop.
+Token estimators use each provider's fixed estimator model and are cached separately by provider.
+
+In the Development build, Dynamic Configuration accepts assignments as a JSON array:
+
+```text
+/configure --aiAgentModels=["SECURITY=Gemini/<configured-model>","COMMIT_MESSAGE=REQUEST"]
+```
+
+Replace the model placeholder with a route from `aiModels`. Use `/configure --reset --aiAgentModels` to remove the
+change's dynamic assignments and return to the static configuration.
+
+When `aiAgentModels` has assignments, the sidebar's model menu contains one entry showing the current request model
+and the distinct customized models. Assignments using `REQUEST` inherit the current model and add no extra model to
+the list. Clearing the assignments restores the normal model choices. Invalid assignments appear as a configuration
+error in the menu, keeping the sidebar available to correct the configuration.
+
+Conversational replies and suggestion generation continue using the request's selected model; the router
+may use its own assignment and reconstructs its context for each call. Review steps preceding suggestion generation can
+use agent assignments. A custom `aiDomain` still applies to every selected provider, so leave it unset when using different
+providers' standard endpoints.
+
 ## Conditional AI Review Trigger
 
 `aiReviewApplicableIf` delays automatic AI review until a Gerrit submit-requirement expression matches the change.
@@ -322,8 +388,9 @@ repository is reviewed on its own, so the AI never sees the other half of such a
   to. The ON_DEMAND tools resolve prefixed paths to that member's repository at its current Patch Set.
 - Gitlink updates are kept and rendered as `submodule <path>: <old> -> <new>`, followed by
   `(= change <N> in <project>)` when the new commit is the current revision of another member.
-- The merged patch is first fitted to `patchContextBudgetLines` (when set). When it still exceeds `maxReviewLines`,
-  each reviewable member is reviewed on its own, the triggering change first, with the member list prepended and the
+- The merged patch is fitted to `patchContextBudgetLines` (when set). When the members it carries in full change more
+  lines than `maxReviewLines` (added and removed lines, counted like for a single change), each reviewable member is
+  reviewed on its own, the triggering change first, with the member list prepended and the
   other members as context. A member whose review fails does not stop the others. The review message says so.
 - Each member section starts with `ReviewAI origin: <prefix>` and `Commit message path: <prefix>COMMIT_MSG`.
   Commit-message replies are published on the member of that path. A reply with a plain `/COMMIT_MSG` goes to the member
@@ -342,6 +409,8 @@ repository is reviewed on its own, so the AI never sees the other half of such a
   If unset or not found in the expanded `aiModels` list, the first available provider/model route is used.
 - `aiPricing`: Repeatable exact provider/model pricing override used by estimated-cost telemetry. See
   [AI Pricing Overrides](#ai-pricing-overrides).
+- `aiAgentModels`: Repeatable `ROLE=provider/model` assignment for review agents. Unassigned roles use the request's
+  selected model, falling back to `aiModelsDefault`. See [Per-Agent Models](#per-agent-models).
 - `aiBudgetDailyUsd`, `aiBudgetMonthlyUsd`, `aiBudgetProjectMonthlyUsd`: Optional estimated-cost budgets in USD. See
   [AI Budgets](#ai-budgets).
 - `aiTokens`: Provides provider tokens. Configure these as `OpenAI/{token}`, `DeepSeek/{token}`,
@@ -475,14 +544,18 @@ generatedFilePattern = **/*.pb.c
 - `aiFullFileReview`: Enabled by default. Activating this option sends both unchanged lines and changes to AI for
   review, offering additional context information. Deactivating it (set to false) results in only the changed lines
   being submitted for review.
-- `maxReviewLines`: The default value is 1000. This sets a limit on the number of lines of code included in the review.
+- `maxReviewLines`: The default value is 1000. This sets a limit on the number of changed lines a review may
+  cover — the lines a change adds or removes, counted across the whole change. Diff headers, hunk headers and
+  unchanged context lines are not counted, so a change spanning many files is measured by what it changes rather
+  than by how many files it touches. On a re-review of a change, the limit applies to the changes since the last
+  review, since that is what the review reads.
 - `patchContextLines`: The default value is 3. This sets how many unchanged context lines are included around each
   changed hunk in the patch passed to AI. Set it to 0 to include only changed lines.
 - `patchFullFileMaxBytes` (fork): The default value is 0 (off). Changed text files up to this size (bytes of the new
   version) are included in the patch with their whole content as context, so the model does not have to fetch them
   with `get_content`; larger files keep `patchContextLines`. The `get_content` tool description says so, and a
-  `get_content` call for such a file returns a note pointing to the patch. Note that the context lines count towards
-  `maxReviewLines`. (`aiFullFileReview` only affects the Gerrit diff used to place comments, not the patch sent to
+  `get_content` call for such a file returns a note pointing to the patch. The context lines do not count towards
+  `maxReviewLines`, which counts changed lines only; `patchContextBudgetLines` bounds them. (`aiFullFileReview` only affects the Gerrit diff used to place comments, not the patch sent to
   the model.) Whole files are for the code reviewer: the `SCOPED_AGENTS` commit-message agent and its follow-up stages
   get the hunks with `patchContextLines` of context, since a commit message is judged from what changed (it got up to
   140k input tokens per request with whole files).
@@ -490,7 +563,7 @@ generatedFilePattern = **/*.pb.c
   (with whole files from `patchFullFileMaxBytes`) is longer, files get less context around their hunks, file by file,
   the file that saves the most lines first: 25 lines, then 10, then `patchContextLines`, until the patch fits.
   Changed lines are never dropped. The patch then starts with a note listing the shortened files, `get_content`
-  returns them, and `maxReviewLines` applies to the fitted patch. The same budget applies to the incremental patch of a
+  returns them. (`maxReviewLines` counts changed lines, which fitting never drops.) The same budget applies to the incremental patch of a
   follow-up review. Every review message ends with what was sent, for example
   `Sent to the AI: the merged patch of 3 changes, 14 changed files in 2728 patch lines (about 22k tokens); changed
   files up to 64 KB with their whole content, and to fit the budget of 3000 lines (patchContextBudgetLines) 4 files
@@ -547,6 +620,8 @@ codeContextProject = platform/headers:release-2.0
   descriptions tell the model which scope applies. `get_content` can read any file in both scopes; binary files are
   reported without content and text is cut at 64 KiB. Within one request, a `get_content` or `grep` on a file that
   `get_content` already returned whole is answered with a pointer to that earlier result instead of a new one.
+  A `grep` call may pass upstream's `scope` argument (`change` or `project`) to override this setting for that call;
+  the fork's tool description does not advertise it, so the model normally uses the configured scope.
 - `aiReviewUsageInMessage` (fork): When `true`, the review message ends with one line listing the models, the number of
   AI requests, the input and output tokens (thinking included) and the estimated cost of that review. A review group
   reports it once. The default value is `false`.

@@ -95,7 +95,8 @@ public class InlineCode {
       int lastLine = newContent.size() - 1;
       if (line_num > lastLine) {
         line = newContent.get(lastLine);
-        log.debug("Returning the last line due to index out of bounds: {} > {}", line_num, lastLine);
+        log.debug(
+            "Returning the last line due to index out of bounds: {} > {}", line_num, lastLine);
       } else {
         log.warn("Could not extract line #{} from the code", line_num);
       }

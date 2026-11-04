@@ -21,7 +21,7 @@
 | `commitMessageReviewTools = false` | The commit-message agent answers in one request, without tools; with them it could spend all its tool rounds reading sources. |
 | Repeated tool calls | A `get_content` or `grep` on a file that `get_content` already returned whole gets a pointer to that result: the model ran 9 searches in a file it already had. |
 | `patchFullFileMaxBytes` | Changed text files up to this size go into the patch with their whole content, instead of `patchContextLines` around each hunk; `get_content` for them points back to the patch. Off by default. The model otherwise saw 3 lines around each hunk and spent its tool rounds fetching the changed files. |
-| `patchContextBudgetLines` | Context gating: a line budget for the patch sent to the AI. Above it, the file whose shortening saves the most lines gets 25, then 10, then `patchContextLines` lines of context (whole files stay whole while the patch fits); changed lines are never dropped. The patch lists the shortened files and `get_content` returns them; `maxReviewLines` applies to the fitted patch, also for review groups. Every review message and the Review Agent panel say what was sent ("Sent to the AI: the merged patch of 4 changes, 7 changed files in 1447 patch lines (about 8.7k tokens); …"). Off by default. On 50 real review groups a 3000-line budget cut the patch lines by 40 % (groups over 5000 lines: 12 → 5). See [patchContextBudgetLines](docs/configuration.md#optional-parameters). |
+| `patchContextBudgetLines` | Context gating: a line budget for the patch sent to the AI. Above it, the file whose shortening saves the most lines gets 25, then 10, then `patchContextLines` lines of context (whole files stay whole while the patch fits); changed lines are never dropped. The patch lists the shortened files and `get_content` returns them. `maxReviewLines` counts changed lines (upstream 4.2.2), so the budget, not `maxReviewLines`, bounds the context sent. Every review message and the Review Agent panel say what was sent ("Sent to the AI: the merged patch of 4 changes, 7 changed files in 1447 patch lines (about 8.7k tokens); …"). Off by default. On 50 real review groups a 3000-line budget cut the patch lines by 40 % (groups over 5000 lines: 12 → 5). See [patchContextBudgetLines](docs/configuration.md#optional-parameters). |
 | `aiReviewedLabel`, `aiReviewedLabelValue` | Votes a label (e.g. `AI-Review+1`) on every change a review completed, every member of a review group included; with a `copyCondition` limited to trivial rebases it shows which patch sets the AI has not seen. A refused vote does not lose the review. Deferred and group reviews skip patch sets that carry the vote, so CI voting `Verified` again does not repeat a review. |
 | context-only group members | Automatic reviews send a review group member that is only context (already reviewed, or in a project without review) as a list of its changed files with line counts instead of its diff; `get_content` still reads them. `/review --topic` sends them in full. |
 | `reviewGroupSplitSingleProject` | Reviews a review group that lies in one project (a relation chain) change by change instead of as one merged patch; cross-project groups stay merged, and with `reviewGroupSplitMinChangedLines` only chains with more changed lines than that are split. Merged reviews of an 8-change chain reported findings only on its first change. Merged reviews now also ask the model to review every member with the same care. |
@@ -32,7 +32,7 @@
 | `/help` | Lists only the commands the user can run in this build and role. |
 | Review Agent chat | Waits up to 10 minutes for an answer (was 2). An answer that is still running when the panel stops waiting is filled in when the conversation is opened again. Notes from the running review (what is sent to the AI, a group reviewed change by change) are shown at once and add up; a review dropped for a newer patch set says so. When the answer is in, the change view reloads (Gerrit's `reload` event), so new comments and votes show without a page reload. |
 | review without comments | Says what was reviewed and on which patch set ("ReviewAI reviewed the code and the commit message of patch set 11 and found no new issues."), instead of "No update to show for this Change Set", so nobody requests the same review again. A review whose only comments are on the commit message also says the code had no new issues; "Review With Related Changes" on a change without related changes says only it was reviewed. |
-| group review over `maxReviewLines` | A review group still too long after `patchContextBudgetLines` is reviewed change by change (each with the others as context), and the review messages say so; a failing member does not stop the others. |
+| group review over `maxReviewLines` | A review group whose members change more lines than `maxReviewLines` is reviewed change by change (each with the others as context), and the review messages say so; a failing member does not stop the others. |
 | requested reviews | `/review` runs also where `aiReviewPatchSet = false` and on WIP changes; when it cannot run (disabled author, merge commit) it posts why instead of "No update to show". |
 | Maven dev build | `mvn -Pdev package` builds the development variant (`DevModule`: `/show`, `/directives`, `/configure`, `--debug`). |
 
@@ -110,18 +110,23 @@ For commercial support, please contact Amarula Solutions at https://www.amarulas
 
 ### Build
 
-This version requires JDK 21 and Bazel. From the Gerrit checkout, link the plugin Bazel dependencies, update the module
+Bazel builds use the API and Java toolchain configured by the Gerrit source checkout. Use a checkout matching the
+Gerrit version you plan to deploy to, such as Gerrit 3.14.2 with Java 21 or Gerrit 3.15.0-rc1 with Java 25.
+With the plugin under `plugins/reviewai-gerrit-plugin` in that checkout, link its Bazel dependencies, update the module
 lockfile, and build the production plugin:
 
 ```bash
-cd gerrit/plugins
+cd /path/to/gerrit/plugins
 rm external_plugin_deps.MODULE.bazel
 ln -s reviewai-gerrit-plugin/external_plugin_deps.MODULE.bazel external_plugin_deps.MODULE.bazel
 
 cd ..
-bazel mod deps --lockfile_mode=update
-bazelisk build plugins/reviewai-gerrit-plugin:reviewai-gerrit-plugin
+bazelisk mod deps --lockfile_mode=update
+bazelisk build //plugins/reviewai-gerrit-plugin:reviewai-gerrit-plugin
 ```
+
+Run Bazel builds and tests from the Gerrit checkout root, so they use Gerrit's workspace and toolchain
+settings. To target another Gerrit version, use a checkout of that version.
 
 The generated JAR is available under Gerrit's `bazel-bin/plugins/reviewai-gerrit-plugin/` directory. See
 [Development and Debugging](docs/development.md) for the development build and test commands.

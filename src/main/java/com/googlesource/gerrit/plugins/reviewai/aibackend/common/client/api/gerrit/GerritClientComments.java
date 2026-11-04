@@ -47,7 +47,10 @@ import com.googlesource.gerrit.plugins.reviewai.interfaces.aibackend.common.clie
 import com.googlesource.gerrit.plugins.reviewai.interfaces.aibackend.common.client.code.context.ICodeContextPolicy;
 import com.googlesource.gerrit.plugins.reviewai.listener.EventBuildFeatures;
 import com.googlesource.gerrit.plugins.reviewai.localization.Localizer;
+import com.googlesource.gerrit.plugins.reviewai.permissions.AiAction;
 import com.googlesource.gerrit.plugins.reviewai.permissions.AiRole;
+import com.googlesource.gerrit.plugins.reviewai.permissions.AiRolePolicy;
+import com.googlesource.gerrit.plugins.reviewai.settings.Settings;
 import com.googlesource.gerrit.plugins.reviewai.utils.TimeUtils;
 import java.util.*;
 import lombok.Getter;
@@ -318,6 +321,7 @@ public class GerritClientComments extends GerritClientAccount {
         log.debug("Processing comment: {}", commentMessage);
         boolean isAddressedToBot = messageParser.isBotAddressed(commentMessage);
         boolean isReplyInAssistantThread = isReplyInAssistantThread(latestComment);
+        boolean isDisagreement = latestComment.isDisagreement();
         boolean isResolved = latestComment.isResolved();
         boolean addressesProjectUser =
             !isAddressedToBot
@@ -328,8 +332,12 @@ public class GerritClientComments extends GerritClientAccount {
                     authorUsername,
                     config.getGerritUserName(),
                     change.getBranchNameKey());
+        // Gerrit's Disagree action resolves the thread while replying to the AI comment.
         boolean isAddressed =
-            isAddressedToBot || (isReplyInAssistantThread && !isResolved && !addressesProjectUser);
+            isAddressedToBot
+                || (isReplyInAssistantThread
+                    && (!isResolved || isDisagreement)
+                    && !addressesProjectUser);
         log.debug(
             "Comment routing: id={}, parentId={}, botMention={}, aiAncestor={}, resolved={}, "
                 + "projectUserMention={}, addressed={}",
@@ -341,6 +349,14 @@ public class GerritClientComments extends GerritClientAccount {
             addressesProjectUser,
             isAddressed);
         if (isAddressed) {
+          latestComment.setPreserveResolvedThread(
+              isReplyInAssistantThread && isDisagreement && isResolved);
+          if (isReplyInAssistantThread
+              && isDisagreement
+              && AiRolePolicy.isAllowed(userRole, AiAction.USE_MODERATOR_FEATURES)) {
+            commentMessage = Settings.AI_REQUEST_DISMISS_CONCERN;
+            latestComment.setMessage(commentMessage);
+          }
           addressedComments.add(latestComment);
           if (messageParser.parseCommands(commentMessage)) {
             log.debug("Comment {} was handled as a command", latestComment.getId());

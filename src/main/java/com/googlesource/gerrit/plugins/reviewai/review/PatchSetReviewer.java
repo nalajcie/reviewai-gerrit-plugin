@@ -17,7 +17,15 @@
 
 package com.googlesource.gerrit.plugins.reviewai.review;
 
+import static com.googlesource.gerrit.plugins.reviewai.review.PatchSetConcernHandler.detachedConcernIds;
+import static com.googlesource.gerrit.plugins.reviewai.review.PatchSetConcernHandler.isDetachedConcern;
+
+import com.google.gerrit.extensions.api.changes.ChangeApi;
+import com.google.gerrit.extensions.api.changes.NotifyHandling;
+import com.google.gerrit.extensions.api.changes.ReviewInput;
+import com.google.gerrit.extensions.api.changes.ReviewResult;
 import com.google.gerrit.server.config.CanonicalWebUrl;
+import com.google.gerrit.server.util.ManualRequestContext;
 import com.google.inject.Inject;
 import com.google.inject.Provider;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritChange;
@@ -28,10 +36,8 @@ import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.messages
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.messages.review.RepeatedCommentReferenceFormatter;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.patch.PatchContextBudget;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.patch.comment.GerritCommentRange;
-import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.patch.filename.FilenameSanitizer;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.api.ai.AiReplyItem;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.api.ai.AiResponseContent;
-import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.api.gerrit.GerritCodeRange;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.api.gerrit.GerritComment;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.api.gerrit.GerritPermittedVotingRange;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.ChangeSetData;
@@ -42,13 +48,17 @@ import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
 import com.googlesource.gerrit.plugins.reviewai.data.ChangeSetDataHandler;
 import com.googlesource.gerrit.plugins.reviewai.data.ReviewConcernPublisher;
 import com.googlesource.gerrit.plugins.reviewai.errors.exceptions.AiRequestSupersededException;
+import com.googlesource.gerrit.plugins.reviewai.errors.exceptions.GerritReviewException;
+import com.googlesource.gerrit.plugins.reviewai.errors.exceptions.StalePatchSetException;
 import com.googlesource.gerrit.plugins.reviewai.interfaces.aibackend.common.client.api.ai.IAiClient;
 import com.googlesource.gerrit.plugins.reviewai.listener.AiReviewApplicabilityChecker;
 import com.googlesource.gerrit.plugins.reviewai.localization.Localizer;
 import com.googlesource.gerrit.plugins.reviewai.localization.SystemMessageFormatter;
 import com.googlesource.gerrit.plugins.reviewai.review.topic.ReviewGroupMember;
 import com.googlesource.gerrit.plugins.reviewai.review.topic.TopicReviewReplyMapper;
+import com.googlesource.gerrit.plugins.reviewai.utils.DiffStats;
 import java.util.*;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -57,7 +67,7 @@ import lombok.extern.slf4j.Slf4j;
 public class PatchSetReviewer {
   private static final String SPLIT_REVIEW_MSG =
       "Too many changes. Please consider splitting into patches smaller "
-          + "than %s lines for review.";
+          + "than %s changed lines for review.";
 
   private final Configuration config;
   private final GerritClient gerritClient;
@@ -71,6 +81,7 @@ public class PatchSetReviewer {
   private final TopicPatchSetReviewer topicPatchSetReviewer;
   private final TopicReviewReplyMapper topicReviewReplyMapper;
   private final ReviewConcernPublisher reviewConcernPublisher;
+  private final PatchSetConcernHandler concernHandler;
   private final ReviewFeedbackLifecycle reviewFeedbackLifecycle;
   private final AiReviewApplicabilityChecker aiReviewApplicabilityChecker;
   private final CodeContextProjectResolver codeContextProjectResolver;
@@ -102,6 +113,8 @@ public class PatchSetReviewer {
     this.localizer = localizer;
     this.conversationRecorder = conversationRecorder;
     this.reviewConcernPublisher = reviewConcernPublisher;
+    this.concernHandler =
+        new PatchSetConcernHandler(gerritClient, changeSetData, reviewConcernPublisher, localizer);
     this.reviewFeedbackLifecycle = reviewFeedbackLifecycle;
     this.aiReviewApplicabilityChecker = aiReviewApplicabilityChecker;
     this.codeContextProjectResolver = codeContextProjectResolver;
@@ -120,12 +133,15 @@ public class PatchSetReviewer {
   }
 
   public void review(GerritChange change, boolean includeAiFailureDetails) throws Exception {
+    changeSetData.setReviewChange(change);
+    changeSetData.setReviewPublished(false);
     log.debug("Starting review process for change: {}", change.getFullChangeId());
     gerritClient.requireCurrentRevision(change);
     reviewBatches = new ArrayList<>();
     reviewScores = new ArrayList<>();
     changeSetData.setReviewRepeatedCommentsMessage(null);
     changeSetData.setReviewContextSummary(null);
+    changeSetData.setReviewDetachedConcernsMessage(null);
     reviewFeedbackLifecycle.reset(changeSetData);
     if (!changeSetData.shouldRequestAiReview()) {
       log.debug(
@@ -138,6 +154,7 @@ public class PatchSetReviewer {
     String patchSet = gerritClient.getPatchSet(change);
     prepareConcernContext(change);
     if (shouldSkipAiReviewForEmptyPatchSet(change)) {
+      detachPreviousConcernsForEmptyPatchSet(change);
       changeSetData.setReviewSystemMessage(
           SystemMessageFormatter.getLocalizedMessage(localizer, "message.review.skipped"));
       log.debug(
@@ -154,7 +171,7 @@ public class PatchSetReviewer {
 
     AiResponseContent reviewReply = null;
     try {
-      reviewReply = getReviewReply(change, withReviewGroupHeader(patchSet));
+      reviewReply = getReviewReply(change, withReviewGroupHeader(patchSet), patchSet);
       log.debug("AI final response: {}", reviewReply);
     } catch (AiRequestSupersededException e) {
       reviewFeedbackLifecycle.release(change, feedbackSession, e);
@@ -184,19 +201,19 @@ public class PatchSetReviewer {
       return;
     }
     if (reviewReply != null) {
+      detachConcernsWithoutFiles(reviewReply, change);
       reviewBatches = retrieveReviewBatches(reviewReply, change);
     }
     Integer reviewScore = getReviewScore(change, reviewReply);
     Map<String, String> publishedCommentIdsByConcern;
     try {
+      GerritClientReview reviewClient = reviewClientFor(change);
       publishedCommentIdsByConcern =
-          clientReviewProvider
-              .get()
-              .setReviewAndGetPublishedCommentIds(
-                  change, reviewBatches, changeSetData, reviewScore, reviewReply);
+          reviewClient.setReviewAndGetPublishedCommentIds(
+              change, reviewBatches, changeSetData, reviewScore, reviewReply);
       reviewConcernPublisher.persist(reviewReply, change, publishedCommentIdsByConcern);
       reviewFeedbackLifecycle.settle(change, changeSetData, feedbackSession, reviewReply != null);
-      conversationRecorder.record(change, reviewBatches, reviewScore);
+      conversationRecorder.record(change, reviewBatches, reviewClient.getPublishedReviewScore());
     } catch (Exception e) {
       reviewFeedbackLifecycle.release(change, feedbackSession, e);
       throw e;
@@ -228,7 +245,38 @@ public class PatchSetReviewer {
     }
     ChangeSetDataHandler.update(config, change, gerritClient, changeSetData, localizer);
     reviewFeedbackLifecycle.peek(change, changeSetData);
-    getReviewReply(change, withReviewGroupHeader(patchSet));
+    getReviewReply(change, withReviewGroupHeader(patchSet), patchSet);
+  }
+
+  /** Publishes failure feedback only when the review has not already been accepted by Gerrit. */
+  public void reportReviewFailure(GerritChange requestedChange) {
+    if (changeSetData.isReviewPublished() || Thread.currentThread().isInterrupted()) {
+      return;
+    }
+    GerritChange failedChange =
+        Optional.ofNullable(changeSetData.getReviewChange()).orElse(requestedChange);
+    try (ManualRequestContext ignored = config.openRequestContext()) {
+      changeSetData.getAiRequestCancellation().throwIfSupersessionRequested();
+      ChangeApi changeApi = failedChange.getChangeApi(config);
+      failedChange.requireCurrentRevision(changeApi);
+      ReviewInput input = ReviewInput.create();
+      input.message(
+          SystemMessageFormatter.getLocalizedErrorMessage(localizer, "message.review.failed"));
+      input.notify = NotifyHandling.NONE;
+      ReviewResult result = failedChange.getRevisionApi(changeApi).review(input);
+      if (result.error != null && !result.error.isEmpty()) {
+        throw new GerritReviewException(result.error);
+      }
+    } catch (StalePatchSetException | AiRequestSupersededException e) {
+      log.debug(
+          "Skipping failure feedback for superseded review {}", failedChange.getFullChangeId());
+    } catch (Exception e) {
+      if (e instanceof InterruptedException) {
+        Thread.currentThread().interrupt();
+      }
+      log.warn(
+          "Could not publish review failure feedback for {}", failedChange.getFullChangeId(), e);
+    }
   }
 
   private void prepareConcernContext(GerritChange change) throws Exception {
@@ -240,6 +288,10 @@ public class PatchSetReviewer {
       changeSetData.setIncrementalPatchSet(gerritClient.getIncrementalPatchSet(change));
     }
     reviewFeedbackLifecycle.loadMemory(change, changeSetData);
+  }
+
+  void detachPreviousConcernsForEmptyPatchSet(GerritChange change) {
+    concernHandler.detachPreviousConcernsForEmptyPatchSet(change);
   }
 
   public void reviewTopic(List<GerritChange> changes, boolean includeAiFailureDetails)
@@ -285,10 +337,13 @@ public class PatchSetReviewer {
       String topicFilenamePrefix,
       List<Double> topicReviewScores)
       throws Exception {
+    changeSetData.setReviewChange(change);
+    changeSetData.setReviewPublished(false);
     reviewBatches = new ArrayList<>();
     reviewScores = new ArrayList<>();
     changeSetData.setReviewNoticeMessage(null);
     changeSetData.setReviewRepeatedCommentsMessage(null);
+    changeSetData.setReviewDetachedConcernsMessage(null);
     gerritClient.retrievePatchSetInfo(change);
     gerritClient.getPatchSet(change);
     commentProperties = gerritClient.getClientData(change).getCommentProperties();
@@ -302,53 +357,39 @@ public class PatchSetReviewer {
             ? null
             : getReviewScore(
                 change, topicReviewScores == null ? reviewScores : topicReviewScores, reviewReply);
+    GerritClientReview reviewClient = reviewClientFor(change);
     Map<String, String> publishedCommentIdsByConcern =
-        clientReviewProvider
-            .get()
-            .setReviewAndGetPublishedCommentIds(
-                change, reviewBatches, changeSetData, reviewScore, reviewReply);
+        reviewClient.setReviewAndGetPublishedCommentIds(
+            change, reviewBatches, changeSetData, reviewScore, reviewReply);
     reviewConcernPublisher.persist(reviewReply, change, publishedCommentIdsByConcern);
-    conversationRecorder.record(change, reviewBatches, reviewScore);
+    conversationRecorder.record(change, reviewBatches, reviewClient.getPublishedReviewScore());
   }
 
-  private void setCommentBatchMap(ReviewBatch batchMap, Integer batchID) {
-    if (commentProperties != null && batchID < commentProperties.size()) {
-      GerritComment commentProperty = commentProperties.get(batchID);
-      if (commentProperty != null) {
-        batchMap.setId(commentProperty.getId());
-        batchMap.setFilename(commentProperty.getFilename());
-        batchMap.setLine(commentProperty.getLine());
-        if (commentProperty.getRange() != null) {
-          batchMap.setRange(commentProperty.getRange());
-        }
-      }
-    }
+  void detachConcernsWithoutFiles(AiResponseContent reviewReply, GerritChange change) {
+    concernHandler.detachConcernsWithoutFiles(reviewReply, change);
   }
 
-  private void setPatchSetReviewBatchMap(ReviewBatch batchMap, AiReplyItem replyItem) {
-    if (gerritCommentRange == null) {
-      return;
-    }
-    Optional<GerritCodeRange> optGerritCommentRange =
-        gerritCommentRange.getGerritCommentRange(replyItem);
-    if (optGerritCommentRange.isPresent()) {
-      GerritCodeRange gerritCodeRange = optGerritCommentRange.get();
-      batchMap.setFilename(replyItem.getFilename());
-      batchMap.setLine(gerritCodeRange.getStartLine());
-      batchMap.setRange(gerritCodeRange);
-    }
+  void detachConcernsWithoutFiles(
+      AiResponseContent reviewReply, GerritChange change, Predicate<String> fileInRevision) {
+    concernHandler.detachConcernsWithoutFiles(reviewReply, change, fileInRevision);
   }
 
-  private List<ReviewBatch> retrieveReviewBatches(
-      AiResponseContent reviewReply, GerritChange change) {
+  private GerritClientReview reviewClientFor(GerritChange change) {
+    return ReviewCommentAnchoring.prepareClient(clientReviewProvider.get(), gerritClient, change);
+  }
+
+  List<ReviewBatch> retrieveReviewBatches(AiResponseContent reviewReply, GerritChange change) {
     return retrieveReviewBatches(reviewReply, change, null);
   }
 
   private List<ReviewBatch> retrieveReviewBatches(
       AiResponseContent reviewReply, GerritChange change, String topicFilenamePrefix) {
     List<ReviewBatch> batches = new ArrayList<>();
-    FilenameSanitizer filenameSanitizer = new FilenameSanitizer(gerritClient, change);
+    concernHandler.setDetachedConcernsMessage(reviewReply, change, topicFilenamePrefix);
+    ReviewCommentAnchoring commentAnchoring =
+        new ReviewCommentAnchoring(gerritClient, change, commentProperties, gerritCommentRange);
     List<AiReplyItem> filteredRepeatedReplyItems = new ArrayList<>();
+    Set<String> detachedConcernIds = detachedConcernIds(reviewReply);
     List<String> debugDetails = new ArrayList<>();
     log.debug("Retrieving review batches for change: {}", change.getFullChangeId());
     if (reviewReply.getMessageContent() != null && !reviewReply.getMessageContent().isEmpty()) {
@@ -363,6 +404,9 @@ public class PatchSetReviewer {
         continue;
       }
       replyItem = topicReplyItem.get();
+      if (isDetachedConcern(replyItem, detachedConcernIds)) {
+        continue;
+      }
       String reply = replyItem.getReply();
       Double score = replyItem.getScore();
       boolean isIrrelevant = isIrrelevantReply(replyItem);
@@ -376,7 +420,9 @@ public class PatchSetReviewer {
       if (hiddenByReplyFilter && replyItem.isRepeated() && !isIrrelevant) {
         filteredRepeatedReplyItems.add(replyItem);
       }
-      if (isScoredReply(replyItem, isIrrelevant) && score != null) {
+      if (isScoredReply(replyItem, isIrrelevant)
+          && score != null
+          && !isDetachedConcern(replyItem, detachedConcernIds)) {
         log.debug("Score added: {}", score);
         reviewScores.add(score);
       }
@@ -388,12 +434,7 @@ public class PatchSetReviewer {
       }
       ReviewBatch batchMap = new ReviewBatch(reply);
       batchMap.setConcernId(replyItem.getConcernId());
-      if (change.getIsCommentEvent() && replyItem.getId() != null) {
-        setCommentBatchMap(batchMap, replyItem.getId());
-      } else {
-        filenameSanitizer.sanitizeFilename(replyItem);
-        setPatchSetReviewBatchMap(batchMap, replyItem);
-      }
+      commentAnchoring.anchor(batchMap, replyItem, reviewReply);
       batches.add(batchMap);
       log.debug("Added review batch from reply item: {}", batchMap);
     }
@@ -409,10 +450,13 @@ public class PatchSetReviewer {
       return List.of();
     }
     List<Double> scores = new ArrayList<>();
+    Set<String> detachedConcernIds = detachedConcernIds(reviewReply);
     for (AiReplyItem replyItem : reviewReply.getReplies()) {
       boolean isIrrelevant = isIrrelevantReply(replyItem);
       Double score = replyItem.getScore();
-      if (isScoredReply(replyItem, isIrrelevant) && score != null) {
+      if (isScoredReply(replyItem, isIrrelevant)
+          && score != null
+          && !isDetachedConcern(replyItem, detachedConcernIds)) {
         scores.add(score);
       }
     }
@@ -427,16 +471,38 @@ public class PatchSetReviewer {
   }
 
   AiResponseContent getReviewReply(GerritChange change, String patchSet) throws Exception {
+    return getReviewReply(change, patchSet, patchSet);
+  }
+
+  /**
+   * Generates the review reply, refusing when the change is larger than the configured limit.
+   *
+   * <p>The size is the number of changed lines, not the number of lines of patch: see {@link
+   * DiffStats#changedLines(String)} for why the difference matters.
+   *
+   * @param sizeReference the patch whose size decides whether the review runs. On a re-review the
+   *     delta is measured instead, because that is what the review reasons about — the full patch
+   *     of a change under review since an earlier patch set is mostly history by then. A topic
+   *     review passes the largest of its changes, because the limit applies to a change rather than
+   *     to a topic: an author can split a change, not a topic.
+   */
+  AiResponseContent getReviewReply(GerritChange change, String patchSet, String sizeReference)
+      throws Exception {
     log.debug("Generating review reply for patch set.");
+    String measured = changeSetData.getIncrementalPatchSet();
+    if (measured == null || measured.isBlank()) {
+      measured = sizeReference;
+    }
+    int changedLines = DiffStats.changedLines(measured);
     PatchContextBudget.Result fitted = fitToContextBudget(change, patchSet);
     patchSet =
         fitted.shortened()
             ? ReviewContextSummary.patchNote(fitted) + "\n\n" + fitted.patch()
             : fitted.patch();
-    if (fitted.lines() > config.getMaxReviewLines()) {
+    if (changedLines > config.getMaxReviewLines()) {
       log.warn(
-          "Patch set too large for review, size: {}, max allowed: {}",
-          fitted.lines(),
+          "Change too large for review, changed lines: {}, max allowed: {}",
+          changedLines,
           config.getMaxReviewLines());
       changeSetData.setReviewSystemMessage(
           String.format(SPLIT_REVIEW_MSG, config.getMaxReviewLines()));

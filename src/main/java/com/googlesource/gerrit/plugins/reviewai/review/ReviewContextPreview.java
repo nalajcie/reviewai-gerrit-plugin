@@ -16,6 +16,7 @@
 
 package com.googlesource.gerrit.plugins.reviewai.review;
 
+import com.google.gerrit.server.CurrentUser;
 import com.google.inject.Inject;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritChange;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritClient;
@@ -60,6 +61,7 @@ public class ReviewContextPreview {
   private final PatchSetReviewer reviewer;
   private final ReviewGroupResolver reviewGroupResolver;
   private final AiReviewApplicabilityChecker applicabilityChecker;
+  private CurrentUser user;
 
   @Inject
   ReviewContextPreview(
@@ -80,6 +82,15 @@ public class ReviewContextPreview {
   }
 
   /**
+   * Checks the AI Review permission of review group members for {@code user}, as an automatic
+   * review does for the uploader of the patch set.
+   */
+  public ReviewContextPreview forUser(CurrentUser user) {
+    this.user = user;
+    return this;
+  }
+
+  /**
    * @param agent the scoped agent whose requests to build
    * @param reviewGroup whether to build the review of the change's review group, as automatic
    *     reviews do with {@code topicReviewScope = SUBMITTED_TOGETHER}; otherwise only the change
@@ -95,7 +106,9 @@ public class ReviewContextPreview {
       noteAutomaticReviewConditions(preview);
       gerritClient.retrievePatchSetInfo(change);
       if (reviewGroup && config.getTopicReviewScope() == TopicReviewScope.SUBMITTED_TOGETHER) {
-        List<ReviewGroupMember> group = reviewGroupResolver.resolve(config, gerritClient, change);
+        ReviewGroupResolver resolver =
+            user == null ? reviewGroupResolver : reviewGroupResolver.forUser(user);
+        List<ReviewGroupMember> group = resolver.resolve(config, gerritClient, change);
         group.forEach(member -> groupMembers.add(describe(member)));
         if (group.size() > 1) {
           if (!reviewGroupResolver.isApplicable(group)) {

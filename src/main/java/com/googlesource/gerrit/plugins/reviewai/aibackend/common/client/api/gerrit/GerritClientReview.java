@@ -18,6 +18,7 @@
 package com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit;
 
 import static com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.prompt.MessageSanitizer.sanitizeAiMessage;
+import static com.googlesource.gerrit.plugins.reviewai.settings.Settings.GERRIT_PATCH_SET_FILENAME;
 import static com.googlesource.gerrit.plugins.reviewai.utils.TextUtils.joinWithDoubleNewLine;
 
 import com.google.common.annotations.VisibleForTesting;
@@ -30,7 +31,9 @@ import com.google.gerrit.extensions.api.changes.ReviewInput.CommentInput;
 import com.google.gerrit.extensions.api.changes.ReviewResult;
 import com.google.gerrit.extensions.api.changes.RevisionApi;
 import com.google.gerrit.extensions.client.Comment;
+import com.google.gerrit.extensions.client.ListChangesOption;
 import com.google.gerrit.extensions.common.CommentInfo;
+import com.google.gerrit.extensions.restapi.AuthException;
 import com.google.gerrit.extensions.restapi.RestApiException;
 import com.google.gerrit.server.util.ManualRequestContext;
 import com.google.inject.Inject;
@@ -45,6 +48,7 @@ import com.googlesource.gerrit.plugins.reviewai.errors.exceptions.GerritReviewEx
 import com.googlesource.gerrit.plugins.reviewai.localization.Localizer;
 import com.googlesource.gerrit.plugins.reviewai.localization.SystemMessageFormatter;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -55,6 +59,7 @@ import java.util.Optional;
 import java.util.PriorityQueue;
 import java.util.Queue;
 import java.util.Set;
+import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -66,6 +71,15 @@ public class GerritClientReview extends GerritClientAccount {
   private final ReviewCommentRouter commentRouter = new ReviewCommentRouter();
 
   private GerritChange change;
+  @Getter private Integer publishedReviewScore;
+
+  /**
+   * Files in the revision being reviewed, used to keep comments off paths Gerrit would reject.
+   *
+   * <p>Per review, like {@link #change}: one client serves many changes. Empty means the list is
+   * unknown, and nothing is filtered - guessing there would silently drop resolutions.
+   */
+  private List<String> patchSetFiles = List.of();
 
   @VisibleForTesting
   @Inject
@@ -74,6 +88,17 @@ public class GerritClientReview extends GerritClientAccount {
     this.localizer = localizer;
     concernBinder = new PublishedCommentConcernBinder();
     log.debug("GerritClientReview initialized.");
+  }
+
+  /**
+   * Tells this client which files the revision it is about to review contains.
+   *
+   * <p>This client extends {@link GerritClientAccount}, which cannot reach the patch set client, so
+   * the list is handed in by the caller that already has it. Both publication paths set it before
+   * publishing.
+   */
+  public void setPatchSetFiles(List<String> patchSetFiles) {
+    this.patchSetFiles = patchSetFiles == null ? List.of() : List.copyOf(patchSetFiles);
   }
 
   public void setReview(
@@ -137,14 +162,24 @@ public class GerritClientReview extends GerritClientAccount {
             || !resolvedCommentIds.add(comment.id)) {
           continue;
         }
+        String filename = filenamesByCommentId.get(comment.id);
+        if (!isResolvableInCurrentRevision(filename)) {
+          // The thread lives on a file this revision no longer has. A resolution has to reply
+          // in-thread - it needs inReplyTo and unresolved=false, neither of which a patch-set-level
+          // comment supports - so there is nowhere to move it. Sending it against the vanished path
+          // makes Gerrit reject the whole review, so the resolution is skipped; the concern still
+          // leaves the ledger, and the next patch set that carries the file resolves the thread.
+          log.debug(
+              "Skipping resolution of concern on '{}': not part of the current revision", filename);
+          continue;
+        }
         CommentInput resolution = new CommentInput();
+        markAiComment(resolution);
         resolution.message = resolutionMessage(concern);
         resolution.inReplyTo = comment.id;
         resolution.line = comment.line;
         resolution.unresolved = false;
-        resolutionComments
-            .computeIfAbsent(filenamesByCommentId.get(comment.id), unused -> new ArrayList<>())
-            .add(resolution);
+        resolutionComments.computeIfAbsent(filename, unused -> new ArrayList<>()).add(resolution);
       }
       return resolutionComments;
     } catch (Exception e) {
@@ -172,6 +207,7 @@ public class GerritClientReview extends GerritClientAccount {
       throws Exception {
     log.debug("Setting review for change ID: {}", change.getFullChangeId());
     this.change = change;
+    publishedReviewScore = null;
     ReviewInput reviewInput = buildReview(reviewBatches, changeSetData, reviewScore);
     try (ManualRequestContext ignored = config.openRequestContext()) {
       ChangeApi changeApi = change.getChangeApi(config);
@@ -194,8 +230,9 @@ public class GerritClientReview extends GerritClientAccount {
       if (reviewInput.comments != null
           || reviewInput.message != null
           || reviewInput.labels != null) {
-        checkResult(postReview(revisionApi, reviewInput));
+        checkResult(postReview(changeApi, revisionApi, reviewInput));
         posted = true;
+        changeSetData.setReviewPublished(true);
       }
       for (Map.Entry<Integer, Map<String, List<CommentInput>>> replies :
           olderPatchSetReplies.entrySet()) {
@@ -206,6 +243,10 @@ public class GerritClientReview extends GerritClientAccount {
         repliesInput.notify = posted ? NotifyHandling.NONE : reviewInput.notify;
         checkResult(changeApi.revision(replies.getKey()).review(repliesInput));
         posted = true;
+        changeSetData.setReviewPublished(true);
+      }
+      if (reviewInput.labels != null && reviewInput.labels.containsKey(LabelId.CODE_REVIEW)) {
+        publishedReviewScore = reviewInput.labels.get(LabelId.CODE_REVIEW).intValue();
       }
       ChangeApi refreshedChangeApi = change.getChangeApi(config);
       return concernBinder.bind(
@@ -221,14 +262,60 @@ public class GerritClientReview extends GerritClientAccount {
   }
 
   /**
+   * Posts the review. A Code-Review score that Gerrit restricts for the AI user is retried with the
+   * closest permitted score (upstream).
+   */
+  private ReviewResult postClampingCodeReview(
+      ChangeApi changeApi, RevisionApi revisionApi, ReviewInput reviewInput) throws Exception {
+    try {
+      return revisionApi.review(reviewInput);
+    } catch (AuthException e) {
+      Short requestedScore =
+          reviewInput.labels == null ? null : reviewInput.labels.get(LabelId.CODE_REVIEW);
+      if (requestedScore == null
+          || !String.format("Applying label \"Code-Review\": %d is restricted", requestedScore)
+              .equals(e.getMessage())) {
+        throw e;
+      }
+      // Gerrit checks labels before publishing comments, so this rejection can be retried safely.
+      // Read the current caller's permissions: labels.all omits an AI user who has not reviewed
+      // yet.
+      Map<String, Collection<String>> permittedLabels =
+          changeApi.get(ListChangesOption.DETAILED_LABELS).permittedLabels;
+      Collection<String> permittedValues =
+          permittedLabels == null
+              ? List.of()
+              : permittedLabels.getOrDefault(LabelId.CODE_REVIEW, List.of());
+      Optional<Integer> permittedScore =
+          permittedValues.stream()
+              .map(value -> Integer.parseInt(value.trim()))
+              .min(
+                  Comparator.<Integer>comparingInt(value -> Math.abs(value - requestedScore))
+                      .thenComparingInt(Math::abs));
+      if (permittedScore.isEmpty()
+          || permittedScore.get().intValue() == requestedScore.intValue()) {
+        throw e;
+      }
+      change.requireCurrentRevision(changeApi);
+      reviewInput.label(LabelId.CODE_REVIEW, permittedScore.get());
+      log.info(
+          "Retrying review for {} with permitted Code-Review score {} instead of {}",
+          change.getFullChangeId(),
+          permittedScore.get(),
+          requestedScore);
+      return revisionApi.review(reviewInput);
+    }
+  }
+
+  /**
    * Posts the review. A vote on {@code aiReviewedLabel} that Gerrit refuses (label missing in the
    * project, no permission) must not cost the review: it is posted again without the vote.
    */
-  private ReviewResult postReview(RevisionApi revisionApi, ReviewInput reviewInput)
-      throws Exception {
+  private ReviewResult postReview(
+      ChangeApi changeApi, RevisionApi revisionApi, ReviewInput reviewInput) throws Exception {
     String reviewedLabel = reviewedLabel();
     try {
-      return revisionApi.review(reviewInput);
+      return postClampingCodeReview(changeApi, revisionApi, reviewInput);
     } catch (RestApiException e) {
       if (reviewedLabel == null
           || reviewInput.labels == null
@@ -244,8 +331,25 @@ public class GerritClientReview extends GerritClientAccount {
       if (reviewInput.labels.isEmpty()) {
         reviewInput.labels = null;
       }
-      return revisionApi.review(reviewInput);
+      return postClampingCodeReview(changeApi, revisionApi, reviewInput);
     }
+  }
+
+  /**
+   * Whether a concern thread on this file can still be resolved in the current revision.
+   *
+   * <p>Patch-set-level comments are always resolvable: that key is Gerrit's own and is accepted
+   * whatever the revision contains. For a real path, an unknown file list accepts, matching the
+   * behaviour before this guard.
+   */
+  private boolean isResolvableInCurrentRevision(String filename) {
+    if (filename == null || filename.isEmpty()) {
+      return false;
+    }
+    if (GERRIT_PATCH_SET_FILENAME.equals(filename)) {
+      return true;
+    }
+    return patchSetFiles.isEmpty() || patchSetFiles.contains(filename);
   }
 
   private static void appendConcernResolutionComments(
@@ -283,6 +387,7 @@ public class GerritClientReview extends GerritClientAccount {
       comments = getReviewComments(reviewBatches);
       if (reviewScore != null) {
         reviewInput.label(LabelId.CODE_REVIEW, reviewScore);
+        markAiVote(reviewInput);
       }
       if (reviewedLabel() != null && isCompletedReview(changeSetData)) {
         reviewInput.label(reviewedLabel(), config.getAiReviewedLabelValue());
@@ -384,6 +489,11 @@ public class GerritClientReview extends GerritClientAccount {
       String systemMessage,
       String cleanCodeMessage) {
     List<String> messages = new ArrayList<>();
+    if (changeSetData.getReviewDetachedConcernsMessage() != null) {
+      messages.add(
+          SystemMessageFormatter.getPrefixedSystemMessage(
+              localizer, changeSetData.getReviewDetachedConcernsMessage()));
+    }
     Optional.ofNullable(ClientCommandBase.getDeprecationWarning(changeSetData, localizer))
         .ifPresent(messages::add);
     if (changeSetData.getReviewScopeNote() != null) {
@@ -428,6 +538,7 @@ public class GerritClientReview extends GerritClientAccount {
     if (reviewScore == null
         || changeSetData.getReviewSystemMessage() != null
         || changeSetData.getReviewRepeatedCommentsMessage() != null
+        || changeSetData.getReviewDetachedConcernsMessage() != null
         || changeSetData.hasParsedCommand("forget_thread")) {
       return false;
     }
@@ -447,6 +558,26 @@ public class GerritClientReview extends GerritClientAccount {
     }
   }
 
+  private static void markAiVote(ReviewInput reviewInput) {
+    try {
+      ReviewInput.class.getField("isAi").set(reviewInput, Boolean.TRUE);
+    } catch (NoSuchFieldException e) {
+      log.debug("Gerrit does not expose the AI vote flag; publishing without it.");
+    } catch (IllegalAccessException e) {
+      throw new IllegalStateException("Could not set Gerrit's AI vote flag", e);
+    }
+  }
+
+  private static void markAiComment(CommentInput comment) {
+    try {
+      CommentInput.class.getField("isAi").set(comment, Boolean.TRUE);
+    } catch (NoSuchFieldException e) {
+      log.debug("Gerrit does not expose the AI comment flag; publishing without it.");
+    } catch (IllegalAccessException e) {
+      throw new IllegalStateException("Could not set Gerrit's AI comment flag", e);
+    }
+  }
+
   private Map<String, List<CommentInput>> getReviewComments(List<ReviewBatch> reviewBatches) {
     log.debug("Getting review comments.");
     Map<String, List<CommentInput>> comments = new HashMap<>();
@@ -460,6 +591,7 @@ public class GerritClientReview extends GerritClientAccount {
       String filename = reviewBatch.getFilename();
       List<CommentInput> filenameComments = comments.getOrDefault(filename, new ArrayList<>());
       CommentInput filenameComment = new CommentInput();
+      markAiComment(filenameComment);
       filenameComment.message = message;
       if (reviewBatch.getLine() != null || reviewBatch.getRange() != null) {
         filenameComment.line = reviewBatch.getLine();
@@ -480,7 +612,7 @@ public class GerritClientReview extends GerritClientAccount {
                 });
       }
       filenameComment.inReplyTo = reviewBatch.getId();
-      filenameComment.unresolved = true;
+      filenameComment.unresolved = reviewBatch.isUnresolved();
       filenameComments.add(filenameComment);
       comments.putIfAbsent(filename, filenameComments);
     }
@@ -521,6 +653,7 @@ public class GerritClientReview extends GerritClientAccount {
           case FIXED -> localizer.getText("message.review.concern.resolution.fixed");
           case DISMISSED -> localizer.getText("message.review.concern.resolution.dismissed");
           case SKIPPED -> localizer.getText("message.review.concern.resolution.skipped");
+          case DETACHED -> localizer.getText("message.review.concern.resolution.file.removed");
           case PRESENT, UNCERTAIN ->
               throw new IllegalArgumentException(
                   "Cannot resolve concern with status " + concern.getStatus());

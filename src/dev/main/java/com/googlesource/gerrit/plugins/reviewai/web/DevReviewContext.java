@@ -111,7 +111,8 @@ public class DevReviewContext implements RestReadView<RevisionResource> {
             .createChildInjector(
                 new GerritEventContextModule(
                     config, event, new EventBuildFeatures(commandExtension)))
-            .getInstance(ReviewContextPreview.class);
+            .getInstance(ReviewContextPreview.class)
+            .forUser(resource.getUser());
     ReviewContextPreview.Result result = preview.preview(selectedAgent, !noGroup, storedMemory);
     return Response.ok(Output.of(config, change, resource.getPatchSet(), selectedAgent, result));
   }

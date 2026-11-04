@@ -45,6 +45,7 @@ import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.review.Re
 import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
 import com.googlesource.gerrit.plugins.reviewai.localization.Localizer;
 import com.googlesource.gerrit.plugins.reviewai.metrics.cost.AiCostTracker;
+import com.googlesource.gerrit.plugins.reviewai.settings.Settings;
 import dev.langchain4j.model.chat.request.ResponseFormat;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -180,10 +181,20 @@ final class LangChainReviewFeedbackClassifier {
                               : "USER",
                           entry.getMessage()))
               .toList();
+      String targetMessage = comment.getMessage();
+      if (isDismissalAuthorized(changeSetData, commentId)
+          && comment.isDisagreement()
+          && threadIndex
+              .nearestAncestor(
+                  comment,
+                  ancestor -> ReviewAiUser.matches(ancestor, changeSetData.getAiAccountId()))
+              .isPresent()) {
+        targetMessage = Settings.AI_REQUEST_DISMISS_CONCERN;
+      }
       comments.add(
           new ReviewFeedbackClassificationInput.Comment(
               new TargetComment(
-                  comment.getId(), comment.getMessage(), comment.getFilename(), comment.getLine()),
+                  comment.getId(), targetMessage, comment.getFilename(), comment.getLine()),
               threadConcernId,
               threadContext,
               isDismissalAuthorized(changeSetData, commentId),
@@ -192,7 +203,20 @@ final class LangChainReviewFeedbackClassifier {
     return new ReviewFeedbackClassificationInput(memory, concerns, comments);
   }
 
-  private boolean hasSubstantiveFeedback(String message) {
+  static boolean hasPendingSubstantiveFeedback(
+      ChangeSetData changeSetData, GerritClientData clientData) {
+    CommentData commentData = clientData == null ? null : clientData.getCommentData();
+    Map<String, GerritComment> commentsById =
+        commentData == null || commentData.getCommentMap() == null
+            ? Map.of()
+            : commentData.getCommentMap();
+    // Leave missing comments to the review workflow's feedback validation.
+    return changeSetData.getPendingReviewFeedbackCommentIds().stream()
+        .map(commentsById::get)
+        .anyMatch(comment -> comment == null || hasSubstantiveFeedback(comment.getMessage()));
+  }
+
+  private static boolean hasSubstantiveFeedback(String message) {
     if (message == null || message.isBlank()) {
       return false;
     }

@@ -16,6 +16,8 @@
 
 package com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.code.context.ondemand;
 
+import static com.googlesource.gerrit.plugins.reviewai.utils.GerritUtils.isCommitMessagePath;
+import static com.googlesource.gerrit.plugins.reviewai.utils.JsonUtils.getNonBlankString;
 import static com.googlesource.gerrit.plugins.reviewai.utils.JsonUtils.getString;
 import static com.googlesource.gerrit.plugins.reviewai.utils.StringUtils.cutString;
 
@@ -37,7 +39,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -63,8 +64,6 @@ public class OnDemandCodeContextTools extends ClientBase {
   private static final String CODE_CONTEXT_PROJECT_MARKER =
       "NOTE: This file is from the read-only code context project %s at %s and is NOT part of the"
           + " current change.\n\n";
-  private static final Pattern COMMIT_MESSAGE_PATH_PATTERN =
-      Pattern.compile("^(?:reviewai-topic-change-.*)?/?COMMIT_MSG$");
   private static final int LOG_MAX_CONTENT_SIZE = 256;
   private static final String NO_MATCH_IN_REPOSITORY =
       "No match in the repository at this patch set (file types excluded from review and"
@@ -184,7 +183,10 @@ public class OnDemandCodeContextTools extends ClientBase {
             case TREE -> tree(getString(argumentObject, "subdir"));
             case GET_CONTENT -> getContent(getString(argumentObject, "file_path"));
             case GREP ->
-                grep(getString(argumentObject, "string"), getString(argumentObject, "path"));
+                grep(
+                    getString(argumentObject, "string"),
+                    getString(argumentObject, "path"),
+                    grepScope(getNonBlankString(argumentObject, "scope")));
             default -> "";
           };
     } catch (FileNotFoundException e) {
@@ -345,11 +347,21 @@ public class OnDemandCodeContextTools extends ClientBase {
             config.getDisabledFileExtensions());
   }
 
-  private static boolean isCommitMessagePath(String filePath) {
-    return COMMIT_MESSAGE_PATH_PATTERN.matcher(filePath).matches();
+  /**
+   * Maps upstream's per-call grep {@code scope} ("change" or "project") onto the search scope; any
+   * other value, or none, keeps the operator's {@code codeContextSearchScope}.
+   */
+  private CodeContextSearchScope grepScope(String scope) {
+    if ("project".equalsIgnoreCase(scope)) {
+      return CodeContextSearchScope.REPOSITORY;
+    }
+    if ("change".equalsIgnoreCase(scope)) {
+      return CodeContextSearchScope.CHANGED_FILES;
+    }
+    return searchScope;
   }
 
-  private String grep(String string, String path) throws IOException {
+  private String grep(String string, String path, CodeContextSearchScope scope) throws IOException {
     if (string == null || string.isEmpty()) {
       return CONTEXT_NOT_PROVIDED;
     }
@@ -360,7 +372,7 @@ public class OnDemandCodeContextTools extends ClientBase {
       gitRepoFiles
           .grepRepository(project.project(), project.commitId(), contextPath.get().path(), string)
           .forEach(match -> matches.add(project.prefix() + match));
-    } else if (searchScope == CodeContextSearchScope.REPOSITORY) {
+    } else if (scope == CodeContextSearchScope.REPOSITORY) {
       return grepRepository(string, path);
     } else {
       matches.addAll(grep(resolve(null), string));

@@ -16,6 +16,7 @@
 
 package com.googlesource.gerrit.plugins.reviewai.listener;
 
+import com.google.gerrit.server.CurrentUser;
 import com.google.inject.Inject;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritChange;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritClient;
@@ -37,11 +38,28 @@ import lombok.extern.slf4j.Slf4j;
 public class ReviewGroupResolver {
   private final ConfigCreator configCreator;
   private final AiReviewPermission aiReviewPermission;
+  // Whose AI Review permission decides whether a member is reviewed: the user of the triggering
+  // event. Without a user (an unbound resolver) every member other than the change is context.
+  private final CurrentUser user;
 
   @Inject
   ReviewGroupResolver(ConfigCreator configCreator, AiReviewPermission aiReviewPermission) {
+    this(configCreator, aiReviewPermission, null);
+  }
+
+  protected ReviewGroupResolver(
+      ConfigCreator configCreator, AiReviewPermission aiReviewPermission, CurrentUser user) {
     this.configCreator = configCreator;
     this.aiReviewPermission = aiReviewPermission;
+    this.user = user;
+  }
+
+  /**
+   * A resolver that checks the AI Review permission of the members for {@code eventUser}, the user
+   * who uploaded the triggering patch set or wrote the triggering comment.
+   */
+  public ReviewGroupResolver forUser(CurrentUser eventUser) {
+    return new ReviewGroupResolver(configCreator, aiReviewPermission, eventUser);
   }
 
   /**
@@ -142,11 +160,12 @@ public class ReviewGroupResolver {
     }
   }
 
+  /**
+   * A member is reviewed when its project reviews patch sets and Gerrit's native AI Review
+   * permission (with its deny and block rules) allows the user on the member's change.
+   */
   private boolean isReviewable(Configuration memberConfig, GerritChange member) {
-    return memberConfig.getAiReviewPatchSet()
-        && aiReviewPermission.isAiReviewConfigured(member.getProjectNameKey())
-        && !aiReviewPermission.isAiReviewExplicitlyDisallowed(
-            member.getProjectNameKey(), member.getBranchNameKey().branch());
+    return memberConfig.getAiReviewPatchSet() && aiReviewPermission.canAiReview(member, user);
   }
 
   private static boolean isSameChange(GerritChange candidate, GerritChange change) {

@@ -38,6 +38,7 @@ import com.google.gerrit.json.OutputFormat;
 import com.google.gerrit.server.IdentifiedUser;
 import com.google.gerrit.server.account.AccountCache;
 import com.google.gerrit.server.account.AccountState;
+import com.google.gerrit.server.account.Emails;
 import com.google.gerrit.server.account.GroupCache;
 import com.google.gerrit.server.account.GroupMembership;
 import com.google.gerrit.server.config.PluginConfig;
@@ -56,6 +57,7 @@ import com.google.inject.Guice;
 import com.google.inject.TypeLiteral;
 import com.google.inject.util.Providers;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.account.ProjectUserMentionResolver;
+import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritChange;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritClient;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritClientComments;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritClientFacade;
@@ -404,7 +406,7 @@ public class ReviewTestBase extends TestBase {
     changeSetData = new ChangeSetData(AI_USER_ACCOUNT_ID);
     when(changeSetDataProvider.get()).thenReturn(changeSetData);
 
-    when(aiReviewPermission.isAiReviewConfigured(any())).thenReturn(true);
+    when(aiReviewPermission.canAiReview(any(GerritChange.class), eq(eventUser))).thenReturn(true);
 
     localizer = new Localizer(config);
     reviewFeedbackPublisher = new ReviewFeedbackPublisher(getTestReviewAiDb());
@@ -425,7 +427,8 @@ public class ReviewTestBase extends TestBase {
                     new ReviewConcernPublisher(getTestReviewAiDb()),
                     reviewFeedbackPublisher,
                     getClientCommandExtension(),
-                    new ProjectUserMentionResolver(accountCacheMock, permissionBackend)),
+                    new ProjectUserMentionResolver(
+                        accountCacheMock, permissionBackend, mock(Emails.class))),
                 gerritClientPatchSet));
     aiReviewApplicabilityChecker = mock(AiReviewApplicabilityChecker.class);
     when(aiReviewApplicabilityChecker.isApplicable(any(), anyString())).thenReturn(true);

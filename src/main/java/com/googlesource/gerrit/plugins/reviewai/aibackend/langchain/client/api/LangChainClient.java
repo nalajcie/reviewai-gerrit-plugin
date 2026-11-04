@@ -111,6 +111,7 @@ public class LangChainClient extends AiClientBase implements IAiClient {
 
   private final ICodeContextPolicy codeContextPolicy;
   private final LangChainTokenEstimatorProvider tokenEstimatorProvider;
+  protected final LangChainAgentModelRouting agentModelRouting;
   private final GerritClient gerritClient;
   protected final GitRepoFiles gitRepoFiles;
   private final ProjectInstructionsAppender projectInstructionsAppender;
@@ -183,6 +184,7 @@ public class LangChainClient extends AiClientBase implements IAiClient {
       GitRepoFiles gitRepoFiles,
       ReviewAiMetrics metrics) {
     super(config);
+    this.agentModelRouting = new LangChainAgentModelRouting(config);
     this.codeContextPolicy = codeContextPolicy;
     this.tokenEstimatorProvider = new LangChainTokenEstimatorProvider(config);
     this.gerritClient = gerritClient;
@@ -443,12 +445,14 @@ public class LangChainClient extends AiClientBase implements IAiClient {
       String incrementalPatchSet,
       String fullPatchSet)
       throws Exception {
+    GerritClientData clientData = gerritClient == null ? null : gerritClient.getClientData(change);
     return concernReviewer.review(
         changeSetData,
         change,
         existingConcerns,
         incrementalPatchSet,
         fullPatchSet,
+        clientData == null ? null : clientData.getCommentData(),
         (requestData, requestChange, requestPatchSet) -> {
           RawReviewRequestResult rawResult =
               askSingleRawRequestWithFallback(requestData, requestChange, requestPatchSet);
@@ -485,6 +489,15 @@ public class LangChainClient extends AiClientBase implements IAiClient {
     boolean hasConditionLabels =
         changeSetData.getConditionLabels() != null && !changeSetData.getConditionLabels().isEmpty();
     return hasPendingComments || hasConditionLabels;
+  }
+
+  protected boolean hasSubstantivePendingReviewFeedback(
+      ChangeSetData changeSetData, GerritChange change) {
+    List<String> pendingComments = changeSetData.getPendingReviewFeedbackCommentIds();
+    return pendingComments != null
+        && !pendingComments.isEmpty()
+        && LangChainReviewFeedbackClassifier.hasPendingSubstantiveFeedback(
+            changeSetData, gerritClient == null ? null : gerritClient.getClientData(change));
   }
 
   private String askSingleRawResponseTextWithFallback(
@@ -543,11 +556,11 @@ public class LangChainClient extends AiClientBase implements IAiClient {
       String patchSet,
       AiModelRoute aiModelRouteOverride)
       throws Exception {
-    if (aiModelRouteOverride == null) {
-      return doAskSingleRawRequest(changeSetData, change, patchSet, false);
-    }
-    return config.withAiModelRoute(
-        aiModelRouteOverride, () -> doAskSingleRawRequest(changeSetData, change, patchSet, true));
+    return agentModelRouting.execute(
+        changeSetData,
+        shouldUseConversationHistory(changeSetData, change),
+        aiModelRouteOverride,
+        routeOverridden -> doAskSingleRawRequest(changeSetData, change, patchSet, routeOverridden));
   }
 
   @VisibleForTesting
@@ -577,11 +590,11 @@ public class LangChainClient extends AiClientBase implements IAiClient {
       var prompt = AiPromptFactory.getAiPrompt(config, changeSetData, change, codeContextPolicy);
       String systemInstructions = getSystemInstructions(prompt, change);
       Object memoryId = LangChainMemoryId.from(changeSetData, change);
+      boolean useConversationHistory = shouldUseConversationHistory(changeSetData, change);
       boolean forgetThreadRequested = isForgetThreadRequested(changeSetData);
-      if (forgetThreadRequested && chatMemoryStore != null) {
+      if (useConversationHistory && forgetThreadRequested && chatMemoryStore != null) {
         chatMemoryStore.deleteMessages(memoryId);
       }
-      boolean useConversationHistory = shouldUseConversationHistory(changeSetData);
       ConversationResolution conversationResolution =
           resolveConversation(providerType, changeSetData, change);
       boolean omitRequestContext =
@@ -602,7 +615,7 @@ public class LangChainClient extends AiClientBase implements IAiClient {
       boolean hasStoredMemory =
           prepareMemoryForRequest(memory, useOpenAiResponses, systemInstructions);
 
-      if (!hasStoredMemory && shouldIncludeInitialHistory(changeSetData)) {
+      if (!hasStoredMemory && shouldIncludeInitialHistory(changeSetData, change)) {
         addInitialHistory(memory, useOpenAiResponses, changeSetData, change);
       }
 
@@ -714,7 +727,7 @@ public class LangChainClient extends AiClientBase implements IAiClient {
 
     ChatMemory memory = buildTransientMemory(memoryId);
     boolean persistentMemory =
-        shouldUseConversationHistory(changeSetData)
+        shouldUseConversationHistory(changeSetData, change)
             && !shouldUseOpenAiConversation(providerType)
             && chatMemoryStore != null;
     List<ChatMessage> storedMessages =
@@ -725,7 +738,7 @@ public class LangChainClient extends AiClientBase implements IAiClient {
     }
     boolean hasStoredMemory =
         prepareMemoryForRequest(memory, useOpenAiResponses, systemInstructions);
-    if (!hasStoredMemory && shouldIncludeInitialHistory(changeSetData)) {
+    if (!hasStoredMemory && shouldIncludeInitialHistory(changeSetData, change)) {
       addInitialHistory(memory, useOpenAiResponses, changeSetData, change);
     }
     memory.add(LangChainChatMessages.userMessage(userMessage));
@@ -828,7 +841,7 @@ public class LangChainClient extends AiClientBase implements IAiClient {
       GerritChange change,
       Throwable failure) {
     if (pluginDataHandlerProvider == null
-        || !shouldUseConversationHistory(changeSetData)
+        || !shouldUseConversationHistory(changeSetData, change)
         || !shouldUseOpenAiConversation(providerType)
         || !OpenAiSdkClientFactory.isTimeout(failure)) {
       return;
@@ -837,13 +850,18 @@ public class LangChainClient extends AiClientBase implements IAiClient {
     log.info("Cleared OpenAI conversation after request timeout");
   }
 
-  protected boolean shouldIncludeInitialHistory(ChangeSetData changeSetData) {
-    return shouldUseConversationHistory(changeSetData) && !isForgetThreadRequested(changeSetData);
+  protected boolean shouldIncludeInitialHistory(ChangeSetData changeSetData, GerritChange change) {
+    return shouldUseConversationHistory(changeSetData, change)
+        && !isForgetThreadRequested(changeSetData);
   }
 
-  protected boolean shouldUseConversationHistory(ChangeSetData changeSetData) {
-    return changeSetData == null
-        || changeSetData.getReviewAssistantStage() != ReviewAssistantStage.CLASSIFY_REVIEW_FEEDBACK;
+  protected boolean shouldUseConversationHistory(ChangeSetData changeSetData, GerritChange change) {
+    return change != null
+        && Boolean.TRUE.equals(change.getIsCommentEvent())
+        && (changeSetData == null
+            || (!Boolean.TRUE.equals(changeSetData.getForcedReview())
+                && changeSetData.getReviewAssistantStage()
+                    != ReviewAssistantStage.CLASSIFY_REVIEW_FEEDBACK));
   }
 
   protected boolean isForgetThreadRequested(ChangeSetData changeSetData) {
@@ -933,7 +951,7 @@ public class LangChainClient extends AiClientBase implements IAiClient {
   protected ConversationResolution resolveConversation(
       AiProviderType providerType, ChangeSetData changeSetData, GerritChange change)
       throws AiConnectionFailException {
-    if (!shouldUseConversationHistory(changeSetData)
+    if (!shouldUseConversationHistory(changeSetData, change)
         || !shouldUseOpenAiConversation(providerType)
         || pluginDataHandlerProvider == null) {
       return new ConversationResolution(null, false);
@@ -957,9 +975,12 @@ public class LangChainClient extends AiClientBase implements IAiClient {
   }
 
   protected boolean hasExistingReviewContext(ChangeSetData changeSetData) {
-    return new LangChainReviewContextChecker(
-            config, pluginDataHandlerProvider, requireOpenAiScopeForExistingReviewContext())
-        .hasExistingReviewContext(changeSetData);
+    // Reviewer executions no longer populate or reuse OpenAI conversations.
+    return config != null
+        && !shouldUseOpenAiConversation(config.getAiProviderType())
+        && new LangChainReviewContextChecker(
+                config, pluginDataHandlerProvider, requireOpenAiScopeForExistingReviewContext())
+            .hasExistingReviewContext(changeSetData);
   }
 
   protected boolean shouldUseOpenAiResponses(AiProviderType providerType) {
@@ -1088,6 +1109,11 @@ public class LangChainClient extends AiClientBase implements IAiClient {
   private LangChainExecutor buildToolExecutor(
       ChangeSetData changeSetData, List<ToolSpecification> tools) {
     ResponseFormat responseFormat = structuredResponseFormat;
+    // Requests with on-demand tools disabled (commitMessageReviewTools = false) keep the format of
+    // the configured tools, so Gemini still answers in free JSON; a stage without tools (feedback
+    // classification) gets its schema.
+    List<ToolSpecification> formatTools =
+        changeSetData != null && changeSetData.isOnDemandToolsDisabled() ? contextTools : tools;
     if (changeSetData != null && changeSetData.getReviewAssistantStage() != null) {
       responseFormat =
           switch (changeSetData.getReviewAssistantStage()) {
@@ -1105,16 +1131,22 @@ public class LangChainClient extends AiClientBase implements IAiClient {
                     ? specializedRepliesResponseFormat
                     : responseFormat;
           };
+      if (changeSetData.getReviewAssistantStage()
+          == ReviewAssistantStage.CLASSIFY_REVIEW_FEEDBACK) {
+        tools = List.of();
+        formatTools = tools;
+      }
     }
     boolean requireInitialToolUse =
         config != null
+            && !tools.isEmpty()
             && config.getCodeContextPolicy() == CodeContextPolicies.ON_DEMAND
             && shouldUseOpenAiResponses(config.getAiProviderType());
     return new LangChainExecutor(
             config,
-            getProviderResponseFormat(config, contextTools, responseFormat),
+            getProviderResponseFormat(config, formatTools, responseFormat),
             tools,
-            requireInitialToolUse && !tools.isEmpty(),
+            requireInitialToolUse,
             gitRepoFiles,
             costTracker)
         .expectingAnswerFormat(responseFormat);

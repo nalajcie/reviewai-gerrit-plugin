@@ -16,9 +16,11 @@
 
 package com.googlesource.gerrit.plugins.reviewai.review;
 
+import static com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritClientPatchSetHelper.extractFilesFromPatch;
+import static com.googlesource.gerrit.plugins.reviewai.settings.Settings.GERRIT_PATCH_SET_FILENAME;
+
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritChange;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritClient;
-import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.patch.PatchContextBudget;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.api.ai.AiResponseContent;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.ChangeSetData;
 import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
@@ -29,6 +31,7 @@ import com.googlesource.gerrit.plugins.reviewai.localization.SystemMessageFormat
 import com.googlesource.gerrit.plugins.reviewai.review.topic.ReviewGroupMember;
 import com.googlesource.gerrit.plugins.reviewai.review.topic.TopicPatchSetReviewMerger;
 import com.googlesource.gerrit.plugins.reviewai.review.topic.TopicReviewPatchSet;
+import com.googlesource.gerrit.plugins.reviewai.utils.DiffStats;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -85,10 +88,22 @@ class TopicPatchSetReviewer {
     log.debug("Starting topic review process for {} changes", changes.size());
     List<TopicReviewPatchSet> patchSets = new ArrayList<>();
     changeSetData.setReviewRepeatedCommentsMessage(null);
+    // The review is a single call over the merged patch, but the limit applies per change: an
+    // author can split a change, not a topic. Measuring the largest change keeps a topic of many
+    // small
+    // changes from being refused for being numerous, while still refusing one that is genuinely too
+    // large. See PatchSetReviewer#getReviewReply(GerritChange, String, String).
+    String largestChangePatch = "";
+    int largestChangedLines = 0;
     for (GerritChange topicChange : changes) {
       gerritClient.requireCurrentRevision(topicChange);
       String patchSet = gerritClient.getPatchSet(topicChange);
       if (!patchSetReviewer.shouldSkipAiReviewForEmptyPatchSet(topicChange)) {
+        int changedLines = DiffStats.changedLines(patchSet);
+        if (changedLines > largestChangedLines) {
+          largestChangedLines = changedLines;
+          largestChangePatch = patchSet;
+        }
         patchSets.add(topicPatchSetReviewMerger.patchSet(topicChange, patchSets.size(), patchSet));
       }
     }
@@ -105,6 +120,7 @@ class TopicPatchSetReviewer {
     reviewAndPublish(
         primaryChange,
         topicPatchSetReviewMerger.buildMergedPatchSet(patchSets),
+        largestChangePatch,
         patchSets,
         includeAiFailureDetails,
         false);
@@ -245,12 +261,14 @@ class TopicPatchSetReviewer {
             patchSets,
             // A requested review (/review --topic) gets every member in full.
             !Boolean.TRUE.equals(changeSetData.getForcedReview()));
-    // The limit applies to what the AI would get: the merged patch fitted to the context budget.
-    int mergedPatchSetLines =
-        PatchContextBudget.fit(
-                mergedPatchSet, config.getPatchContextBudgetLines(), config.getPatchContextLines())
-            .lines();
-    if (mergedPatchSetLines > config.getMaxReviewLines()) {
+    // maxReviewLines counts changed lines (DiffStats), like for a single change: the members that
+    // the merged patch carries in full. What the AI gets is bounded by patchContextBudgetLines.
+    List<TopicReviewPatchSet> fullPatchSets =
+        Boolean.TRUE.equals(changeSetData.getForcedReview()) ? patchSets : publishedPatchSets;
+    String mergedSizeReference =
+        fullPatchSets.stream().map(TopicReviewPatchSet::patchSet).collect(Collectors.joining("\n"));
+    int mergedChangedLines = DiffStats.changedLines(mergedSizeReference);
+    if (mergedChangedLines > config.getMaxReviewLines()) {
       List<GerritChange> individualChanges = new ArrayList<>();
       individualChanges.add(singleReviewedChange);
       publishedPatchSets.stream()
@@ -258,10 +276,10 @@ class TopicPatchSetReviewer {
           .filter(memberChange -> memberChange != singleReviewedChange)
           .forEach(individualChanges::add);
       log.info(
-          "Review group of change {} has {} patch lines, more than maxReviewLines ({}); reviewing"
+          "Review group of change {} has {} changed lines, more than maxReviewLines ({}); reviewing"
               + " its {} reviewable changes one by one",
           triggeringChange.getFullChangeId(),
-          mergedPatchSetLines,
+          mergedChangedLines,
           config.getMaxReviewLines(),
           individualChanges.size());
       changeSetData.setReviewScopeNote(
@@ -269,7 +287,7 @@ class TopicPatchSetReviewer {
               String.format(
                   localizer.getText("message.review.group.over.limit"),
                   patchSets.size(),
-                  mergedPatchSetLines,
+                  mergedChangedLines,
                   config.getMaxReviewLines()),
               withoutFilesNote));
       changeSetData.reportProgress(changeSetData.getReviewScopeNote());
@@ -299,9 +317,9 @@ class TopicPatchSetReviewer {
           .getRequestPreview()
           .note(
               String.format(
-                  "The review group of %d changes is reviewed as one merged patch of %d lines"
+                  "The review group of %d changes is reviewed as one merged patch of %d changed lines"
                       + " (maxReviewLines %d).",
-                  patchSets.size(), mergedPatchSetLines, config.getMaxReviewLines()));
+                  patchSets.size(), mergedChangedLines, config.getMaxReviewLines()));
     }
     changeSetData.setReviewedChangeCount(patchSets.size());
     try {
@@ -312,6 +330,7 @@ class TopicPatchSetReviewer {
               reviewAndPublish(
                   publishedPatchSets.getFirst().change(),
                   mergedPatchSet,
+                  mergedSizeReference,
                   publishedPatchSets,
                   includeAiFailureDetails,
                   preview));
@@ -394,16 +413,9 @@ class TopicPatchSetReviewer {
 
   /** Lines the patches add or remove, without context and file headers. */
   static int changedLines(List<TopicReviewPatchSet> patchSets) {
-    int count = 0;
-    for (TopicReviewPatchSet patchSet : patchSets) {
-      for (String line : patchSet.patchSet().split("\n")) {
-        if ((line.startsWith("+") && !line.startsWith("+++"))
-            || (line.startsWith("-") && !line.startsWith("---"))) {
-          count++;
-        }
-      }
-    }
-    return count;
+    return patchSets.stream()
+        .mapToInt(patchSet -> DiffStats.changedLines(patchSet.patchSet()))
+        .sum();
   }
 
   /**
@@ -477,6 +489,7 @@ class TopicPatchSetReviewer {
   private void reviewAndPublish(
       GerritChange primaryChange,
       String mergedPatchSet,
+      String sizeReference,
       List<TopicReviewPatchSet> publishedPatchSets,
       boolean includeAiFailureDetails,
       boolean preview)
@@ -485,12 +498,12 @@ class TopicPatchSetReviewer {
     gerritClient.getPatchSet(primaryChange);
     ChangeSetDataHandler.update(config, primaryChange, gerritClient, changeSetData, localizer);
     if (preview) {
-      patchSetReviewer.getReviewReply(primaryChange, mergedPatchSet);
+      patchSetReviewer.getReviewReply(primaryChange, mergedPatchSet, sizeReference);
       return;
     }
     AiResponseContent reviewReply = null;
     try {
-      reviewReply = patchSetReviewer.getReviewReply(primaryChange, mergedPatchSet);
+      reviewReply = patchSetReviewer.getReviewReply(primaryChange, mergedPatchSet, sizeReference);
       log.debug("AI final response for topic review: {}", reviewReply);
     } catch (AiRequestSupersededException e) {
       throw e;
@@ -518,6 +531,20 @@ class TopicPatchSetReviewer {
       return;
     }
 
+    if (reviewReply != null) {
+      List<String> topicFiles = extractFilesFromPatch(mergedPatchSet);
+      for (TopicReviewPatchSet patchSet : publishedPatchSets) {
+        patchSetReviewer.detachConcernsWithoutFiles(
+            reviewReply,
+            patchSet.change(),
+            filename ->
+                filename != null
+                    && !filename.isEmpty()
+                    && (GERRIT_PATCH_SET_FILENAME.equals(filename)
+                        || topicFiles.isEmpty()
+                        || topicFiles.stream().anyMatch(path -> path.contains(filename))));
+      }
+    }
     List<Double> topicReviewScores = patchSetReviewer.getReviewScores(reviewReply);
     for (TopicReviewPatchSet patchSet : publishedPatchSets) {
       gerritClient.requireCurrentRevision(patchSet.change());
