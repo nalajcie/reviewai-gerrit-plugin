@@ -23,7 +23,8 @@ public enum AiProviderType {
   GEMINI("Gemini"),
   DEEPSEEK("DeepSeek"),
   MOONSHOT("MoonShot"),
-  OLLAMA("Ollama");
+  OLLAMA("Ollama"),
+  ANTHROPIC("Anthropic");
 
   private final String configName;
 

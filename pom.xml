@@ -220,6 +220,8 @@
                             <artifactSet>
                                 <includes>
                                     <include>com.openai*</include>
+                                    <include>com.anthropic*</include>
+                                    <include>io.opentelemetry*</include>
                                     <include>com.squareup.*</include>
                                     <include>io.swagger.core*</include>
                                     <include>org.apache.commons*</include>
@@ -238,6 +240,10 @@
                                 <relocation>
                                     <pattern>okio</pattern>
                                     <shadedPattern>com.googlesource.gerrit.plugins.reviewai.okio</shadedPattern>
+                                </relocation>
+                                <relocation>
+                                    <pattern>io.opentelemetry</pattern>
+                                    <shadedPattern>com.googlesource.gerrit.plugins.reviewai.opentelemetry</shadedPattern>
                                 </relocation>
                                 <relocation>
                                     <pattern>com.fasterxml.jackson</pattern>
@@ -359,6 +365,12 @@
             <groupId>dev.langchain4j</groupId>
             <artifactId>langchain4j-ollama</artifactId>
             <version>1.13.0</version>
+        </dependency>
+        <!-- Before openai-java: its Kotlin 1.9 runtime must win over openai-java's 1.8 -->
+        <dependency>
+            <groupId>com.anthropic</groupId>
+            <artifactId>anthropic-java</artifactId>
+            <version>3.4.0</version>
         </dependency>
         <dependency>
             <groupId>com.openai</groupId>

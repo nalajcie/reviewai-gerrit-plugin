@@ -99,6 +99,7 @@ class LangChainTokenEstimatorProvider {
       case DEEPSEEK -> Configuration.DEFAULT_DEEPSEEK_ESTIMATOR_MODEL;
       case MOONSHOT -> Configuration.DEFAULT_MOONSHOT_ESTIMATOR_MODEL;
       case OLLAMA -> Configuration.DEFAULT_OLLAMA_ESTIMATOR_MODEL;
+      case ANTHROPIC -> Configuration.DEFAULT_ANTHROPIC_ESTIMATOR_MODEL;
     };
   }
 

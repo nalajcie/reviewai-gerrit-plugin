@@ -46,6 +46,7 @@ public class Configuration extends ConfigCore {
   public static final String DEEPSEEK_DOMAIN = AiProviderConfiguration.DEEPSEEK_DOMAIN;
   public static final String MOONSHOT_DOMAIN = AiProviderConfiguration.MOONSHOT_DOMAIN;
   public static final String OLLAMA_DOMAIN = AiProviderConfiguration.OLLAMA_DOMAIN;
+  public static final String ANTHROPIC_DOMAIN = AiProviderConfiguration.ANTHROPIC_DOMAIN;
   public static final String DEFAULT_OPENAI_AI_MODEL =
       AiProviderConfiguration.DEFAULT_OPENAI_AI_MODEL;
   public static final String DEFAULT_GEMINI_AI_MODEL =
@@ -66,6 +67,8 @@ public class Configuration extends ConfigCore {
       AiProviderConfiguration.DEFAULT_MOONSHOT_ESTIMATOR_MODEL;
   public static final String DEFAULT_OLLAMA_ESTIMATOR_MODEL =
       AiProviderConfiguration.DEFAULT_OLLAMA_ESTIMATOR_MODEL;
+  public static final String DEFAULT_ANTHROPIC_ESTIMATOR_MODEL =
+      AiProviderConfiguration.DEFAULT_ANTHROPIC_ESTIMATOR_MODEL;
   public static final double DEFAULT_AI_REVIEW_TEMPERATURE = 0.2;
   public static final double DEFAULT_AI_COMMENT_TEMPERATURE = 1.0;
 
@@ -121,6 +124,9 @@ public class Configuration extends ConfigCore {
   private static final int DEFAULT_OLLAMA_CONTEXT_WINDOW = 16384;
   private static final int DEFAULT_OLLAMA_RESPONSE_LENGTH = -1;
   private static final boolean DEFAULT_OLLAMA_THINK = false;
+  private static final String DEFAULT_ANTHROPIC_EFFORT = "medium";
+  private static final int DEFAULT_ANTHROPIC_MAX_TOKENS = 16000;
+  private static final boolean DEFAULT_ANTHROPIC_FALLBACK = true;
   private static final String DEFAULT_MOCK_AI_ADDRESS = DEFAULT_EMPTY_SETTING;
   private static final List<String> DEFAULT_SELECTIVE_LOG_LEVEL_OVERRIDE = new ArrayList<>();
   // A budget of zero means "no limit".
@@ -217,6 +223,9 @@ public class Configuration extends ConfigCore {
   private static final String KEY_OLLAMA_DOMAIN = "ollamaDomain";
   private static final String KEY_OLLAMA_RESPONSE_LENGTH = "ollamaResponseLength";
   private static final String KEY_OLLAMA_THINK = "ollamaThink";
+  private static final String KEY_ANTHROPIC_EFFORT = "anthropicEffort";
+  private static final String KEY_ANTHROPIC_MAX_TOKENS = "anthropicMaxTokens";
+  private static final String KEY_ANTHROPIC_FALLBACK = "anthropicFallback";
   private final AiProviderConfiguration aiProviderConfiguration;
   private final ThreadLocal<AiModelRoute> aiModelRouteOverride = new ThreadLocal<>();
 
@@ -636,6 +645,21 @@ public class Configuration extends ConfigCore {
 
   public boolean getOllamaThink() {
     return getBoolean(KEY_OLLAMA_THINK, DEFAULT_OLLAMA_THINK);
+  }
+
+  /** Claude {@code output_config.effort}: low, medium, high, xhigh or max. */
+  public String getAnthropicEffort() {
+    return getString(KEY_ANTHROPIC_EFFORT, DEFAULT_ANTHROPIC_EFFORT);
+  }
+
+  /** Claude {@code max_tokens}, thinking included. */
+  public int getAnthropicMaxTokens() {
+    return Math.max(1, getInt(KEY_ANTHROPIC_MAX_TOKENS, DEFAULT_ANTHROPIC_MAX_TOKENS));
+  }
+
+  /** Server-side refusal fallback ({@code fallbacks: "default"}) on the models that have one. */
+  public boolean getAnthropicFallback() {
+    return getBoolean(KEY_ANTHROPIC_FALLBACK, DEFAULT_ANTHROPIC_FALLBACK);
   }
 
   public String getMockAiAddress() {

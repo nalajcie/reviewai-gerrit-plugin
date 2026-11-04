@@ -1160,7 +1160,10 @@ public class LangChainClient extends AiClientBase implements IAiClient {
     if (config.getAiProviderType() == AiProviderType.DEEPSEEK) {
       return ResponseFormat.builder().type(ResponseFormatType.JSON).build();
     }
-    if (config.getAiProviderType() == AiProviderType.GEMINI
+    // Claude takes a JSON schema (output_config.format) only on the requests without tools; the
+    // answer of a tool conversation is read from the text like Gemini's.
+    if ((config.getAiProviderType() == AiProviderType.GEMINI
+            || config.getAiProviderType() == AiProviderType.ANTHROPIC)
         && contextTools != null
         && !contextTools.isEmpty()) {
       return null;

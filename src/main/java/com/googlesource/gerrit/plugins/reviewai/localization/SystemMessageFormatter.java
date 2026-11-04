@@ -19,6 +19,7 @@ package com.googlesource.gerrit.plugins.reviewai.localization;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
+import com.googlesource.gerrit.plugins.reviewai.errors.exceptions.AiCreditsExhaustedException;
 import com.googlesource.gerrit.plugins.reviewai.utils.JsonUtils;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,14 +58,17 @@ public final class SystemMessageFormatter {
 
   /**
    * The message key of a failed AI request: an answer that could not be parsed, a timeout and an
-   * overloaded or failing AI service (HTTP 429 or 5xx) are told apart from a request that did not
-   * reach the AI.
+   * overloaded or failing AI service (HTTP 429 or 5xx) and an account without credits are told
+   * apart from a request that did not reach the AI.
    */
   public static String getAiFailureMessageKey(Throwable failure) {
     if (isAiSpendingLimit(failure)) {
       return AI_SPENDING_LIMIT_MESSAGE_KEY;
     }
     for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+      if (cause instanceof AiCreditsExhaustedException) {
+        return "message.ai.credits.exhausted";
+      }
       if (cause instanceof JsonParseException) {
         return "message.ai.response.unreadable";
       }

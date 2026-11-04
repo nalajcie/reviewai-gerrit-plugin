@@ -111,12 +111,13 @@ public final class AiCostTracker {
       OptionalLong nanoUsd = AiCostCalculator.calculateNanoUsd(pricing.get(), usage);
       if (nanoUsd.isPresent()) {
         log.info(
-            "AI usage for {} ({}): input={}, cached={}, output={}, total={} tokens, estimated cost"
-                + " {} nanoUSD",
+            "AI usage for {} ({}): input={}, cached={}, cacheWrite={}, output={}, total={} tokens,"
+                + " estimated cost {} nanoUSD",
             route,
             project,
             usage.inputTokenCount(),
             usage instanceof DetailedTokenUsage detailed ? detailed.cachedInputTokenCount() : 0,
+            usage instanceof DetailedTokenUsage detailed ? detailed.cacheWriteTokenCount() : 0,
             usage.outputTokenCount(),
             usage.totalTokenCount(),
             nanoUsd.getAsLong());

@@ -333,6 +333,17 @@ public class LangChainClientTest {
   }
 
   @Test
+  public void omitsStructuredResponseFormatForAnthropicOnDemandTools() throws Exception {
+    Configuration config = Mockito.mock(Configuration.class);
+    when(config.getCodeContextPolicy()).thenReturn(CodeContextPolicies.ON_DEMAND);
+    when(config.getAiProviderType()).thenReturn(AiProviderType.ANTHROPIC);
+
+    LangChainClient client = new LangChainClient(config, null, null, null);
+
+    assertNull(getToolExecutorStructuredResponseFormat(client));
+  }
+
+  @Test
   public void requestsWithToolsDisabledGetNoToolsAndTheSameResponseFormat() throws Exception {
     Configuration config = Mockito.mock(Configuration.class);
     when(config.getCodeContextPolicy()).thenReturn(CodeContextPolicies.ON_DEMAND);

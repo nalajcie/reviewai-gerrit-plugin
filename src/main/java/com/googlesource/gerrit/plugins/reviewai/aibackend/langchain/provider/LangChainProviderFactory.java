@@ -16,6 +16,7 @@
 
 package com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.provider;
 
+import com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.provider.anthropic.AnthropicLangChainProvider;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.provider.deepseek.DeepSeekLangChainProvider;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.provider.gemini.GeminiLangChainProvider;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.provider.moonshot.MoonshotLangChainProvider;
@@ -31,6 +32,7 @@ public final class LangChainProviderFactory {
   private static final ILangChainProvider DEEPSEEK_PROVIDER = new DeepSeekLangChainProvider();
   private static final ILangChainProvider MOONSHOT_PROVIDER = new MoonshotLangChainProvider();
   private static final ILangChainProvider OLLAMA_PROVIDER = new OllamaLangChainProvider();
+  private static final ILangChainProvider ANTHROPIC_PROVIDER = new AnthropicLangChainProvider();
 
   private LangChainProviderFactory() {}
 
@@ -41,6 +43,7 @@ public final class LangChainProviderFactory {
       case DEEPSEEK -> DEEPSEEK_PROVIDER;
       case MOONSHOT -> MOONSHOT_PROVIDER;
       case OLLAMA -> OLLAMA_PROVIDER;
+      case ANTHROPIC -> ANTHROPIC_PROVIDER;
     };
   }
 }

@@ -36,6 +36,9 @@ aiReviewedLabel:
 aiReviewedLabelValue: 1
 aiSystemPromptInstructions: Act as a PatchSet Reviewer
 aiUploadedChunkSizeMb: 5
+anthropicEffort: medium
+anthropicFallback: true
+anthropicMaxTokens: 16000
 codeContextPolicy: ON_DEMAND
 codeContextProject:
 codeContextSearchScope: CHANGED_FILES

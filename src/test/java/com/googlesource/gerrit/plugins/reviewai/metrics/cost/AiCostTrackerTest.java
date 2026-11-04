@@ -108,6 +108,23 @@ public class AiCostTrackerTest {
   }
 
   @Test
+  public void pricesClaudeCacheReadsAndWritesFromTheBuiltInCatalog() {
+    Configuration config = Mockito.mock(Configuration.class);
+    when(config.getSelectedAiModelRoute())
+        .thenReturn(new AiModelRoute(AiProviderType.ANTHROPIC, "claude-sonnet-5-5"));
+    RecordingMetrics metrics = new RecordingMetrics();
+    ChatResponse response =
+        ChatResponse.builder()
+            .aiMessage(AiMessage.from("ok"))
+            .tokenUsage(new DetailedTokenUsage(13000, 500, 13500, 10000, 2000))
+            .build();
+
+    new AiCostTracker(config, metrics).record(response, "phoenix-rtos-kernel");
+
+    assertEquals(14_000_000L, metrics.nanoUsd);
+  }
+
+  @Test
   public void countsUnpricedResponsesInTheSummary() {
     Configuration config = Mockito.mock(Configuration.class);
     when(config.getSelectedAiModelRoute())
