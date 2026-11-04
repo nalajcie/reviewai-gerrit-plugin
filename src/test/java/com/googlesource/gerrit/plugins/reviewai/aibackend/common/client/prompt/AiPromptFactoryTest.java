@@ -88,6 +88,53 @@ public class AiPromptFactoryTest {
   }
 
   @Test
+  public void replyAgentKnowsItCannotChangeAnythingAndHowToSkipAiReview() {
+    Configuration config = mock(Configuration.class);
+    when(config.getAiReviewApplicableIf())
+        .thenReturn("label:Verified>=1 AND -is:private AND -hashtag:no-ai-review");
+    ChangeSetData changeSetData = new ChangeSetData(1);
+    changeSetData.setCommentPropertiesSize(1);
+
+    String instructions =
+        AiPromptFactory.getAiPrompt(
+                config, changeSetData, commentEventChange(), mock(ICodeContextPolicy.class))
+            .getDefaultAiAssistantInstructions();
+
+    assertTrue(instructions.contains("you cannot disable, pause or enable AI review"));
+    assertTrue(instructions.contains("carries the hashtag `no-ai-review`"));
+  }
+
+  @Test
+  public void replyAgentSendsUsersToAnAdministratorWithoutASkipHashtag() {
+    Configuration config = mock(Configuration.class);
+    when(config.getAiReviewApplicableIf()).thenReturn("label:Verified>=1");
+    ChangeSetData changeSetData = new ChangeSetData(1);
+    changeSetData.setCommentPropertiesSize(1);
+
+    String instructions =
+        AiPromptFactory.getAiPrompt(
+                config, changeSetData, commentEventChange(), mock(ICodeContextPolicy.class))
+            .getDefaultAiAssistantInstructions();
+
+    assertTrue(instructions.contains("you cannot disable, pause or enable AI review"));
+    assertTrue(instructions.contains("must ask a project administrator"));
+    assertFalse(instructions.contains("hashtag `"));
+  }
+
+  @Test
+  public void skipHashtagIsReadFromTheApplicabilityExpression() {
+    assertEquals(
+        java.util.Optional.of("no-ai-review"),
+        AiPromptRequests.skipHashtag("label:Verified>=1 AND -hashtag:no-ai-review"));
+    assertEquals(
+        java.util.Optional.of("skip-ai"),
+        AiPromptRequests.skipHashtag("(NOT hashtag:\"skip-ai\") AND -is:private"));
+    assertEquals(java.util.Optional.of("wip"), AiPromptRequests.skipHashtag("-hashtag:wip"));
+    assertEquals(java.util.Optional.empty(), AiPromptRequests.skipHashtag("hashtag:ai-review"));
+    assertEquals(java.util.Optional.empty(), AiPromptRequests.skipHashtag(null));
+  }
+
+  @Test
   public void replyAgentGetsNoRuleListWithoutDirectives() {
     ChangeSetData changeSetData = new ChangeSetData(1);
     changeSetData.setCommentPropertiesSize(1);

@@ -26,10 +26,16 @@ import com.googlesource.gerrit.plugins.reviewai.interfaces.aibackend.common.clie
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public class AiPromptRequests extends AiPromptBase implements IAiPrompt {
+  private static final Pattern SKIP_HASHTAG =
+      Pattern.compile(
+          "(?:^|[\\s(])(?:-|NOT\\s+)hashtag:\"?([^\\s\")]+)\"?", Pattern.CASE_INSENSITIVE);
+
   // prompts loaded via map
 
   public AiPromptRequests(
@@ -50,9 +56,38 @@ public class AiPromptRequests extends AiPromptBase implements IAiPrompt {
     } else {
       instructions.add(prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_MODERATOR_PERMISSION_REQUIRED"));
     }
+    instructions.add(getActionLimits());
     getReviewDirectives().ifPresent(instructions::add);
     instructions.add(getCommentRequestPrompt(changeSetData.getCommentPropertiesSize()));
     log.debug("AI Assistant Instructions for requests added: {}", instructions);
+  }
+
+  /**
+   * What the reply agent cannot do (it once answered "AI review has been disabled for this change"
+   * without doing anything) and how a user stops automatic reviews.
+   */
+  String getActionLimits() {
+    String skipInstruction =
+        skipHashtag(config.getAiReviewApplicableIf())
+            .map(
+                hashtag ->
+                    String.format(
+                        prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_SKIP_HASHTAG"), hashtag))
+            .orElseGet(() -> prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_NO_SKIP_HASHTAG"));
+    return String.format(
+        prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_ACTION_LIMITS"), skipInstruction);
+  }
+
+  /**
+   * The hashtag that {@code aiReviewApplicableIf} excludes ({@code -hashtag:no-ai-review} or {@code
+   * NOT hashtag:no-ai-review}), which turns automatic reviews of a change off.
+   */
+  static Optional<String> skipHashtag(String applicableIf) {
+    if (applicableIf == null) {
+      return Optional.empty();
+    }
+    Matcher matcher = SKIP_HASHTAG.matcher(applicableIf);
+    return matcher.find() ? Optional.of(matcher.group(1)) : Optional.empty();
   }
 
   /**
