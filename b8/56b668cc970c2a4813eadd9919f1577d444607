@@ -1,0 +1,23 @@
+README.md
+  s_c9951275810d16::t_7afea07ddd73c5 37
+docs/configuration.md
+  s_c9951275810d16::t_ee2ceb25c0316e 125,156-224
+docs/telemetry.md
+  s_c9951275810d16::t_90daa51b4fb9d7 141,268-274
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b856b668cc970c2a4813eadd9919f1577d444607",
+  "prompts": {},
+  "sessions": {
+    "s_c9951275810d16": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f9a33476-6fa5-4b64-befa-70a388a6c680",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
