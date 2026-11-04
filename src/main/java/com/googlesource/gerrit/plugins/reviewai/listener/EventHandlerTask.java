@@ -336,11 +336,39 @@ public class EventHandlerTask implements Runnable {
 
   private boolean isReviewEnabled(GerritChange change) {
     if (!aiReviewPermission.canAiReview(change, eventUser)) {
-      log.debug("AI review is not allowed for event user on change {}", change.getFullChangeId());
+      // INFO, so that a wrong AI Review permission (ACL) shows in error_log
+      log.info(aiReviewDeniedMessage(getEventAccount(), eventUser, change));
       return false;
     }
 
     return true;
+  }
+
+  /** Names the user and the change of an event skipped for lack of the AI Review permission. */
+  static String aiReviewDeniedMessage(
+      Optional<AccountAttribute> eventAccount, CurrentUser eventUser, GerritChange change) {
+    String accountId =
+        eventAccount
+            .map(account -> account.accountId)
+            .map(String::valueOf)
+            .or(
+                () ->
+                    Optional.ofNullable(eventUser)
+                        .filter(CurrentUser::isIdentifiedUser)
+                        .map(user -> String.valueOf(user.getAccountId().get())))
+            .orElse("?");
+    String username =
+        eventAccount
+            .map(account -> account.username)
+            .or(() -> Optional.ofNullable(eventUser).flatMap(CurrentUser::getUserName))
+            .orElse("?");
+    return String.format(
+        "Not reviewing change %s (%s): the event user %s (account %s) lacks the AI Review"
+            + " permission on its branch",
+        change.getChangeNumber().map(String::valueOf).orElse("?"),
+        change.getFullChangeId(),
+        username,
+        accountId);
   }
 
   private CurrentUser getEventUser() {
