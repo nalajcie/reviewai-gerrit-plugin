@@ -44,6 +44,15 @@ public class GerritClientPatchSet extends GerritClientAccount {
   @Getter protected List<String> patchSetFiles;
 
   protected static final String COMMIT_MESSAGE_PATH = "/COMMIT_MSG";
+
+  /**
+   * The parent that file diffs are taken against, as in the patch sent to the AI: {@code
+   * FileApi.diff(int)} takes a parent number, not a base patch set. Gerrit ignores it for commits
+   * with fewer than two parents, and uses the first parent of a merge commit instead of the
+   * auto-merge.
+   */
+  static final int DIFF_PARENT = 1;
+
   private boolean isCommitMessage;
 
   public GerritClientPatchSet(Configuration config) {
@@ -89,7 +98,7 @@ public class GerritClientPatchSet extends GerritClientAccount {
     }
   }
 
-  protected void retrieveFileDiff(GerritChange change, int revisionBase) throws Exception {
+  protected void retrieveFileDiff(GerritChange change) throws Exception {
     List<String> enabledFileExtensions = config.getEnabledFileExtensions();
     List<String> disabledFileExtensions = config.getDisabledFileExtensions();
     log.debug("Retrieving file diff for change: {}", change.getFullChangeId());
@@ -101,7 +110,7 @@ public class GerritClientPatchSet extends GerritClientAccount {
             && !isFileExtensionEnabled(filename, enabledFileExtensions, disabledFileExtensions)) {
           continue;
         }
-        DiffInfo diff = revisionApi.file(filename).diff(revisionBase);
+        DiffInfo diff = revisionApi.file(filename).diff(DIFF_PARENT);
         processFileDiff(filename, diff);
         log.debug("Processed file diff for file: {}", filename);
       }
@@ -112,13 +121,13 @@ public class GerritClientPatchSet extends GerritClientAccount {
    * Adds the commit message to {@code fileDiffsProcessed}, without adding it to the patch files or
    * the prompt diffs, so that replies about it can be anchored to it.
    */
-  protected void retrieveCommitMessageDiff(GerritChange change, int revisionBase) {
+  protected void retrieveCommitMessageDiff(GerritChange change) {
     if (fileDiffsProcessed.containsKey(COMMIT_MESSAGE_PATH)) {
       return;
     }
     try (ManualRequestContext ignored = config.openRequestContext()) {
       var revisionApi = change.getRevisionApi(change.getChangeApi(config));
-      DiffInfo diff = revisionApi.file(COMMIT_MESSAGE_PATH).diff(revisionBase);
+      DiffInfo diff = revisionApi.file(COMMIT_MESSAGE_PATH).diff(DIFF_PARENT);
       fileDiffsProcessed.put(
           COMMIT_MESSAGE_PATH, new FileDiffProcessed(config, true, toPatchSetFileDiff(diff)));
     } catch (Exception e) {

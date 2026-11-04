@@ -83,6 +83,53 @@ public class ReviewGroupPatchSetReviewTest {
   }
 
   @Test
+  public void aFailingGroupReviewReportsItsFailureOnTheTriggeringChange() throws Exception {
+    when(resolver.isApplicable(group)).thenReturn(true);
+    ChangeSetData changeSetData = new ChangeSetData(1);
+    // The last member reviewed before the failure was another change, already answered
+    changeSetData.setReviewChange(coreLibs);
+    changeSetData.markReviewPublished(coreLibs);
+    doAnswer(
+            invocation -> {
+              throw new IllegalStateException("member failed");
+            })
+        .when(reviewer)
+        .reviewGroup(group, true);
+
+    try {
+      handler(superproject, changeSetData).processEvent();
+      org.junit.Assert.fail("the failure must reach the event task, which reports it");
+    } catch (IllegalStateException expected) {
+      assertEquals("member failed", expected.getMessage());
+    }
+
+    assertEquals(superproject, changeSetData.getReviewChange());
+    assertFalse(changeSetData.isReviewPublished());
+  }
+
+  @Test
+  public void aFailingGroupReviewDoesNotReportOnATriggerThatGotItsReview() throws Exception {
+    when(resolver.isApplicable(group)).thenReturn(true);
+    ChangeSetData changeSetData = new ChangeSetData(1);
+    doAnswer(
+            invocation -> {
+              changeSetData.markReviewPublished(superproject);
+              throw new IllegalStateException("member failed");
+            })
+        .when(reviewer)
+        .reviewGroup(group, true);
+
+    try {
+      handler(superproject, changeSetData).processEvent();
+      org.junit.Assert.fail("the failure must reach the event task");
+    } catch (IllegalStateException expected) {
+      // reported by the event task
+    }
+
+    assertTrue(changeSetData.isReviewPublished());
+  }
+
+  @Test
   public void defersGroupUntilEveryMemberIsApplicable() throws Exception {
     when(resolver.isApplicable(group)).thenReturn(false);
 

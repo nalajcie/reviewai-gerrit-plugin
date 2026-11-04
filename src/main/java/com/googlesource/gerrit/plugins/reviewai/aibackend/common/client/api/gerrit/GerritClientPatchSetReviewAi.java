@@ -103,10 +103,10 @@ public class GerritClientPatchSetReviewAi extends GerritClientPatchSet
       patchSetFiles.add("/COMMIT_MSG");
     }
     log.debug("Files extracted from patch: {}", patchSetFiles);
-    retrieveFileDiff(change, revisionBase);
+    retrieveFileDiff(change);
     if (config.getAiReviewCommitMessages()
         && changeSetData.getReviewScope() != ReviewScope.PATCHSET) {
-      retrieveCommitMessageDiff(change, revisionBase);
+      retrieveCommitMessageDiff(change);
     }
 
     return formattedPatch;

@@ -204,7 +204,7 @@ public class GerritClientPatchSetReviewAiTest extends TestBase {
     when(revisionApi.file("allowed.py")).thenReturn(fileApi);
     DiffInfo diffInfo = new DiffInfo();
     diffInfo.content = new ArrayList<>();
-    when(fileApi.diff(0)).thenReturn(diffInfo);
+    when(fileApi.diff(1)).thenReturn(diffInfo);
     GerritChange change = getGerritChange();
     change.setPatchSetRevision("revision-3");
 
@@ -239,7 +239,7 @@ public class GerritClientPatchSetReviewAiTest extends TestBase {
                 "",
                 "Change-Id: I0123"));
     commitMessageDiff.content = new ArrayList<>(List.of(entry));
-    when(commitMessageApi.diff(0)).thenReturn(commitMessageDiff);
+    when(commitMessageApi.diff(1)).thenReturn(commitMessageDiff);
 
     client.getPatchSet(new ChangeSetData(1), mixedExtensionChange());
 
@@ -277,6 +277,24 @@ public class GerritClientPatchSetReviewAiTest extends TestBase {
     Assert.assertFalse(client.getFileDiffsProcessed().containsKey("/COMMIT_MSG"));
   }
 
+  @Test
+  public void fileDiffsAreTakenAgainstTheFirstParentAfterACommentEventOnALaterPatchSet()
+      throws Exception {
+    // FileApi.diff(int) takes a parent number: passing the previous patch set number (3) made
+    // Gerrit fail with ArrayIndexOutOfBoundsException on merge commits.
+    GerritClientPatchSetReviewAi client = mixedExtensionClient(false);
+    GerritChange commentEvent = mixedExtensionChange();
+    commentEvent.setPatchSetNumber(4);
+    commentEvent.setIsCommentEvent(true);
+    client.retrieveRevisionBase(commentEvent);
+
+    client.getPatchSet(new ChangeSetData(1), commentEvent);
+    client.getPatchSet(new ChangeSetData(1), mixedExtensionChange());
+
+    verify(fileApi, times(2)).diff(1);
+    verify(fileApi, never()).diff(3);
+  }
+
   private GerritClientPatchSetReviewAi mixedExtensionClient(boolean reviewCommitMessages)
       throws Exception {
     when(config.getGerritApi()).thenReturn(gerritApi);
@@ -291,7 +309,7 @@ public class GerritClientPatchSetReviewAiTest extends TestBase {
     when(revisionApi.file("allowed.py")).thenReturn(fileApi);
     DiffInfo diffInfo = new DiffInfo();
     diffInfo.content = new ArrayList<>();
-    when(fileApi.diff(0)).thenReturn(diffInfo);
+    when(fileApi.diff(1)).thenReturn(diffInfo);
     return new GerritClientPatchSetReviewAi(config);
   }
 
@@ -670,7 +688,7 @@ public class GerritClientPatchSetReviewAiTest extends TestBase {
     when(revisionApi.file(fileName)).thenReturn(fileApi);
     DiffInfo diffInfo = new DiffInfo();
     diffInfo.content = new ArrayList<>();
-    when(fileApi.diff(0)).thenReturn(diffInfo);
+    when(fileApi.diff(1)).thenReturn(diffInfo);
   }
 
   private String getVerboseRenamePatch() throws Exception {

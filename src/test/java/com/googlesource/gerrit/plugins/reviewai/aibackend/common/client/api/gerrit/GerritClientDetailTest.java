@@ -17,6 +17,8 @@
 package com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -27,9 +29,12 @@ import com.google.gerrit.extensions.api.changes.Changes;
 import com.google.gerrit.extensions.api.changes.SubmittedTogetherInfo;
 import com.google.gerrit.extensions.client.ChangeStatus;
 import com.google.gerrit.extensions.common.ChangeInfo;
+import com.google.gerrit.extensions.common.CommitInfo;
+import com.google.gerrit.extensions.common.RevisionInfo;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.ChangeSetData;
 import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
 import java.util.List;
+import java.util.Map;
 import org.junit.Test;
 
 public class GerritClientDetailTest {
@@ -46,6 +51,35 @@ public class GerritClientDetailTest {
 
     assertEquals(Integer.valueOf(15438), change.getChangeNumber().orElseThrow());
     assertEquals("revision-3", change.getPatchSetRevision());
+  }
+
+  @Test
+  public void toGerritChangeMarksAMergeCommitFromItsCurrentCommit() {
+    ChangeInfo changeInfo = changeInfo("sensorbox", 20985, "Merge branch", ChangeStatus.NEW);
+    changeInfo.currentRevisionNumber = 4;
+    RevisionInfo revision = new RevisionInfo();
+    revision.commit = new CommitInfo();
+    CommitInfo first = new CommitInfo();
+    first.commit = "parent-1";
+    CommitInfo second = new CommitInfo();
+    second.commit = "parent-2";
+    revision.commit.parents = List.of(first, second);
+    changeInfo.revisions = Map.of(changeInfo.currentRevision, revision);
+
+    GerritChange change = GerritClientDetail.toGerritChange(changeInfo);
+
+    assertTrue(change.isMergeCommit());
+    assertEquals(
+        List.of("parent-1", "parent-2"), change.getPatchSetAttribute().orElseThrow().parents);
+    assertEquals(4, (int) change.getPatchSetAttribute().orElseThrow().number);
+  }
+
+  @Test
+  public void toGerritChangeWithoutCommitIsNotAMergeCommit() {
+    GerritChange change =
+        GerritClientDetail.toGerritChange(changeInfo("core-libs", 11, "Fix", ChangeStatus.NEW));
+
+    assertFalse(change.isMergeCommit());
   }
 
   @Test

@@ -26,6 +26,7 @@ import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.Chan
 import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
 import com.googlesource.gerrit.plugins.reviewai.data.ChangeSetDataHandler;
 import com.googlesource.gerrit.plugins.reviewai.errors.exceptions.AiRequestSupersededException;
+import com.googlesource.gerrit.plugins.reviewai.errors.exceptions.StalePatchSetException;
 import com.googlesource.gerrit.plugins.reviewai.localization.Localizer;
 import com.googlesource.gerrit.plugins.reviewai.localization.SystemMessageFormatter;
 import com.googlesource.gerrit.plugins.reviewai.review.topic.ReviewGroupMember;
@@ -147,17 +148,42 @@ class TopicPatchSetReviewer {
   }
 
   private void reviewGroup(
-      List<ReviewGroupMember> members, boolean includeAiFailureDetails, boolean preview)
+      List<ReviewGroupMember> groupMembers, boolean includeAiFailureDetails, boolean preview)
       throws Exception {
-    log.debug("Starting review group process for {} changes", members.size());
+    log.debug("Starting review group process for {} changes", groupMembers.size());
     List<TopicReviewPatchSet> patchSets = new ArrayList<>();
     Set<GerritChange> reviewableChanges = new HashSet<>();
     changeSetData.setReviewRepeatedCommentsMessage(null);
     changeSetData.setReviewContextSummary(null);
-    for (ReviewGroupMember member : members) {
+    GerritChange triggeringMember = groupMembers.getFirst().change();
+    List<ReviewGroupMember> listedMembers = new ArrayList<>();
+    for (ReviewGroupMember member : groupMembers) {
       GerritChange memberChange = member.change();
-      gerritClient.requireCurrentRevision(memberChange);
-      String patchSet = gerritClient.getPatchSet(memberChange);
+      if (memberChange.isMergeCommit() && memberChange != triggeringMember) {
+        // A merge commit is listed for context only: its diff against the first parent is mostly
+        // commits reviewed on their own branch.
+        listedMembers.add(new ReviewGroupMember(memberChange, member.config(), false));
+        continue;
+      }
+      String patchSet;
+      try {
+        gerritClient.requireCurrentRevision(memberChange);
+        patchSet = gerritClient.getPatchSet(memberChange);
+      } catch (StalePatchSetException | AiRequestSupersededException e) {
+        throw e;
+      } catch (Exception e) {
+        if (memberChange == triggeringMember) {
+          throw e;
+        }
+        // One unreadable member must not fail the review of the whole group.
+        log.error(
+            "Could not read the patch of review group member {}; listing it as context only",
+            memberChange.getFullChangeId(),
+            e);
+        listedMembers.add(new ReviewGroupMember(memberChange, member.config(), false));
+        continue;
+      }
+      listedMembers.add(member);
       if (!patchSetReviewer.shouldSkipAiReviewForEmptyPatchSet(memberChange)) {
         patchSets.add(
             topicPatchSetReviewMerger.reviewGroupPatchSet(
@@ -167,6 +193,7 @@ class TopicPatchSetReviewer {
         reviewableChanges.add(memberChange);
       }
     }
+    List<ReviewGroupMember> members = listedMembers;
     List<GerritChange> withoutReviewableFiles =
         members.stream()
             .filter(ReviewGroupMember::reviewable)

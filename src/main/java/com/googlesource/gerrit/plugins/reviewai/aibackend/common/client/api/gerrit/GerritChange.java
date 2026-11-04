@@ -29,6 +29,7 @@ import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
 import com.googlesource.gerrit.plugins.reviewai.errors.exceptions.StalePatchSetException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import lombok.Getter;
@@ -51,6 +52,8 @@ public final class GerritChange {
   @Setter private Integer changeNumber;
   @Setter private Integer patchSetNumber;
   @Setter private String patchSetRevision;
+  // Parent commits of the current patch set, for changes that are not built from an event
+  @Setter private List<String> parents;
   // "Boolean" is used instead of "boolean" to have "getIsCommentEvent" instead of "isCommentEvent"
   // as getter method
   // (due to Lombok's magic naming convention)
@@ -119,7 +122,16 @@ public final class GerritChange {
     }
     PatchSetAttribute patchSetAttribute = new PatchSetAttribute();
     patchSetAttribute.number = patchSetNumber;
+    patchSetAttribute.revision = patchSetRevision;
+    patchSetAttribute.parents = parents;
     return Optional.of(patchSetAttribute);
+  }
+
+  /** Whether the patch set is a merge commit; {@code false} when its parents are unknown. */
+  public boolean isMergeCommit() {
+    return getPatchSetAttribute()
+        .map(attribute -> attribute.parents != null && attribute.parents.size() > 1)
+        .orElse(false);
   }
 
   public Optional<Integer> getChangeNumber() {

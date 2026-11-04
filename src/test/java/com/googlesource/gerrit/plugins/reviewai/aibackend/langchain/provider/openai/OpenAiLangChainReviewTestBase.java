@@ -111,14 +111,14 @@ public class OpenAiLangChainReviewTestBase extends ReviewTestBase {
     DiffInfo testFileDiff =
         readTestFileToClass(
             RESOURCE_OPENAI_PATH + "gerritPatchSetDiffTestFile.json", DiffInfo.class);
-    when(testFileMock.diff(0)).thenReturn(testFileDiff);
+    when(testFileMock.diff(1)).thenReturn(testFileDiff);
 
     FileApi commitMessageFileMock = mock(FileApi.class);
     when(revisionApiMock.file("/COMMIT_MSG")).thenReturn(commitMessageFileMock);
     DiffInfo commitMessageDiff =
         readTestFileToClass(
             RESOURCE_OPENAI_PATH + "gerritPatchSetDiffCommitMessage.json", DiffInfo.class);
-    when(commitMessageFileMock.diff(0)).thenReturn(commitMessageDiff);
+    when(commitMessageFileMock.diff(1)).thenReturn(commitMessageDiff);
   }
 
   protected void initComparisonContent() {

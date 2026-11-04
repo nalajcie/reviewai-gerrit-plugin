@@ -34,6 +34,7 @@ import com.google.gerrit.extensions.common.ApprovalInfo;
 import com.google.gerrit.extensions.common.ChangeInfo;
 import com.google.gerrit.extensions.common.ChangeMessageInfo;
 import com.google.gerrit.extensions.common.LabelInfo;
+import com.google.gerrit.extensions.common.RevisionInfo;
 import com.google.gerrit.extensions.restapi.ResourceNotFoundException;
 import com.google.gerrit.server.util.ManualRequestContext;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.account.ReviewAiUser;
@@ -152,7 +153,7 @@ public class GerritClientDetail {
           .getGerritApi()
           .changes()
           .query(query)
-          .withOption(ListChangesOption.CURRENT_REVISION)
+          .withOptions(ListChangesOption.CURRENT_REVISION, ListChangesOption.CURRENT_COMMIT)
           .withNoLimit()
           .get()
           .stream()
@@ -174,7 +175,7 @@ public class GerritClientDetail {
           change
               .getChangeApi(config)
               .submittedTogether(
-                  EnumSet.of(ListChangesOption.CURRENT_REVISION),
+                  EnumSet.of(ListChangesOption.CURRENT_REVISION, ListChangesOption.CURRENT_COMMIT),
                   EnumSet.of(SubmittedTogetherOption.NON_VISIBLE_CHANGES));
       if (info == null || info.changes == null) {
         return emptyList();
@@ -265,9 +266,22 @@ public class GerritClientDetail {
     change.setChangeNumber(changeInfo._number);
     change.setPatchSetNumber(changeInfo.currentRevisionNumber);
     change.setPatchSetRevision(changeInfo.currentRevision);
+    change.setParents(currentRevisionParents(changeInfo));
     change.setTopic(changeInfo.topic);
     change.setSubject(changeInfo.subject);
     return change;
+  }
+
+  /** The parents of the current revision; {@code null} when the query did not load its commit. */
+  private static List<String> currentRevisionParents(ChangeInfo changeInfo) {
+    if (changeInfo.revisions == null || changeInfo.currentRevision == null) {
+      return null;
+    }
+    RevisionInfo revision = changeInfo.revisions.get(changeInfo.currentRevision);
+    if (revision == null || revision.commit == null || revision.commit.parents == null) {
+      return null;
+    }
+    return revision.commit.parents.stream().map(parent -> parent.commit).toList();
   }
 
   private static GerritPatchSetDetail.Labels toLabels(Entry<String, LabelInfo> label) {

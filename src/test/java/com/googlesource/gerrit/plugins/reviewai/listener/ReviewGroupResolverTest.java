@@ -118,6 +118,24 @@ public class ReviewGroupResolverTest {
   }
 
   @Test
+  public void mergeCommitMembersAreContextOnly() {
+    coreLibs.setParents(List.of("parent-1", "parent-2"));
+
+    List<ReviewGroupMember> group = resolver.resolve(triggerConfig, gerritClient, superproject);
+
+    assertSame(coreLibs, group.get(1).change());
+    assertSame(coreLibsConfig, group.get(1).config());
+    assertFalse(group.get(1).reviewable());
+  }
+
+  @Test
+  public void aMemberWithOneParentIsReviewed() {
+    coreLibs.setParents(List.of("parent-1"));
+
+    assertTrue(resolver.resolve(triggerConfig, gerritClient, superproject).get(1).reviewable());
+  }
+
+  @Test
   public void membersWithPatchSetReviewDisabledAreContextOnly() {
     when(coreLibsConfig.getAiReviewPatchSet()).thenReturn(false);
 

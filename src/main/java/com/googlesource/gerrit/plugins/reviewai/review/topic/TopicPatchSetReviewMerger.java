@@ -165,7 +165,11 @@ public class TopicPatchSetReviewMerger {
           .append(change.getBranchNameKey() == null ? "?" : change.getBranchNameKey().shortName());
       change.getSubject().ifPresent(subject -> line.append(": \"").append(subject).append('"'));
       if (!member.reviewable()) {
-        line.append(" (context only: no comments are published to this change)");
+        line.append(
+            change.isMergeCommit()
+                ? " (merge commit, context only: not reviewed, its diff is not shown and no"
+                    + " comments are published to this change)"
+                : " (context only: no comments are published to this change)");
       }
       lines.add(line.toString());
     }

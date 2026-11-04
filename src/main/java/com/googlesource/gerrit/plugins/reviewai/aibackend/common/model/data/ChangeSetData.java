@@ -73,6 +73,9 @@ public final class ChangeSetData {
   private transient boolean reviewFeedbackClassified;
   private transient GerritChange reviewChange;
   private transient boolean reviewPublished;
+  // Changes that received a review in this run, so that a failing review group reports its failure
+  // on the triggering change unless that change was already answered.
+  private transient Set<String> reviewPublishedChangeIds = new HashSet<>();
   private transient AiRequestCancellation aiRequestCancellation = new AiRequestCancellation();
   // Shared by the copies made for the stages of one review, like the cancellation.
   private transient AiUsageSummary aiUsageSummary = new AiUsageSummary();
@@ -175,6 +178,19 @@ public final class ChangeSetData {
     return scope == ReviewScope.COMMIT_MESSAGE
         ? ReviewAssistantStage.REVIEW_COMMIT_MESSAGE
         : ReviewAssistantStage.REVIEW_CODE;
+  }
+
+  /** Records that {@code change} received a review in this run. */
+  public void markReviewPublished(GerritChange change) {
+    reviewPublished = true;
+    if (change != null && change.getFullChangeId() != null) {
+      reviewPublishedChangeIds.add(change.getFullChangeId());
+    }
+  }
+
+  /** Whether {@code change} received a review in this run. */
+  public boolean isReviewPublished(GerritChange change) {
+    return change != null && reviewPublishedChangeIds.contains(change.getFullChangeId());
   }
 
   public ChangeSetData copy() {

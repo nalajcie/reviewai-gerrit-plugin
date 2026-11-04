@@ -160,6 +160,61 @@ public class ReviewGroupReviewerTest {
   }
 
   @Test
+  public void aMergeCommitMemberIsListedWithoutItsPatchAndGetsNoReview() throws Exception {
+    coreLibs.setParents(List.of("parent-1", "parent-2"));
+    changeSetData.setForcedReview(true);
+
+    reviewer.reviewGroup(members(), false);
+
+    verify(gerritClient, never()).getPatchSet(coreLibs);
+    ArgumentCaptor<String> mergedPatch = ArgumentCaptor.forClass(String.class);
+    verify(patchSetReviewer).getReviewReply(eq(superproject), mergedPatch.capture(), anyString());
+    String patch = mergedPatch.getValue();
+    assertTrue(
+        patch.contains(
+            "change 11 in project core-libs, branch master: \"Add span helpers\""
+                + " (merge commit, context only"));
+    assertFalse(patch.contains("src/span.h"));
+    verify(patchSetReviewer, never()).publishTopicReviewPart(any(), eq(coreLibs), any(), any());
+    verify(patchSetReviewer)
+        .publishTopicReviewPart(
+            eq(reply), eq(superproject), eq("reviewai-topic-change-0/superproject/"), any());
+  }
+
+  @Test
+  public void aMemberWhosePatchCannotBeReadIsListedAsContextOnly() throws Exception {
+    when(gerritClient.getPatchSet(coreLibs))
+        .thenThrow(new ArrayIndexOutOfBoundsException("Index 2 out of bounds for length 2"));
+    changeSetData.setForcedReview(true);
+
+    reviewer.reviewGroup(members(), false);
+
+    ArgumentCaptor<String> mergedPatch = ArgumentCaptor.forClass(String.class);
+    verify(patchSetReviewer).getReviewReply(eq(superproject), mergedPatch.capture(), anyString());
+    assertTrue(
+        mergedPatch
+            .getValue()
+            .contains(
+                "change 11 in project core-libs, branch master: \"Add"
+                    + " span helpers\" (context only"));
+    verify(patchSetReviewer, never()).publishTopicReviewPart(any(), eq(coreLibs), any(), any());
+    verify(patchSetReviewer).publishTopicReviewPart(eq(reply), eq(superproject), any(), any());
+  }
+
+  @Test
+  public void aTriggeringChangeWhosePatchCannotBeReadFailsTheReview() throws Exception {
+    when(gerritClient.getPatchSet(superproject)).thenThrow(new IllegalStateException("broken"));
+
+    try {
+      reviewer.reviewGroup(members(), false);
+      org.junit.Assert.fail("the failure of the triggering change must be reported");
+    } catch (IllegalStateException expected) {
+      assertEquals("broken", expected.getMessage());
+    }
+    verify(patchSetReviewer, never()).getReviewReply(any(), anyString(), anyString());
+  }
+
+  @Test
   public void aRequestedGroupReviewSendsContextOnlyMembersInFull() throws Exception {
     changeSetData.setForcedReview(true);
 

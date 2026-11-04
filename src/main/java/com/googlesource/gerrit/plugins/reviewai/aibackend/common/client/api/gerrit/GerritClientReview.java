@@ -232,7 +232,7 @@ public class GerritClientReview extends GerritClientAccount {
           || reviewInput.labels != null) {
         checkResult(postReview(changeApi, revisionApi, reviewInput));
         posted = true;
-        changeSetData.setReviewPublished(true);
+        changeSetData.markReviewPublished(change);
       }
       for (Map.Entry<Integer, Map<String, List<CommentInput>>> replies :
           olderPatchSetReplies.entrySet()) {
@@ -243,7 +243,7 @@ public class GerritClientReview extends GerritClientAccount {
         repliesInput.notify = posted ? NotifyHandling.NONE : reviewInput.notify;
         checkResult(changeApi.revision(replies.getKey()).review(repliesInput));
         posted = true;
-        changeSetData.setReviewPublished(true);
+        changeSetData.markReviewPublished(change);
       }
       if (reviewInput.labels != null && reviewInput.labels.containsKey(LabelId.CODE_REVIEW)) {
         publishedReviewScore = reviewInput.labels.get(LabelId.CODE_REVIEW).intValue();

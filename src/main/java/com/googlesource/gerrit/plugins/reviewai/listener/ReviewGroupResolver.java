@@ -76,7 +76,7 @@ public class ReviewGroupResolver {
     members.add(
         changeConfig == null
             ? toMember(change, null)
-            : new ReviewGroupMember(change, changeConfig, true));
+            : new ReviewGroupMember(change, changeConfig, !change.isMergeCommit()));
     Configuration fallbackConfig = members.getFirst().config();
     for (GerritChange member : gerritClient.getSubmittedTogetherChanges(change)) {
       if (!isSameChange(member, change)) {
@@ -136,6 +136,14 @@ public class ReviewGroupResolver {
   }
 
   private ReviewGroupMember toMember(GerritChange member, Configuration fallbackConfig) {
+    if (member.isMergeCommit()) {
+      // Like a merge commit reviewed on its own (EventHandlerTypePatchSetReview): its diff is
+      // mostly commits reviewed on their own branch, so it is listed as context and not reviewed.
+      log.info(
+          "Review group member {} is a merge commit; using it as context only",
+          member.getFullChangeId());
+      return new ReviewGroupMember(member, createConfig(member).orElse(fallbackConfig), false);
+    }
     Optional<Configuration> memberConfig = createConfig(member);
     return new ReviewGroupMember(
         member,

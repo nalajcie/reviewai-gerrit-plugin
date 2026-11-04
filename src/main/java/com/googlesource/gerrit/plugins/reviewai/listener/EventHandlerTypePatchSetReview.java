@@ -23,6 +23,8 @@ import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerr
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.ChangeSetData;
 import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
 import com.googlesource.gerrit.plugins.reviewai.config.Configuration.TopicReviewScope;
+import com.googlesource.gerrit.plugins.reviewai.errors.exceptions.AiRequestSupersededException;
+import com.googlesource.gerrit.plugins.reviewai.errors.exceptions.StalePatchSetException;
 import com.googlesource.gerrit.plugins.reviewai.interfaces.listener.IEventHandlerType;
 import com.googlesource.gerrit.plugins.reviewai.localization.Localizer;
 import com.googlesource.gerrit.plugins.reviewai.localization.SystemMessageFormatter;
@@ -333,12 +335,26 @@ public class EventHandlerTypePatchSetReview implements IEventHandlerType {
       }
     }
     List<ReviewGroupMember> reviewedGroup = group;
-    trackReview(
-        group.stream()
-            .filter(ReviewGroupMember::reviewable)
-            .map(ReviewGroupMember::change)
-            .toList(),
-        () -> reviewer.reviewGroup(reviewedGroup, administratorUser));
+    try {
+      trackReview(
+          group.stream()
+              .filter(ReviewGroupMember::reviewable)
+              .map(ReviewGroupMember::change)
+              .toList(),
+          () -> reviewer.reviewGroup(reviewedGroup, administratorUser));
+    } catch (StalePatchSetException | AiRequestSupersededException e) {
+      throw e;
+    } catch (Exception e) {
+      // The failure feedback goes to the change that triggered the review, whichever member failed,
+      // unless that change already got its review in this run.
+      log.warn(
+          "Review of the review group of change {} failed: {}",
+          triggeringChange.getFullChangeId(),
+          e.toString());
+      changeSetData.setReviewChange(triggeringChange);
+      changeSetData.setReviewPublished(changeSetData.isReviewPublished(triggeringChange));
+      throw e;
+    }
   }
 
   /**

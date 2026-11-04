@@ -302,7 +302,7 @@ public class AiReviewMessageTest extends TestBase {
     when(revisionApi.patch()).thenReturn(BinaryResult.create(patch));
     when(revisionApi.file("test_file_1.py")).thenReturn(fileApi);
     DiffInfo diffInfo = readTestFileToClass("__files/openai/gerritPatchSetDiffTestFile.json");
-    when(fileApi.diff(0)).thenReturn(diffInfo);
+    when(fileApi.diff(1)).thenReturn(diffInfo);
     AiReviewMessage.Input input = new AiReviewMessage.Input();
     input.message = "/show --prompts";
     input.reviewAgent = true;
