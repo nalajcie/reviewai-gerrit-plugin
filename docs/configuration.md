@@ -185,8 +185,8 @@ API), behind the same LangChain4j tool loop as the other providers.
     aiProviders = Anthropic
     aiModels = Anthropic/claude-sonnet-5-5
     aiModelsDefault = Anthropic/claude-sonnet-5-5
-    anthropicEffort = medium
-    anthropicMaxTokens = 16000
+    anthropicEffort = high
+    anthropicMaxTokens = 32000
     anthropicFallback = true
 ```
 
@@ -196,11 +196,14 @@ another provider's default endpoint (a proxy URL with or without `/v1`). `aiConn
 timeout and `aiConnectionMaxRetryAttempts` its retry count (the SDK retries 429, 529 and 5xx with backoff).
 
 - `anthropicEffort`: `output_config.effort`, how much Claude thinks: `low`, `medium`, `high`, `xhigh` or `max`. The
-  default is `medium` (the API default of Opus 5.5 and Haiku 5.5; Sonnet 5.5 defaults to `high`). Thinking itself is
-  adaptive and always on: the plugin never sends `thinking`, `temperature`, `top_p` or `top_k` (the 5.5 models reject
+  default is `high` (Sonnet 5.5's API default). At `medium`, Sonnet 5.5 answered reviews with no thinking and no tool
+  calls: the model decides per request whether to think, and it often skips thinking before a JSON-only answer at
+  `low` and `medium`. Thinking itself is adaptive and always on: the plugin never sends `thinking`, `temperature`, `top_p` or `top_k` (the 5.5 models reject
   sampling parameters and thinking budgets). The fresh requests for the final answer after the tool budget use `low`.
-- `anthropicMaxTokens`: `max_tokens` of every request, thinking included. The default is `16000`. An answer that
+- `anthropicMaxTokens`: `max_tokens` of every request, thinking included. The default is `32000`. An answer that
   reaches it is logged at WARN; a tool call it cut off is dropped.
+- `anthropicThinkFirst`: end Claude's system prompt with "Think the problem through before you answer.", Anthropic's
+  advice for JSON answers that need working out (at `high` it brings accuracy close to `xhigh`). The default is `true`.
 - `anthropicFallback`: server-side refusal fallback (`fallbacks: "default"`, beta header
   `server-side-fallback-2026-07-01`) on Opus 5.x, Sonnet 5.5 and Fable 5.x; Haiku has none. When a safety classifier
   declines a request, the API runs it on the model Anthropic recommends for that category and returns that answer

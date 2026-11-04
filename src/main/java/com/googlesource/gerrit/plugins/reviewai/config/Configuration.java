@@ -124,9 +124,10 @@ public class Configuration extends ConfigCore {
   private static final int DEFAULT_OLLAMA_CONTEXT_WINDOW = 16384;
   private static final int DEFAULT_OLLAMA_RESPONSE_LENGTH = -1;
   private static final boolean DEFAULT_OLLAMA_THINK = false;
-  private static final String DEFAULT_ANTHROPIC_EFFORT = "medium";
-  private static final int DEFAULT_ANTHROPIC_MAX_TOKENS = 16000;
+  private static final String DEFAULT_ANTHROPIC_EFFORT = "high";
+  private static final int DEFAULT_ANTHROPIC_MAX_TOKENS = 32000;
   private static final boolean DEFAULT_ANTHROPIC_FALLBACK = true;
+  private static final boolean DEFAULT_ANTHROPIC_THINK_FIRST = true;
   private static final String DEFAULT_MOCK_AI_ADDRESS = DEFAULT_EMPTY_SETTING;
   private static final List<String> DEFAULT_SELECTIVE_LOG_LEVEL_OVERRIDE = new ArrayList<>();
   // A budget of zero means "no limit".
@@ -226,6 +227,7 @@ public class Configuration extends ConfigCore {
   private static final String KEY_ANTHROPIC_EFFORT = "anthropicEffort";
   private static final String KEY_ANTHROPIC_MAX_TOKENS = "anthropicMaxTokens";
   private static final String KEY_ANTHROPIC_FALLBACK = "anthropicFallback";
+  private static final String KEY_ANTHROPIC_THINK_FIRST = "anthropicThinkFirst";
   private final AiProviderConfiguration aiProviderConfiguration;
   private final ThreadLocal<AiModelRoute> aiModelRouteOverride = new ThreadLocal<>();
 
@@ -660,6 +662,11 @@ public class Configuration extends ConfigCore {
   /** Server-side refusal fallback ({@code fallbacks: "default"}) on the models that have one. */
   public boolean getAnthropicFallback() {
     return getBoolean(KEY_ANTHROPIC_FALLBACK, DEFAULT_ANTHROPIC_FALLBACK);
+  }
+
+  /** Whether Claude's system prompt ends with Anthropic's line that asks it to think first. */
+  public boolean getAnthropicThinkFirst() {
+    return getBoolean(KEY_ANTHROPIC_THINK_FIRST, DEFAULT_ANTHROPIC_THINK_FIRST);
   }
 
   public String getMockAiAddress() {

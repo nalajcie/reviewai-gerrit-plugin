@@ -71,8 +71,8 @@ public class AnthropicLangChainProviderTest {
   public void readsTheEffortCaseInsensitivelyAndFallsBackToMedium() {
     assertSame(BetaOutputConfig.Effort.MAX, AnthropicLangChainProvider.effort(" MAX "));
     assertSame(BetaOutputConfig.Effort.XHIGH, AnthropicLangChainProvider.effort("xhigh"));
-    assertSame(BetaOutputConfig.Effort.MEDIUM, AnthropicLangChainProvider.effort("extreme"));
-    assertSame(BetaOutputConfig.Effort.MEDIUM, AnthropicLangChainProvider.effort(null));
+    assertSame(BetaOutputConfig.Effort.HIGH, AnthropicLangChainProvider.effort("extreme"));
+    assertSame(BetaOutputConfig.Effort.HIGH, AnthropicLangChainProvider.effort(null));
   }
 
   @Test

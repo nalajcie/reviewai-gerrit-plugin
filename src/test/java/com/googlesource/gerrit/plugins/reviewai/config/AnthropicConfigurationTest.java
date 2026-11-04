@@ -70,9 +70,10 @@ public class AnthropicConfigurationTest {
   public void defaultsTheAnthropicSettings() {
     Configuration config = config(Map.of(), Map.of());
 
-    assertEquals("medium", config.getAnthropicEffort());
-    assertEquals(16000, config.getAnthropicMaxTokens());
+    assertEquals("high", config.getAnthropicEffort());
+    assertEquals(32000, config.getAnthropicMaxTokens());
     assertTrue(config.getAnthropicFallback());
+    assertTrue(config.getAnthropicThinkFirst());
   }
 
   @Test

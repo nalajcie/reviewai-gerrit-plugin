@@ -98,12 +98,15 @@ public class AnthropicChatModel implements ChatModel {
   private static final JsonMapper JSON_MAPPER = ObjectMappers.jsonMapper();
   private static final String EMPTY_TOOL_RESULT = "(no output)";
 
+  static final String THINK_FIRST_INSTRUCTION = "Think the problem through before you answer.";
+
   private final String apiKey;
   private final String baseUrl;
   private final String modelName;
   private final BetaOutputConfig.Effort effort;
   private final long maxTokens;
   private final boolean serverSideFallback;
+  private final boolean thinkFirst;
   private final Duration timeout;
   private final int maxRetries;
   private final ChatRequestParameters defaultRequestParameters;
@@ -113,6 +116,7 @@ public class AnthropicChatModel implements ChatModel {
     this.baseUrl = builder.baseUrl;
     this.modelName = builder.modelName;
     this.effort = builder.effort;
+    this.thinkFirst = builder.thinkFirst;
     this.maxTokens = builder.maxTokens;
     this.serverSideFallback = builder.serverSideFallback;
     this.timeout = builder.timeout;
@@ -185,6 +189,11 @@ public class AnthropicChatModel implements ChatModel {
 
     List<BetaTextBlockParam> system = new ArrayList<>();
     builder.messages(toMessageParams(chatRequest.messages(), system));
+    if (thinkFirst && !system.isEmpty()) {
+      // Anthropic's advice for JSON answers that need working out: without it Sonnet 5.5 at
+      // medium effort answered reviews with no thinking and no tool calls.
+      system.add(BetaTextBlockParam.builder().text(THINK_FIRST_INSTRUCTION).build());
+    }
     if (!system.isEmpty()) {
       // A breakpoint of its own on the system prompt (with the tools before it), which stays a
       // read point whatever happens later in the conversation.
@@ -610,6 +619,7 @@ public class AnthropicChatModel implements ChatModel {
     private BetaOutputConfig.Effort effort;
     private long maxTokens = 16000;
     private boolean serverSideFallback = true;
+    private boolean thinkFirst;
     private Duration timeout = Duration.ofSeconds(180);
     private int maxRetries = 2;
 
@@ -625,6 +635,11 @@ public class AnthropicChatModel implements ChatModel {
 
     public Builder modelName(String modelName) {
       this.modelName = modelName;
+      return this;
+    }
+
+    public Builder thinkFirst(boolean thinkFirst) {
+      this.thinkFirst = thinkFirst;
       return this;
     }
 

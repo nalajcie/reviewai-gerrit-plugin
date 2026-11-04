@@ -101,6 +101,30 @@ public class AnthropicChatModelTest {
   @Rule public WireMockRule wireMock = new WireMockRule(0);
 
   @Test
+  public void endsTheSystemPromptWithTheThinkFirstInstructionWhenEnabled() {
+    stub(200, ANSWER_RESPONSE);
+
+    AnthropicChatModel.builder()
+        .apiKey("test-key")
+        .baseUrl(wireMock.baseUrl())
+        .modelName("claude-sonnet-5-5")
+        .effort(BetaOutputConfig.Effort.HIGH)
+        .maxTokens(32000)
+        .thinkFirst(true)
+        .timeout(Duration.ofSeconds(10))
+        .maxRetries(0)
+        .build()
+        .chat(toolRequest(ToolChoice.AUTO, conversation()));
+
+    JsonArray system = lastBody().getAsJsonArray("system");
+    assertEquals(2, system.size());
+    assertEquals(SYSTEM, system.get(0).getAsJsonObject().get("text").getAsString());
+    JsonObject last = system.get(1).getAsJsonObject();
+    assertEquals(AnthropicChatModel.THINK_FIRST_INSTRUCTION, last.get("text").getAsString());
+    assertEquals("ephemeral", last.getAsJsonObject("cache_control").get("type").getAsString());
+  }
+
+  @Test
   public void mapsSystemUserToolsAndCachingWithoutSamplingParameters() {
     stub(200, ANSWER_RESPONSE);
 

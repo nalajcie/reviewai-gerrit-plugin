@@ -34,7 +34,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class AnthropicLangChainProvider implements ILangChainProvider {
   private static final Set<String> EFFORTS = Set.of("low", "medium", "high", "xhigh", "max");
-  private static final String DEFAULT_EFFORT = "medium";
+  private static final String DEFAULT_EFFORT = "high";
   // aiDomain is one setting for all providers; another provider's default endpoint means "unset".
   private static final Set<String> OTHER_PROVIDER_DOMAINS =
       Set.of(
@@ -65,6 +65,7 @@ public class AnthropicLangChainProvider implements ILangChainProvider {
         .modelName(config.getAiModel())
         .maxTokens(config.getAnthropicMaxTokens())
         .serverSideFallback(config.getAnthropicFallback())
+        .thinkFirst(config.getAnthropicThinkFirst())
         .timeout(Duration.ofSeconds(config.getAiConnectionTimeout()))
         .maxRetries(config.getAiConnectionMaxRetryAttempts());
   }
