@@ -1,0 +1,19 @@
+src/test/resources/__files/commands/dumpConfig.txt
+  s_a0d2aadcda9887::t_509ce1f9a9eb38 16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "122eb170a71ab1b3f33607aaf9e787cf3eceadf9",
+  "prompts": {},
+  "sessions": {
+    "s_a0d2aadcda9887": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-ae0461980824e177b",
+        "model": "unknown"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
