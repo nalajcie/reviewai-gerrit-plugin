@@ -41,6 +41,14 @@ public class GerritClientPatchSetHelper {
       Pattern.compile("(?m)^\\+Subproject commit (\\S+)$");
   private static final String NO_GITLINK_COMMIT = "(none)";
   public static final String GITLINK_LINE_PREFIX = "submodule ";
+  // Lists the changed files whose type is not reviewed, so that an agent that sees no diff does not
+  // call the commit empty (20783: two config files, "the commit is now completely empty").
+  public static final String FILTERED_FILES_NOTE =
+      "ReviewAI note: this patch also changes %d file(s) whose type ReviewAI does not review"
+          + " (`enabledFileExtensions`/`disabledFileExtensions`); their diff is not shown, so do not"
+          + " review them, but do not treat the patch as empty or as missing them: %s";
+  static final int FILTERED_FILES_NOTE_MAX_FILES = 30;
+
   public static final String GENERATED_FILE_PLACEHOLDER =
       "GENERATED CODE, NOT FOR REVIEW (`generatedFilePattern`): %d lines added, %d removed;"
           + " the content is not shown. Do not review or comment on this file; it is listed only so"
@@ -109,20 +117,40 @@ public class GerritClientPatchSetHelper {
       return formattedPatch;
     }
 
-    StringBuilder filteredPatch = new StringBuilder();
-    filteredPatch.append(formattedPatch, 0, diffSectionStarts.getFirst());
+    StringBuilder keptSections = new StringBuilder();
+    List<String> filteredFiles = new ArrayList<>();
     for (String diffSection : diffSections(formattedPatch, diffSectionStarts)) {
       String filename = extractFilenameFromPatchSection(diffSection);
       if (filename != null
           && ((keepGitlinks && isGitlinkSection(diffSection))
               || isFileExtensionEnabled(filename, enabledFileExtensions, disabledFileExtensions))) {
-        filteredPatch.append(diffSection);
+        keptSections.append(diffSection);
+      } else if (filename != null) {
+        filteredFiles.add(filename);
       }
     }
 
+    StringBuilder filteredPatch = new StringBuilder();
+    filteredPatch.append(formattedPatch, 0, diffSectionStarts.getFirst());
+    if (!filteredFiles.isEmpty()) {
+      filteredPatch.append(filteredFilesNote(filteredFiles)).append("\n\n");
+    }
+    filteredPatch.append(keptSections);
     String result = filteredPatch.toString();
     log.debug("Patch filtered by enabled file extensions: {}", result);
     return result;
+  }
+
+  private static String filteredFilesNote(List<String> filteredFiles) {
+    String files =
+        filteredFiles.stream()
+            .limit(FILTERED_FILES_NOTE_MAX_FILES)
+            .map(file -> "`" + file + "`")
+            .collect(java.util.stream.Collectors.joining(", "));
+    if (filteredFiles.size() > FILTERED_FILES_NOTE_MAX_FILES) {
+      files += String.format(" and %d more", filteredFiles.size() - FILTERED_FILES_NOTE_MAX_FILES);
+    }
+    return String.format(FILTERED_FILES_NOTE, filteredFiles.size(), files) + ".";
   }
 
   /**

@@ -93,11 +93,52 @@ public class GerritClientPatchSetHelperTest {
         GerritClientPatchSetHelper.filterPatchByEnabledFileExtensions(
             patch, List.of("c"), List.of(), true);
 
-    assertEquals(HEADER, withoutGitlinks);
+    assertEquals(
+        HEADER
+            + String.format(
+                GerritClientPatchSetHelper.FILTERED_FILES_NOTE, 2, "`core-libs`, `README`")
+            + ".\n\n",
+        withoutGitlinks);
     assertTrue(withGitlinks.contains("submodule core-libs: "));
-    assertFalse(withGitlinks.contains("README"));
+    assertFalse(withGitlinks.contains("diff --git a/README"));
+    assertTrue(withGitlinks.contains("does not review (`enabled"));
     assertEquals(
         List.of("core-libs"), GerritClientPatchSetHelper.extractFilesFromPatch(withGitlinks));
+  }
+
+  @Test
+  public void listsTheChangedFilesWhoseTypeIsNotReviewed() {
+    String config =
+        String.join(
+            "\n",
+            "diff --git a/_projects/ppb-som1/build.project b/_projects/ppb-som1/build.project",
+            "--- a/_projects/ppb-som1/build.project",
+            "+++ b/_projects/ppb-som1/build.project",
+            "@@ -1 +1 @@",
+            "-PPB_CFG_DEVNAME_IMU=ism330dlc",
+            "+PPB_CFG_DEVNAME_IMU=lsm6dsv320x",
+            "");
+    String source = FILE_DIFF.replace("README", "main.c");
+
+    String filtered =
+        GerritClientPatchSetHelper.filterPatchByEnabledFileExtensions(
+            HEADER + config + source, List.of("c"), List.of());
+
+    assertTrue(
+        filtered.startsWith(
+            HEADER
+                + String.format(
+                    GerritClientPatchSetHelper.FILTERED_FILES_NOTE,
+                    1,
+                    "`_projects/ppb-som1/build.project`")));
+    assertTrue(filtered.endsWith(source));
+    assertFalse(filtered.contains("lsm6dsv320x"));
+    assertEquals(List.of("main.c"), GerritClientPatchSetHelper.extractFilesFromPatch(filtered));
+    // nothing is added when every file is shown
+    assertEquals(
+        HEADER + source,
+        GerritClientPatchSetHelper.filterPatchByEnabledFileExtensions(
+            HEADER + source, List.of("c"), List.of()));
   }
 
   @Test
