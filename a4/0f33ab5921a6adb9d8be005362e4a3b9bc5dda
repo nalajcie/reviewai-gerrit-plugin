@@ -1,0 +1,34 @@
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/anthropic/AnthropicChatModelTest.java
+  s_c9951275810d16::t_925ab780b3e68d 104-126
+  s_c9951275810d16::t_5e97de49a47938 103
+docs/configuration.md
+  s_c9951275810d16::t_906b0b07b3a913 188-189,199-201,203,205-206
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/anthropic/AnthropicChatModel.java
+  s_c9951275810d16::t_f59f46d247ea38 101-102,109,119,192-196,622,641-645
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/anthropic/AnthropicLangChainProvider.java
+  s_c9951275810d16::t_a7afcc74081e8c 37,68
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/Configuration.java
+  s_c9951275810d16::t_b2e8f7800c0df4 127-128,130,230,667-671
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/anthropic/AnthropicLangChainProviderTest.java
+  s_c9951275810d16::t_30d7a7f6dc74dc 74-75
+src/test/java/com/googlesource/gerrit/plugins/reviewai/config/AnthropicConfigurationTest.java
+  s_c9951275810d16::t_6478ec707c9978 73-74,76
+src/test/resources/__files/commands/dumpConfig.txt
+  s_c9951275810d16::t_ebb940a51fc625 39,41-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a40f33ab5921a6adb9d8be005362e4a3b9bc5dda",
+  "prompts": {},
+  "sessions": {
+    "s_c9951275810d16": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f9a33476-6fa5-4b64-befa-70a388a6c680",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
