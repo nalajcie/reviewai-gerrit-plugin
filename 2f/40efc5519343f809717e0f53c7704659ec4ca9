@@ -1,0 +1,23 @@
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClientPatchSetHelper.java
+  s_c9951275810d16::t_99b6cf6182f7fd 44-51,120-121,127-129,133-138,144-153
+  s_c9951275810d16::t_f942c6f45cac16 154-155
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClientPatchSetHelperTest.java
+  s_c9951275810d16::t_4d2e741563a6ae 96-101,103-104,109-141
+  s_c9951275810d16::t_bc41347cf4d00b 142-143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2f40efc5519343f809717e0f53c7704659ec4ca9",
+  "prompts": {},
+  "sessions": {
+    "s_c9951275810d16": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f9a33476-6fa5-4b64-befa-70a388a6c680",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
