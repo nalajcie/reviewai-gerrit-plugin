@@ -614,10 +614,11 @@ codeContextProject = platform/headers:release-2.0
   price for the whole conversation, and Gemini 3 calls tools under `NONE` anyway.
 - `aiFinalAnswerMaxOutputTokens` (fork): Output token limit of the requests that ask for the final answer once the tool
   budget is used up: the request after the last tool round, the rejection round and the tool-free retries. The
-  default is `8192`; `0` sets no limit. Other requests keep the provider's default. Without it, a model that wrote out
+  default is `0` (no limit). Other requests keep the provider's default. Without it, a model that wrote out
   its reasoning before the JSON answer produced 18k and 31k output tokens in one request. An answer cut at the limit
   without a complete JSON object is asked for again (once more, without tools and with the same limit), like an answer
-  without a readable JSON object. On Gemini the limit includes the thinking tokens.
+  without a readable JSON object. On Gemini and Anthropic the limit includes the thinking tokens, and Gemini 3 final
+  answers often think for 20-40k tokens, so measure before setting a low limit.
 - `codeContextSearchScope` (fork): What the ON_DEMAND `grep` and `tree` tools cover. `CHANGED_FILES`, the default,
   covers only the files changed by the patch set (and the `codeContextProject` repositories), as upstream.
   `REPOSITORY` covers every file of the repository at the patch set: `grep` returns at most 30 matches, 3 per file,

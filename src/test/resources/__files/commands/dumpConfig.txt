@@ -13,7 +13,7 @@ aiCommentTemperature: 1.0
 aiConnectionMaxRetryAttempts: 1
 aiConnectionTimeout: 180
 aiDomain: http://localhost:9527
-aiFinalAnswerMaxOutputTokens: 8192
+aiFinalAnswerMaxOutputTokens: 0
 aiFullFileReview: true
 aiMaxConcurrentRequests: 0
 aiMaxMemoryTokens: 16384

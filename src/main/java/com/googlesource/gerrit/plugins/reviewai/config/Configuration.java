@@ -113,7 +113,7 @@ public class Configuration extends ConfigCore {
   private static final int DEFAULT_AI_MAX_CONCURRENT_REQUESTS = 0;
   private static final int DEFAULT_AI_MAX_MEMORY_TOKENS = 16384;
   private static final int DEFAULT_AI_MAX_TOOL_RESPONSE_ROUNDS = 3;
-  private static final int DEFAULT_AI_FINAL_ANSWER_MAX_OUTPUT_TOKENS = 8192;
+  private static final int DEFAULT_AI_FINAL_ANSWER_MAX_OUTPUT_TOKENS = 0;
   private static final int DEFAULT_TOPIC_PATCH_SET_WAIT_MS = 3000;
   private static final String DEFAULT_TOPIC_REVIEW_SCOPE = "PROJECT_BRANCH";
   private static final String DEFAULT_CODE_CONTEXT_SEARCH_SCOPE = "CHANGED_FILES";
