@@ -1,0 +1,271 @@
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/review/ReviewConcernDetachment.java
+  s_c9951275810d16::t_a393a950826bc6 1-134
+src/test/resources/__files/feedback/suggestFeedbackComments.json
+  s_c9951275810d16::t_a393a950826bc6 1-10
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/review/PendingReviewConcernUpdates.java
+  s_c9951275810d16::t_a393a950826bc6 24,37-56
+  s_c9951275810d16::t_c291ba0d20d47f 57
+src/dev/test/java/com/googlesource/gerrit/plugins/reviewai/CommandTest.java
+  s_c9951275810d16::t_a393a950826bc6 34,220-221,509-511,536-538,544-545,550,553-554,561-573,969-982
+  s_c9951275810d16::t_13f39925a2ca24 983
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClientReview.java
+  s_c9951275810d16::t_a393a950826bc6 21,34,36,51,62,74-82,93-103,165-175,177,182,210,233,235,246-249,264-309,314-315,318,334-347,349-352,390,492-496,541,561-580,594,615,656
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/review/ConcernStatus.java
+  s_c9951275810d16::t_a393a950826bc6 24,28
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainReviewFeedbackClassifier.java
+  s_c9951275810d16::t_a393a950826bc6 48,184-193,197,206-219
+src/main/resources/config/agents/common/concern-review/prompts.json
+  s_c9951275810d16::t_a393a950826bc6 9
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/LangChainClientTest.java
+  s_c9951275810d16::t_a393a950826bc6 28,32,34,40,42-43,50,52,57-58,65,75,420,438-439,526-633,637,680,699-700,704,725-726,734,755-756,905,1028,1032,1036-1046,1097-1121,1139,1159-1163
+  s_c9951275810d16::t_7983d35990529a 1164
+src/test/resources/__files/config/agentModelsInvalid.config
+  s_c9951275810d16::t_a393a950826bc6 1-13
+src/test/resources/__files/gerritReplyRoutingMessages.json
+  s_c9951275810d16::t_a393a950826bc6 1-10
+src/main/java/com/googlesource/gerrit/plugins/reviewai/web/AiReviewPermission.java
+  s_c9951275810d16::t_a393a950826bc6 19,23-26,29,35-36,39-41,46-48,53-55,59-61,64-65,68-73
+src/test/resources/__files/config/agentModelsDynamic.json
+  s_c9951275810d16::t_a393a950826bc6 1
+docs/development.md
+  s_c9951275810d16::t_a393a950826bc6 59,61-62,109-111
+src/test/resources/__files/config/agentModels.config
+  s_c9951275810d16::t_a393a950826bc6 1-14
+src/main/resources/config/aiPricing.json
+  s_c9951275810d16::t_a393a950826bc6 4,40-49
+  s_c9951275810d16::t_dd9e650edd1382 50-52
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/ai/NewIssueFinderConcernFilter.java
+  s_c9951275810d16::t_a393a950826bc6 1-60
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainSuggestClient.java
+  s_c9951275810d16::t_a393a950826bc6 48-50,53-63,70-72,182
+src/test/resources/__files/review/restrictedVoteRetry.json
+  s_c9951275810d16::t_a393a950826bc6 1-15
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/AiProviderConfiguration.java
+  s_c9951275810d16::t_a393a950826bc6 50
+src/test/resources/__files/openai/openAiRepeatedReviewResponse.json
+  s_c9951275810d16::t_a393a950826bc6 13
+src/test/resources/__files/review/failureFeedback.json
+  s_c9951275810d16::t_a393a950826bc6 1-6
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/patch/filename/FilenameSanitizer.java
+  s_c9951275810d16::t_a393a950826bc6 19-20,41-80,92-107,112-116,120
+  s_c9951275810d16::t_825da7ca88ebbd 83-85
+src/main/java/com/googlesource/gerrit/plugins/reviewai/review/PatchSetConcernHandler.java
+  s_c9951275810d16::t_a393a950826bc6 1-147
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainTokenEstimatorProviderTest.java
+  s_c9951275810d16::t_a393a950826bc6 19,25,28,31-33,37-38,40-41,45-108
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/ai/ReviewConcernLedgerOperationsTest.java
+  s_c9951275810d16::t_a393a950826bc6 101,110-111,121-123,133-137
+docs/architecture/review-agents.md
+  s_c9951275810d16::t_a393a950826bc6 28-29,34-43,60,364,373-374
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/code/patch/InlineCode.java
+  s_c9951275810d16::t_ff7aac7de84f90 98-99
+src/test/resources/__files/gerritPatchSetComments.json
+  s_c9951275810d16::t_a393a950826bc6 53
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/review/ConcernWorkflowInput.java
+  s_c9951275810d16::t_a393a950826bc6 20-21,39-48
+  s_c9951275810d16::t_b23076472dfcfd 49
+pom.xml
+  s_c9951275810d16::t_a393a950826bc6 10,16,19-20,190,287
+  s_c9951275810d16::t_89af408115d442 14
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/review/ReviewBatch.java
+  s_c9951275810d16::t_a393a950826bc6 35
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/ai/ReviewConcernLedgerOperations.java
+  s_c9951275810d16::t_a393a950826bc6 179-182,189,193,203-204,209
+src/test/java/com/googlesource/gerrit/plugins/reviewai/ReviewTestBase.java
+  s_c9951275810d16::t_a393a950826bc6 41,60,409,430-431
+src/test/resources/__files/commands/review.json
+  s_c9951275810d16::t_a393a950826bc6 1
+src/test/resources/__files/langchain/concernThreadContext.json
+  s_c9951275810d16::t_a393a950826bc6 1-65
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/review/ReviewConcernLedger.java
+  s_c9951275810d16::t_a393a950826bc6 38-41
+BUILD
+  s_c9951275810d16::t_a393a950826bc6 70,109
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainClient.java
+  s_c9951275810d16::t_a393a950826bc6 114,187,448,455,494-502,559-563,593,595,618,730,741,844,853-855,858-864,954,978-983,1134-1138,1142
+  s_c9951275810d16::t_32385153226c16 1112-1116,1147,1149
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainAgentModelRouting.java
+  s_c9951275810d16::t_a393a950826bc6 1-110
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/AiAgentRole.java
+  s_c9951275810d16::t_a393a950826bc6 1-34
+src/main/java/com/googlesource/gerrit/plugins/reviewai/review/PatchSetReviewer.java
+  s_c9951275810d16::t_a393a950826bc6 20-26,28,51-52,59,61,70,84,116-117,136-137,144,157,174,204,210,212-213,216,248-279,293-296,340-341,346,360,362-363,365,368-369,372-374,377-381,388-390,392,407-409,423-425,437,453,457-459,474-490,492-496,502,504-505
+src/test/resources/__files/gerritEmailMention.txt
+  s_c9951275810d16::t_a393a950826bc6 1
+src/test/resources/__files/openai/openAiMultipleRepeatedReviewResponse.json
+  s_c9951275810d16::t_a393a950826bc6 13
+src/main/java/com/googlesource/gerrit/plugins/reviewai/utils/DiffStats.java
+  s_c9951275810d16::t_a393a950826bc6 1-75
+docs/configuration.md
+  s_c9951275810d16::t_a393a950826bc6 58-74,244-292,391-393,412-413,547-551
+  s_c9951275810d16::t_e55104061d8c2e 557-558,566,623-624
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/AiAgentModelConfiguration.java
+  s_c9951275810d16::t_a393a950826bc6 1-77
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/data/ChangeSetData.java
+  s_c9951275810d16::t_a393a950826bc6 74-75,116
+src/test/resources/__files/commands/dumpConfig.txt
+  s_c9951275810d16::t_a393a950826bc6 8,20
+src/test/resources/__files/config/agentModelRoles.json
+  s_c9951275810d16::t_a393a950826bc6 1-16
+src/test/resources/__files/review/concernDetachmentRegression.json
+  s_c9951275810d16::t_a393a950826bc6 1-125
+src/test/java/com/googlesource/gerrit/plugins/reviewai/config/AiAgentModelConfigurationTest.java
+  s_c9951275810d16::t_a393a950826bc6 1-122
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainConcernWorkflowInputFactory.java
+  s_c9951275810d16::t_a393a950826bc6 19-22,24-25,29-33,36-43,52-100
+src/test/java/com/googlesource/gerrit/plugins/reviewai/listener/PreparedEventHandlerTaskTest.java
+  s_c9951275810d16::t_a393a950826bc6 1-107,109-122,124-388
+  s_c9951275810d16::t_53dca2b5f98284 123
+  s_c9951275810d16::t_5f97bef9496064 108
+src/test/java/com/googlesource/gerrit/plugins/reviewai/web/AiReviewPermissionTest.java
+  s_c9951275810d16::t_a393a950826bc6 20,22-24,28,31-34,36,45-49,54,58-60,64-66,68-69,73-74,76-78,82-85,87,91-92,94-95,99-101,103-105,109-110,112-113,117-120,122,126-128,130-131,135-137,141-142,144-145,148-151
+docs/telemetry.md
+  s_c9951275810d16::t_a393a950826bc6 239,250
+src/main/java/com/googlesource/gerrit/plugins/reviewai/review/ReviewCommentAnchoring.java
+  s_c9951275810d16::t_a393a950826bc6 1-184
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/review/ReviewConcernDetachmentTest.java
+  s_c9951275810d16::t_a393a950826bc6 1-211
+src/main/java/com/googlesource/gerrit/plugins/reviewai/listener/PreparedEventHandlerTask.java
+  s_c9951275810d16::t_a393a950826bc6 22,31,160-162,169-181
+  s_c9951275810d16::t_ebe5f4613302a0 182-183
+src/main/java/com/googlesource/gerrit/plugins/reviewai/utils/GerritUtils.java
+  s_c9951275810d16::t_a393a950826bc6 1-25,27-44
+  s_c9951275810d16::t_5db7843202919b 26
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainNewIssueFinderTest.java
+  s_c9951275810d16::t_a393a950826bc6 19,28-29,32,35,37-40,45-46,91,108-144,167-205
+  s_c9951275810d16::t_a006c13d3b41bc 206
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level2/LangChainSpecializedAgentReviewClientTest.java
+  s_c9951275810d16::t_a393a950826bc6 538-566,1049-1050,1076-1087,1190-1193
+  s_c9951275810d16::t_0c14de36809e89 537
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainConcernReviewer.java
+  s_c9951275810d16::t_a393a950826bc6 26,77,96-98
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level2/LangChainSpecializedAgentReviewClient.java
+  s_c9951275810d16::t_a393a950826bc6 306-307
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/review/ReviewConcernStatusUpdaterTest.java
+  s_c9951275810d16::t_a393a950826bc6 119-128
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainConcernReviewTest.java
+  s_c9951275810d16::t_a393a950826bc6 19,22,29,32,36,38,44-45,55-168,195,221,239,246-248,272,293,312
+src/test/resources/__files/commands/repeatedReviewSystemMessage.txt
+  s_c9951275810d16::t_a393a950826bc6 1
+src/test/resources/__files/feedback/dismissConcernRequest.txt
+  s_c9951275810d16::t_a393a950826bc6 1
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClientComments.java
+  s_c9951275810d16::t_a393a950826bc6 50,52-53,324,335,337-340,352-359
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/code/context/ondemand/OnDemandCodeContextTools.java
+  s_c9951275810d16::t_a393a950826bc6 19-20
+  s_c9951275810d16::t_ff7aac7de84f90 364
+  s_c9951275810d16::t_240af1d6080b20 186-189,350-361,375
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/api/gerrit/GerritComment.java
+  s_c9951275810d16::t_a393a950826bc6 57-59,87-88
+  s_c9951275810d16::t_943e5bd17f94dd 89-90
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level1/LangChainMultiAgentReviewClient.java
+  s_c9951275810d16::t_a393a950826bc6 48,443-454,460
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainSingleAgentConcernWorkflowTest.java
+  s_c9951275810d16::t_a393a950826bc6 30,318-354,381-424,450-483,660-663,665,717,727-730
+  s_c9951275810d16::t_74dc510a7420c9 731
+src/test/java/com/googlesource/gerrit/plugins/reviewai/utils/DiffStatsTest.java
+  s_c9951275810d16::t_a393a950826bc6 1-200
+src/main/java/com/googlesource/gerrit/plugins/reviewai/review/TopicPatchSetReviewer.java
+  s_c9951275810d16::t_a393a950826bc6 19-21,34,91,94-97,102-106,123,264-271,279,282,290,320,322,333,416-418,492,501,506,534-547
+  s_c9951275810d16::t_ff7aac7de84f90 92-93
+src/test/java/com/googlesource/gerrit/plugins/reviewai/data/ReviewConcernStoreTest.java
+  s_c9951275810d16::t_a393a950826bc6 69-70,81,85
+src/test/resources/__files/config/agentModelsProject.config
+  s_c9951275810d16::t_a393a950826bc6 1-4
+src/test/resources/__files/openai/openAiRepeatedAndVisibleReviewResponse.json
+  s_c9951275810d16::t_a393a950826bc6 13
+src/test/java/com/googlesource/gerrit/plugins/reviewai/metrics/cost/AiCostCalculatorTest.java
+  s_c9951275810d16::t_a393a950826bc6 33,36,41,44,64,67,70,123
+src/main/java/com/googlesource/gerrit/plugins/reviewai/listener/ReviewGroupResolver.java
+  s_c9951275810d16::t_ff7aac7de84f90 19,41,43,54-62,163-166
+  s_c9951275810d16::t_ab9bcd67c1207e 42,47-51,168
+src/test/resources/__files/gerritDisagreeReplyComments.json
+  s_c9951275810d16::t_a393a950826bc6 1-37
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainAgentModelRoutingTest.java
+  s_c9951275810d16::t_a393a950826bc6 1-159,162,164-330
+  s_c9951275810d16::t_bb63ec58ab7395 160-161,163
+src/test/java/com/googlesource/gerrit/plugins/reviewai/review/PatchSetReviewerTest.java
+  s_c9951275810d16::t_a393a950826bc6 19,23-25,27,30,32,36,38,41-42,45,53,56-60,62-63,65,68-106,146,150-151,156-235,388-434,459-725,728
+  s_c9951275810d16::t_53dca2b5f98284 726
+  s_c9951275810d16::t_66ad80e5dafee4 727,729
+src/main/java/com/googlesource/gerrit/plugins/reviewai/settings/Settings.java
+  s_c9951275810d16::t_a393a950826bc6 23,25,41
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/review/ReviewConcernStatusUpdater.java
+  s_c9951275810d16::t_a393a950826bc6 57-60
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainTokenEstimatorProvider.java
+  s_c9951275810d16::t_a393a950826bc6 21,27-28,44-45,51-55,60,74-86
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level1/LangChainMultiAgentReviewClientTest.java
+  s_c9951275810d16::t_a393a950826bc6 25,90-91,502-617,1122-1125,1183,1190-1208
+  s_c9951275810d16::t_c6821e33013738 1121,1209
+src/test/resources/__files/review-agent/customizedModels.json
+  s_c9951275810d16::t_a393a950826bc6 1-62
+src/test/resources/logback.xml
+  s_c9951275810d16::t_a393a950826bc6 2-3
+src/test/java/com/googlesource/gerrit/plugins/reviewai/listener/ReviewGroupResolverTest.java
+  s_c9951275810d16::t_ff7aac7de84f90 32,49,73-74,109-117
+  s_c9951275810d16::t_e7fccb02fa5967 80,118-119
+src/test/resources/__files/feedback/disagreeReplyComments.json
+  s_c9951275810d16::t_a393a950826bc6 1-20
+src/main/java/com/googlesource/gerrit/plugins/reviewai/web/ReviewAgentModel.java
+  s_c9951275810d16::t_a393a950826bc6 23,31,58-66,71-72,77-88,106-108,114-117,122-123
+  s_c9951275810d16::t_43ea06af34e55b 118-119
+src/main/resources/localization/localTexts.properties
+  s_c9951275810d16::t_a393a950826bc6 100-101,109,112
+src/main/resources/static/reviewai/reviewAgent/reviewAgentModels.js
+  s_c9951275810d16::t_a393a950826bc6 12,23-45,49
+  s_c9951275810d16::t_7b562700267397 72
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/account/ProjectUserMentionResolver.java
+  s_c9951275810d16::t_a393a950826bc6 22,26-27,35-37,41,45,48,62-63,67-69,72-91,93-94,100-105
+  s_c9951275810d16::t_513eccb7f12353 106
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClientReviewTest.java
+  s_c9951275810d16::t_a393a950826bc6 19,24-25,31,51,53,373-404,408-568,581-623,736,850-865
+  s_c9951275810d16::t_540c714de2ef28 405-407,866
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/patch/filename/FilenameSanitizerTest.java
+  s_c9951275810d16::t_825da7ca88ebbd 115-128
+  s_c9951275810d16::t_a393a950826bc6 1-16,20-22,29-30,35-38,40-45,47-53,57-74,78-111,129-132,135-142
+README.md
+  s_c9951275810d16::t_a393a950826bc6 113-115,119,124-125,128-129
+  s_c9951275810d16::t_91caa732a87da5 24,35,130
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/Configuration.java
+  s_c9951275810d16::t_a393a950826bc6 75,160,266-267
+  s_c9951275810d16::t_e8b622c2b85c13 268-269
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClientCommentsTest.java
+  s_c9951275810d16::t_a393a950826bc6 24-25,29-30,44,75,84-85,122,125,129-133,149,264-315,332-427,432-436
+  s_c9951275810d16::t_b9a36a36e17aac 437
+package.json
+  s_c9951275810d16::t_a393a950826bc6 3
+src/test/resources/__files/commands/multipleRepeatedReviewSystemMessage.txt
+  s_c9951275810d16::t_a393a950826bc6 3
+src/dev/test/java/com/googlesource/gerrit/plugins/reviewai/web/ReviewAgentModelTest.java
+  s_c9951275810d16::t_a393a950826bc6 19,23-24,36,39,41-42,49-50,53,55,64-65,118-177,236-244
+  s_c9951275810d16::t_15dadd7ad70ff2 245
+src/main/java/com/googlesource/gerrit/plugins/reviewai/listener/EventHandlerTask.java
+  s_c9951275810d16::t_ff7aac7de84f90 321
+  s_c9951275810d16::t_a393a950826bc6 338-339
+docs/commands.md
+  s_c9951275810d16::t_a393a950826bc6 91-96
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainNewIssueFinder.java
+  s_c9951275810d16::t_a393a950826bc6 19,49-50,54
+src/dev/main/java/com/googlesource/gerrit/plugins/reviewai/web/DevReviewContext.java
+  s_c9951275810d16::t_7f68880a529ccd 114-115
+src/main/java/com/googlesource/gerrit/plugins/reviewai/review/ReviewContextPreview.java
+  s_c9951275810d16::t_0b047c5dc06244 19,64,84-92,109-111
+src/test/java/com/googlesource/gerrit/plugins/reviewai/review/ReviewGroupReviewerTest.java
+  s_c9951275810d16::t_2f4fc8debbb489 103,119,127-129,169,177,198,224,232,240,263,285,302,306,308,342,367,389,422,431,446,497,507
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ef9830bab7d265f796f1ce49a337048f44c6c6b4",
+  "prompts": {},
+  "sessions": {
+    "s_c9951275810d16": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f9a33476-6fa5-4b64-befa-70a388a6c680",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
