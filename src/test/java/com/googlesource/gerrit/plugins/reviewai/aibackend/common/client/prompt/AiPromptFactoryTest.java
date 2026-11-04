@@ -65,6 +65,71 @@ public class AiPromptFactoryTest {
   }
 
   @Test
+  public void replyAgentKnowsTheRulesThatReviewCommentsCite() {
+    Configuration config = mock(Configuration.class);
+    when(config.getDirective()).thenReturn(List.of("Keep module state in `multi_common`"));
+    when(config.getAiReviewCommitMessages()).thenReturn(true);
+    when(config.getCommitMessageDirective()).thenReturn(List.of("Use the imperative mood"));
+    ChangeSetData changeSetData = new ChangeSetData(1);
+    changeSetData.setCommentPropertiesSize(1);
+
+    String instructions =
+        AiPromptFactory.getAiPrompt(
+                config, changeSetData, commentEventChange(), mock(ICodeContextPolicy.class))
+            .getDefaultAiAssistantInstructions();
+
+    assertTrue(
+        instructions.contains(
+            (String)
+                AiPrompt.getJsonPromptValues("promptsAiRequests")
+                    .get("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_REVIEW_DIRECTIVES")));
+    assertTrue(instructions.contains("- Keep module state in `multi_common`"));
+    assertTrue(instructions.contains("- Use the imperative mood"));
+  }
+
+  @Test
+  public void replyAgentGetsNoRuleListWithoutDirectives() {
+    ChangeSetData changeSetData = new ChangeSetData(1);
+    changeSetData.setCommentPropertiesSize(1);
+
+    String instructions =
+        AiPromptFactory.getAiPrompt(
+                mock(Configuration.class),
+                changeSetData,
+                commentEventChange(),
+                mock(ICodeContextPolicy.class))
+            .getDefaultAiAssistantInstructions();
+
+    assertFalse(
+        instructions.contains(
+            (String)
+                AiPrompt.getJsonPromptValues("promptsAiRequests")
+                    .get("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_REVIEW_DIRECTIVES")));
+  }
+
+  @Test
+  public void reviewRulesAreNotNumberedAndAreCitedByTheirWording() {
+    Configuration config = mock(Configuration.class);
+    when(config.getDirective()).thenReturn(List.of("First directive", "Second directive"));
+    when(config.getAiReviewCommitMessages()).thenReturn(true);
+    when(config.getCommitMessageDirective()).thenReturn(List.of("Use the imperative mood"));
+
+    AiPromptReview prompt =
+        new AiPromptReview(
+            config, new ChangeSetData(1), patchSetEventChange(), mock(ICodeContextPolicy.class));
+    String instructions = prompt.getDefaultAiAssistantInstructions();
+    List<String> legacyInstructions = new java.util.ArrayList<>();
+    prompt.addAiAssistantInstructions(legacyInstructions);
+
+    for (String text : List.of(instructions, String.join("\n", legacyInstructions))) {
+      assertFalse(text.contains("RULE #"));
+      assertTrue(text.contains(prompt.prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_RULE_CITATION")));
+      assertTrue(text.contains("- First directive"));
+      assertTrue(text.contains("- Use the imperative mood"));
+    }
+  }
+
+  @Test
   public void regularUserRequestPromptRequiresModeratorPermissionForProtectedActions() {
     ChangeSetData changeSetData = new ChangeSetData(1);
     changeSetData.setCommentPropertiesSize(1);
@@ -514,12 +579,11 @@ public class AiPromptFactoryTest {
     String instructions = prompt.getDefaultAiAssistantInstructions();
 
     assertTrue(
-        instructions.contains(
-            "RULE #1: " + prompt.prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_HISTORY")));
+        instructions.contains("- " + prompt.prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_HISTORY")));
     assertFalse(
         instructions.contains(prompt.prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_FOCUS_PATCH_SET")));
-    assertTrue(instructions.contains("RULE #2: First directive"));
-    assertTrue(instructions.contains("RULE #3: Second directive"));
+    assertTrue(instructions.contains("- First directive"));
+    assertTrue(instructions.contains("- Second directive"));
   }
 
   @Test
@@ -540,10 +604,9 @@ public class AiPromptFactoryTest {
         instructions.contains(
             AiPromptReview.staticPrompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_ON_DEMAND_REQUEST")));
     assertTrue(
-        instructions.contains(
-            "RULE #1: " + prompt.prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_HISTORY")));
-    assertTrue(instructions.contains("RULE #2: First directive"));
-    assertTrue(instructions.contains("RULE #3: Second directive"));
+        instructions.contains("- " + prompt.prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_HISTORY")));
+    assertTrue(instructions.contains("- First directive"));
+    assertTrue(instructions.contains("- Second directive"));
   }
 
   @Test
@@ -570,15 +633,15 @@ public class AiPromptFactoryTest {
                 config, changeSetData, patchSetEventChange(), mock(ICodeContextPolicy.class))
             .getDefaultAiAssistantInstructions();
 
-    assertTrue(patchSetInstructions.contains("RULE #3: First directive"));
-    assertTrue(patchSetInstructions.contains("RULE #4: Second directive"));
-    assertTrue(commitMessageInstructions.contains("RULE #2: First directive"));
-    assertTrue(commitMessageInstructions.contains("RULE #3: Second directive"));
+    assertTrue(patchSetInstructions.contains("- First directive"));
+    assertTrue(patchSetInstructions.contains("- Second directive"));
+    assertTrue(commitMessageInstructions.contains("- First directive"));
+    assertTrue(commitMessageInstructions.contains("- Second directive"));
   }
 
   @Test
   public void commitMessageDirectivesApplyOnlyToCommitMessageReviews() {
-    String commitMessageRule = "RULE #1: Use the imperative mood in the subject";
+    String commitMessageRule = "- Use the imperative mood in the subject";
     Configuration config = mock(Configuration.class);
     when(config.getAiReviewCommitMessages()).thenReturn(true);
     when(config.getCommitMessageDirective())

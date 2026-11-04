@@ -38,7 +38,9 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public class AiPromptReview extends AiPromptBase implements IAiPrompt {
-  private static final String RULE_NUMBER_PREFIX = "RULE #";
+  // Rules are listed without numbers: the model cited "RULE #<N>", a number that only held for the
+  // list of one request (the rules depend on the agent and the code context policy).
+  private static final String RULE_BULLET = "- ";
 
   // Lazy static cache for callers that do not have an instance.
   private static volatile java.util.Map<String, Object> cachedReviewPrompts;
@@ -178,8 +180,7 @@ public class AiPromptReview extends AiPromptBase implements IAiPrompt {
         List.of(
             requirement,
             prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_COMMIT_MESSAGE_DIRECTIVES"),
-            joinWithNewLine(
-                getNumberedList(commitMessageDirectives, RULE_NUMBER_PREFIX, COLON_SPACE))));
+            formatRules(commitMessageDirectives)));
   }
 
   protected String resolveCommitMessageInstructions(String fallbackPrompt) {
@@ -303,6 +304,14 @@ public class AiPromptReview extends AiPromptBase implements IAiPrompt {
       rules.addAll(config.getDirective());
     }
     log.debug("Rules used in the assistant: {}", rules);
-    return joinWithNewLine(getNumberedList(rules, RULE_NUMBER_PREFIX, COLON_SPACE));
+    return formatRules(rules);
+  }
+
+  /** The rules as a bulleted list, after the instruction to cite them by wording, not number. */
+  protected String formatRules(List<String> rules) {
+    List<String> lines = new ArrayList<>();
+    lines.add(prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_RULE_CITATION"));
+    rules.forEach(rule -> lines.add(RULE_BULLET + rule));
+    return joinWithNewLine(lines);
   }
 }

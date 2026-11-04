@@ -25,6 +25,7 @@ import com.googlesource.gerrit.plugins.reviewai.interfaces.aibackend.common.clie
 import com.googlesource.gerrit.plugins.reviewai.interfaces.aibackend.common.client.prompt.IAiPrompt;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -49,8 +50,32 @@ public class AiPromptRequests extends AiPromptBase implements IAiPrompt {
     } else {
       instructions.add(prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_MODERATOR_PERMISSION_REQUIRED"));
     }
+    getReviewDirectives().ifPresent(instructions::add);
     instructions.add(getCommentRequestPrompt(changeSetData.getCommentPropertiesSize()));
     log.debug("AI Assistant Instructions for requests added: {}", instructions);
+  }
+
+  /**
+   * The project's review rules, which review comments cite, so that the answer to a question about
+   * a cited rule can find it; empty without configured directives.
+   */
+  Optional<String> getReviewDirectives() {
+    List<String> directives = Optional.ofNullable(config.getDirective()).orElse(List.of());
+    List<String> commitMessageDirectives =
+        config.getAiReviewCommitMessages()
+            ? Optional.ofNullable(config.getCommitMessageDirective()).orElse(List.of())
+            : List.of();
+    if (directives.isEmpty() && commitMessageDirectives.isEmpty()) {
+      return Optional.empty();
+    }
+    List<String> lines = new ArrayList<>();
+    lines.add(prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_REVIEW_DIRECTIVES"));
+    directives.forEach(directive -> lines.add("- " + directive));
+    if (!commitMessageDirectives.isEmpty()) {
+      lines.add(prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_REVIEW_COMMIT_MESSAGE_DIRECTIVES"));
+      commitMessageDirectives.forEach(directive -> lines.add("- " + directive));
+    }
+    return Optional.of(String.join("\n", lines));
   }
 
   @Override
