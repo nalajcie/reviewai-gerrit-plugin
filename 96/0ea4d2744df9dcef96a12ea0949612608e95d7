@@ -1,0 +1,31 @@
+src/test/java/com/googlesource/gerrit/plugins/reviewai/metrics/cost/AiCostCalculatorTest.java
+  s_57a377e744b95c::t_e080c727d4882a 146-149,178-217
+  s_57a377e744b95c::t_77f8d3f6572a23 218
+src/main/resources/config/aiPricing.json
+  s_57a377e744b95c::t_9ea1d1c8be0e53 172-199,308
+  s_57a377e744b95c::t_e6eeefc86cc884 4
+docs/telemetry.md
+  s_57a377e744b95c::t_49c05bafe414bb 263-266,278,281-283
+src/test/java/com/googlesource/gerrit/plugins/reviewai/metrics/cost/AiCostTrackerTest.java
+  s_57a377e744b95c::t_20d1fd6e194184 124
+src/test/java/com/googlesource/gerrit/plugins/reviewai/metrics/cost/AnthropicPricingTest.java
+  s_57a377e744b95c::t_0346057fb8f617 34,36
+docs/configuration.md
+  s_57a377e744b95c::t_c5bb74a59db8fc 241
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "960ea4d2744df9dcef96a12ea0949612608e95d7",
+  "prompts": {},
+  "sessions": {
+    "s_57a377e744b95c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c3832347-43c9-457a-9101-5e5c87df4111",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
