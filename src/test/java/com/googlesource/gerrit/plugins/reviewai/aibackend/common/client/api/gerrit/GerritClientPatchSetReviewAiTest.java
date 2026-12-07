@@ -146,12 +146,13 @@ public class GerritClientPatchSetReviewAiTest extends TestBase {
     commitInfo.commit = modifyCommit.getName();
     commitInfo.message = "Merge branch 'devel' into master\n\nSync the fixes.\n";
     when(revisionApi.commit(false)).thenReturn(commitInfo);
+    when(config.getAiReviewCommitMessages()).thenReturn(true);
 
     GerritClientPatchSetReviewAi client =
         new GerritClientPatchSetReviewAi(config, repositoryManager);
     String patchSet = client.getPatchSet(new ChangeSetData(1), getGerritChange());
 
-    Assert.assertTrue(patchSet.contains("Subject: [PATCH] Merge branch 'devel' into master"));
+    Assert.assertTrue(patchSet.contains("Subject: Merge branch 'devel' into master"));
     Assert.assertTrue(patchSet.contains("diff --git a/context.py b/context.py"));
     Assert.assertFalse(patchSet.contains(".merge"));
   }

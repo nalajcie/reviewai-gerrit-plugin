@@ -55,6 +55,11 @@ public class GerritClientPatchSetHelper {
           + " that the rest of the change can be understood.";
   public static final String GENERATED_FILE_MARKER = "GENERATED CODE, NOT FOR REVIEW ";
   private static final String FORMAT_PATCH_SIGNATURE = "\n-- \n";
+  private static final Pattern FORMAT_PATCH_FROM_LINE = Pattern.compile("^From [0-9a-f]{40} .*");
+  // The line that ends the commit message of a format-patch; the diff (or a diffstat) follows.
+  private static final String COMMIT_MESSAGE_END = "---";
+  private static final String CHANGE_ID_PREFIX =
+      COMMIT_MESSAGE_FILTER_OUT_PREFIXES.get("CHANGE_ID") + " ";
   private static final String GERRIT_COMMIT_MESSAGE_PATTERN =
       "^.*?" + GERRIT_COMMIT_MESSAGE_PREFIX + "(?:\\[[^\\]]+\\] )?";
 
@@ -70,18 +75,75 @@ public class GerritClientPatchSetHelper {
     return result;
   }
 
+  /**
+   * Removes the commit message from a {@code git format-patch} style patch: every block from the
+   * patch heading ({@code From <sha> ...} or {@code Subject: }) through the {@code ---} line that
+   * ends the commit message (the last one before the diff). Trailers after the {@code Change-Id} (a
+   * {@code (cherry picked from commit ...)} line, {@code Signed-off-by}) go with it. The patch of a
+   * review group holds one block per member; each is removed, and the member headers that the
+   * plugin adds around them are kept.
+   */
   public static String filterPatchWithoutCommitMessage(GerritChange change, String formattedPatch) {
-    // Remove Patch heading up to the Change-Id annotation
-    Pattern CONFIG_ID_HEADING_PATTERN =
-        Pattern.compile(
-            "^.*?"
-                + COMMIT_MESSAGE_FILTER_OUT_PREFIXES.get("CHANGE_ID")
-                + " "
-                + change.getChangeKey().get(),
-            Pattern.DOTALL);
-    String result = CONFIG_ID_HEADING_PATTERN.matcher(formattedPatch).replaceAll("");
-    log.debug("Patch filtered without commit message: {}", result);
-    return result;
+    if (formattedPatch == null || formattedPatch.isEmpty()) {
+      return formattedPatch;
+    }
+    StringBuilder result = new StringBuilder(formattedPatch.length());
+    List<String> commitMessage = null;
+    for (String line : formattedPatch.split("(?<=\n)")) {
+      String content = line.stripTrailing();
+      // Inside a heading, "Subject:" follows "From <sha>", "From:" and "Date:"; it starts the next
+      // member's commit message only after this one has ended.
+      boolean blockStart =
+          FORMAT_PATCH_FROM_LINE.matcher(content).matches()
+              || content.startsWith(GERRIT_COMMIT_MESSAGE_PREFIX)
+                  && (commitMessage == null || hasCommitMessageEnd(commitMessage));
+      if (commitMessage != null && (blockStart || content.startsWith("diff --git "))) {
+        appendWithoutCommitMessage(result, commitMessage);
+        commitMessage = null;
+      }
+      if (blockStart) {
+        commitMessage = new ArrayList<>();
+      }
+      if (commitMessage != null) {
+        commitMessage.add(line);
+      } else {
+        result.append(line);
+      }
+    }
+    if (commitMessage != null) {
+      appendWithoutCommitMessage(result, commitMessage);
+    }
+    String filteredPatch = result.toString();
+    log.debug(
+        "Patch of change {} filtered without commit message: {}",
+        change == null ? "?" : change.getFullChangeId(),
+        filteredPatch);
+    return filteredPatch;
+  }
+
+  private static boolean hasCommitMessageEnd(List<String> block) {
+    return lastIndexOf(block, line -> COMMIT_MESSAGE_END.equals(line.stripTrailing())) >= 0;
+  }
+
+  /**
+   * Appends what follows the commit message of a block: the lines after its last {@code ---} line;
+   * without one, the lines after its last {@code Change-Id:} line; without either, the whole block.
+   */
+  private static void appendWithoutCommitMessage(StringBuilder result, List<String> block) {
+    int end = lastIndexOf(block, line -> COMMIT_MESSAGE_END.equals(line.stripTrailing()));
+    if (end < 0) {
+      end = lastIndexOf(block, line -> line.startsWith(CHANGE_ID_PREFIX));
+    }
+    block.subList(end + 1, block.size()).forEach(result::append);
+  }
+
+  private static int lastIndexOf(List<String> lines, java.util.function.Predicate<String> matches) {
+    for (int i = lines.size() - 1; i >= 0; i--) {
+      if (matches.test(lines.get(i))) {
+        return i;
+      }
+    }
+    return -1;
   }
 
   public static List<String> extractFilesFromPatch(String formattedPatch) {

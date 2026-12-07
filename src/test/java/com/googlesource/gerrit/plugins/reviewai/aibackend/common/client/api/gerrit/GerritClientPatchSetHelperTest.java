@@ -205,4 +205,110 @@ public class GerritClientPatchSetHelperTest {
             "gen/model.c (generated code)"),
         GerritClientPatchSetHelper.summarizeDiffs(patch));
   }
+
+  @Test
+  public void removesTrailersAfterTheChangeIdWithTheCommitMessage() {
+    String patch =
+        String.join(
+            "\n",
+            "Subject: [PATCH] fs: fix a leak",
+            "",
+            "Change-Id: I0123456789abcdef0123456789abcdef01234567",
+            "(cherry picked from commit 89abcdef0123456789abcdef0123456789abcdef)",
+            "Signed-off-by: A Developer <dev@example.com>",
+            "---",
+            "",
+            FILE_DIFF);
+
+    String filtered = GerritClientPatchSetHelper.filterPatchWithoutCommitMessage(null, patch);
+
+    assertEquals("\n" + FILE_DIFF, filtered);
+  }
+
+  @Test
+  public void removesTheWholeFormatPatchHeadingAndABodyWithASeparatorLine() {
+    String patch =
+        String.join(
+            "\n",
+            "From 0123456789abcdef0123456789abcdef01234567 Mon Sep 17 00:00:00 2001",
+            "From: A Developer <dev@example.com>",
+            "Date: Mon, 7 Dec 2026 10:00:00 +0100",
+            "Subject: [PATCH] build: update",
+            "",
+            "Notes:",
+            "---",
+            "- first",
+            "",
+            "Change-Id: I0123456789abcdef0123456789abcdef01234567",
+            "---",
+            " README | 2 +-",
+            "",
+            FILE_DIFF);
+
+    String filtered = GerritClientPatchSetHelper.filterPatchWithoutCommitMessage(null, patch);
+
+    assertEquals(" README | 2 +-\n\n" + FILE_DIFF, filtered);
+  }
+
+  @Test
+  public void removesEveryCommitMessageOfAReviewGroupAndKeepsTheMemberHeaders() {
+    String member0 =
+        String.join(
+            "\n",
+            "ReviewAI origin: reviewai-topic-change-0/core/",
+            "Commit message path: reviewai-topic-change-0/core/COMMIT_MSG",
+            "Subject: [PATCH] core: first",
+            "",
+            "Change-Id: I1111111111111111111111111111111111111111",
+            "(cherry picked from commit 89abcdef0123456789abcdef0123456789abcdef)",
+            "---",
+            "",
+            FILE_DIFF);
+    String member1 =
+        String.join(
+            "\n",
+            "ReviewAI origin: reviewai-topic-change-1/libs/",
+            "Commit message path: reviewai-topic-change-1/libs/COMMIT_MSG",
+            "Subject: [PATCH] libs: second",
+            "",
+            "Change-Id: I2222222222222222222222222222222222222222",
+            "Signed-off-by: A Developer <dev@example.com>",
+            "---",
+            "",
+            FILE_DIFF);
+    String patch = "Review these Gerrit patch sets as one group.\n\n" + member0 + "\n" + member1;
+
+    String filtered = GerritClientPatchSetHelper.filterPatchWithoutCommitMessage(null, patch);
+
+    assertEquals(
+        "Review these Gerrit patch sets as one group.\n\n"
+            + "ReviewAI origin: reviewai-topic-change-0/core/\n"
+            + "Commit message path: reviewai-topic-change-0/core/COMMIT_MSG\n"
+            + "\n"
+            + FILE_DIFF
+            + "\n"
+            + "ReviewAI origin: reviewai-topic-change-1/libs/\n"
+            + "Commit message path: reviewai-topic-change-1/libs/COMMIT_MSG\n"
+            + "\n"
+            + FILE_DIFF,
+        filtered);
+    assertFalse(filtered.contains("cherry picked"));
+    assertFalse(filtered.contains("Signed-off-by"));
+  }
+
+  @Test
+  public void removesTheCommitMessageUpToTheChangeIdWithoutASeparator() {
+    String patch =
+        "Subject: [PATCH] fix\n\nChange-Id: I0123456789abcdef0123456789abcdef01234567\n"
+            + FILE_DIFF;
+
+    assertEquals(
+        FILE_DIFF, GerritClientPatchSetHelper.filterPatchWithoutCommitMessage(null, patch));
+  }
+
+  @Test
+  public void keepsAPatchWithoutCommitMessage() {
+    assertEquals(
+        FILE_DIFF, GerritClientPatchSetHelper.filterPatchWithoutCommitMessage(null, FILE_DIFF));
+  }
 }

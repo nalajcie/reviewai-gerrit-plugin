@@ -81,6 +81,10 @@ Fixes kept in this fork for now (fork-specific code paths or not yet proposed up
   `AI usage for …` log line shows `cached=`.
 - `codeContextProject` repositories with at most 40 files are listed with their file sizes in the prompt, so the model
   no longer spends a `tree` round to find out what they contain.
+- The code agent's patch kept commit-message trailers after the `Change-Id` (`(cherry picked from commit …)`,
+  `Signed-off-by`), and it then reported that the commit message "only contains the cherry-pick reference" or was empty.
+  Every commit message is now cut through its `---` line (in a merged review group, each member's), and the code agent
+  is told that another agent reviews the commit message.
 
 Build (Maven, production variant; add `-Pdev` for the development variant):
 

@@ -17,6 +17,7 @@
 package com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.prompt.agents.level1.patchset;
 
 import static com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritClientPatchSetHelper.filterPatchWithoutCommitMessage;
+import static com.googlesource.gerrit.plugins.reviewai.utils.TextUtils.joinWithDoubleNewLine;
 
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritChange;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.prompt.agents.level0.singleagent.AiPromptReview;
@@ -48,6 +49,16 @@ public class AiPromptReviewCode extends AiPromptReview implements IAiPrompt {
   @Override
   protected boolean includeCommitMessageReviewRequirement() {
     return false;
+  }
+
+  /**
+   * Adds that the commit message is reviewed by another agent: the code agent never sees it, and it
+   * used to report a commit message "with only the cherry-pick reference" or "empty".
+   */
+  @Override
+  protected String getScopeAndReviewConstraints() {
+    return joinWithDoubleNewLine(
+        List.of(super.getScopeAndReviewConstraints(), reviewSection("Commit Message Scope")));
   }
 
   @Override
