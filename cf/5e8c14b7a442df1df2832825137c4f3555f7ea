@@ -1,0 +1,39 @@
+README.md
+  s_57a377e744b95c::t_59314ec798f74a 39
+docs/configuration.md
+  s_57a377e744b95c::t_196214fe20cc41 321-334
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/Configuration.java
+  s_57a377e744b95c::t_c9828a7872661c 235-237,725-734
+src/main/java/com/googlesource/gerrit/plugins/reviewai/listener/EventHandlerTask.java
+  s_57a377e744b95c::t_1d63c253cbf70c 47,50,221-233
+src/main/java/com/googlesource/gerrit/plugins/reviewai/localization/SystemMessageFormatter.java
+  s_57a377e744b95c::t_6af15774de1ed5 82-87,161-162,167-170,183-201
+src/main/java/com/googlesource/gerrit/plugins/reviewai/review/AiProviderCooldown.java
+  s_57a377e744b95c::t_5da686a77d745b 1-90
+src/main/java/com/googlesource/gerrit/plugins/reviewai/review/AutomaticReviewFailures.java
+  s_57a377e744b95c::t_f88105d9e96d76 1-66
+src/main/java/com/googlesource/gerrit/plugins/reviewai/review/PatchSetReviewer.java
+  s_57a377e744b95c::t_c0ddef4b106e5b 59,175,189,466-524
+src/main/java/com/googlesource/gerrit/plugins/reviewai/review/TopicPatchSetReviewer.java
+  s_57a377e744b95c::t_bfc71e3f655e25 574-575,587
+src/test/java/com/googlesource/gerrit/plugins/reviewai/localization/SystemMessageFormatterTest.java
+  s_57a377e744b95c::t_8810b9bf21f360 97-132
+src/test/java/com/googlesource/gerrit/plugins/reviewai/review/AiProviderCooldownTest.java
+  s_57a377e744b95c::t_0a4cd63e43f133 1-212
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cf5e8c14b7a442df1df2832825137c4f3555f7ea",
+  "prompts": {},
+  "sessions": {
+    "s_57a377e744b95c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c3832347-43c9-457a-9101-5e5c87df4111",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
