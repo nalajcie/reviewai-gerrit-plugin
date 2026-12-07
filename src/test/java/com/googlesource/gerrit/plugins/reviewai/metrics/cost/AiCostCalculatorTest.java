@@ -143,6 +143,10 @@ public class AiCostCalculatorTest {
             route(AiProviderType.OPENAI, "gpt-5.6-terra"),
             route(AiProviderType.OPENAI, "gpt-5.6-luna"),
             route(AiProviderType.OPENAI, "gpt-4.1"),
+            route(AiProviderType.GEMINI, "gemini-4-carbon"),
+            route(AiProviderType.GEMINI, "gemini-4-neon"),
+            route(AiProviderType.GEMINI, "gemini-4-hydrogen"),
+            route(AiProviderType.GEMINI, "gemini-3.8-flash"),
             route(AiProviderType.GEMINI, "gemini-3.1-pro"),
             route(AiProviderType.GEMINI, "gemini-3.1-flash"),
             route(AiProviderType.GEMINI, "gemini-2.5-pro"),
@@ -169,6 +173,47 @@ public class AiCostCalculatorTest {
     TokenUsage usage = new TokenUsage(1000, 100, 1600);
 
     assertEquals(3_000_000L, AiCostCalculator.calculateNanoUsd(pricing, usage).orElseThrow());
+  }
+
+  @Test
+  public void pricesGemini4AtFlatRates() {
+    // 1000 uncached + 9000 cached prompt tokens, 1000 output tokens
+    DetailedTokenUsage usage = new DetailedTokenUsage(10000, 1000, 11000, 9000, 0);
+
+    // 1000 x $1.50 + 9000 x $0.075 + 1000 x $7.50 per MTok
+    assertEquals(
+        9_675_000L,
+        AiCostCalculator.calculateNanoUsd(
+                pricing(AiProviderType.GEMINI, "gemini-4-hydrogen"), usage)
+            .orElseThrow());
+    // 1000 x $3 + 9000 x $0.15 + 1000 x $15 per MTok
+    assertEquals(
+        19_350_000L,
+        AiCostCalculator.calculateNanoUsd(pricing(AiProviderType.GEMINI, "gemini-4-neon"), usage)
+            .orElseThrow());
+    // 1000 x $4 + 9000 x $0.20 + 1000 x $20 per MTok
+    assertEquals(
+        25_800_000L,
+        AiCostCalculator.calculateNanoUsd(pricing(AiProviderType.GEMINI, "gemini-4-carbon"), usage)
+            .orElseThrow());
+  }
+
+  @Test
+  public void configuredPriceOverridesTheCatalogPriceOfGemini38Flash() {
+    TokenUsage usage = new TokenUsage(1000, 100, 1600);
+
+    // catalog (standard price): 1000 x $1.50 + 600 x $7.50 per MTok
+    assertEquals(
+        6_000_000L,
+        AiCostCalculator.calculateNanoUsd(pricing(AiProviderType.GEMINI, "gemini-3.8-flash"), usage)
+            .orElseThrow());
+    // gerrit.config aiPricing (introductory price): 1000 x $0.75 + 600 x $3.75 per MTok
+    ModelPricing configured =
+        new AiPricingCatalog(
+                List.of("Gemini/gemini-3.8-flash,input=0.75,cachedInput=0.075,output=3.75"))
+            .find(route(AiProviderType.GEMINI, "gemini-3.8-flash"))
+            .orElseThrow();
+    assertEquals(3_000_000L, AiCostCalculator.calculateNanoUsd(configured, usage).orElseThrow());
   }
 
   private static ModelPricing pricing(AiProviderType provider, String model) {

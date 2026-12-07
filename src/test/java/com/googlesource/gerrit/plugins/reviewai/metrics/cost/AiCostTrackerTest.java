@@ -121,7 +121,7 @@ public class AiCostTrackerTest {
 
     new AiCostTracker(config, metrics).record(response, "phoenix-rtos-kernel");
 
-    assertEquals(14_000_000L, metrics.nanoUsd);
+    assertEquals(13_000_000L, metrics.nanoUsd);
   }
 
   @Test

@@ -1,7 +1,7 @@
 {
   "currency": "USD",
   "unit": "perMillionTokens",
-  "verifiedOn": "2026-11-18",
+  "verifiedOn": "2026-12-07",
   "sources": {
     "OpenAI": "https://developers.openai.com/api/docs/pricing",
     "Gemini": "https://ai.google.dev/gemini-api/docs/pricing",
@@ -171,6 +171,34 @@
     },
     {
       "provider": "Gemini",
+      "model": "gemini-4-carbon",
+      "input": 4,
+      "cachedInput": 0.2,
+      "output": 20
+    },
+    {
+      "provider": "Gemini",
+      "model": "gemini-4-neon",
+      "input": 3,
+      "cachedInput": 0.15,
+      "output": 15
+    },
+    {
+      "provider": "Gemini",
+      "model": "gemini-4-hydrogen",
+      "input": 1.5,
+      "cachedInput": 0.075,
+      "output": 7.5
+    },
+    {
+      "provider": "Gemini",
+      "model": "gemini-3.8-flash",
+      "input": 1.5,
+      "cachedInput": 0.15,
+      "output": 7.5
+    },
+    {
+      "provider": "Gemini",
       "model": "gemini-3.1-pro",
       "input": 2,
       "cachedInput": 0.2,
@@ -277,7 +305,7 @@
       "provider": "Anthropic",
       "model": "claude-sonnet-5-5",
       "input": 2,
-      "cachedInput": 0.2,
+      "cachedInput": 0.1,
       "cacheWrite": 2.5,
       "output": 10
     },

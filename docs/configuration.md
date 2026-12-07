@@ -238,7 +238,7 @@ lines, with the 5-minute cache write at 1.25x input and Haiku's price above 100K
 ```ini
 [plugin "reviewai-gerrit-plugin"]
     aiPricing = Anthropic/claude-opus-5-5,input=4,cachedInput=0.20,cacheWrite=5,output=20
-    aiPricing = Anthropic/claude-sonnet-5-5,input=2,cachedInput=0.20,cacheWrite=2.50,output=10
+    aiPricing = Anthropic/claude-sonnet-5-5,input=2,cachedInput=0.10,cacheWrite=2.50,output=10
     aiPricing = Anthropic/claude-haiku-5-5,input=0.10,cachedInput=0.01,cacheWrite=0.125,output=0.50,longThreshold=100000,longInput=0.50,longCachedInput=0.05,longCacheWrite=0.625,longOutput=2.50
 ```
 

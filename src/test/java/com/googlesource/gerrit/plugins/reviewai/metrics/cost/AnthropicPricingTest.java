@@ -31,9 +31,9 @@ public class AnthropicPricingTest {
     // input_tokens=1000, cache_creation_input_tokens=2000, cache_read_input_tokens=10000
     DetailedTokenUsage usage = new DetailedTokenUsage(13000, 500, 13500, 10000, 2000);
 
-    // 1000 x $2 + 10000 x $0.20 + 2000 x $2.50 + 500 x $10 per MTok = $0.014
+    // 1000 x $2 + 10000 x $0.10 + 2000 x $2.50 + 500 x $10 per MTok = $0.013
     assertEquals(
-        14_000_000L,
+        13_000_000L,
         AiCostCalculator.calculateNanoUsd(pricing("claude-sonnet-5-5"), usage).orElseThrow());
   }
 

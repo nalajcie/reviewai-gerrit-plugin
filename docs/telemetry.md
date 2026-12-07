@@ -260,6 +260,10 @@ GPT-6.2 Astra and Sol prices were verified on 2026-11-18 against the OpenAI docu
 | `OpenAI/gpt-5.5`                                       |  5.00 |         0.50 |        5.00 |  30.00 | 10.00 / 1.00 / 10.00 / 45.00 above 272K      |
 | `OpenAI/gpt-5.4`                                       |  2.50 |         0.25 |        2.50 |  15.00 | 5.00 / 0.50 / 5.00 / 22.50 above 272K        |
 | `OpenAI/gpt-4.1`                                       |  2.00 |         0.50 |        2.00 |   8.00 | —                                            |
+| `Gemini/gemini-4-carbon`                               |  4.00 |         0.20 |        4.00 |  20.00 | —                                            |
+| `Gemini/gemini-4-neon`                                 |  3.00 |         0.15 |        3.00 |  15.00 | —                                            |
+| `Gemini/gemini-4-hydrogen`                             |  1.50 |        0.075 |        1.50 |   7.50 | —                                            |
+| `Gemini/gemini-3.8-flash`                              |  1.50 |         0.15 |        1.50 |   7.50 | —                                            |
 | `Gemini/gemini-3.1-pro` and `gemini-3.1-pro-preview`   |  2.00 |         0.20 |        2.00 |  12.00 | 4.00 / 0.40 / 4.00 / 18.00 above 200K        |
 | `Gemini/gemini-3.1-flash` and `gemini-3-flash-preview` |  0.50 |         0.05 |        0.50 |   3.00 | —                                            |
 | `Gemini/gemini-2.5-pro`                                |  1.25 |        0.125 |        1.25 |  10.00 | 2.50 / 0.25 / 2.50 / 15.00 above 200K        |
@@ -271,10 +275,12 @@ GPT-6.2 Astra and Sol prices were verified on 2026-11-18 against the OpenAI docu
 | `MoonShot/kimi-k2.6`                                   |  0.95 |         0.16 |        0.95 |   4.00 | —                                            |
 | `MoonShot/moonshot-v1-8k`                              |  0.20 |         0.20 |        0.20 |   2.00 | —                                            |
 | `Anthropic/claude-opus-5-5`                            |  4.00 |         0.20 |        5.00 |  20.00 | —                                            |
-| `Anthropic/claude-sonnet-5-5`                          |  2.00 |         0.20 |        2.50 |  10.00 | —                                            |
+| `Anthropic/claude-sonnet-5-5`                          |  2.00 |         0.10 |        2.50 |  10.00 | —                                            |
 | `Anthropic/claude-haiku-5-5`                           |  0.10 |         0.01 |       0.125 |   0.50 | 0.50 / 0.05 / 0.625 / 2.50 above 100K        |
 
-Claude prices (fork) are from Anthropic's pricing of 2026-11-04; the cache write is the 5-minute TTL rate (1.25x
+Gemini 4 and Gemini 3.8 Flash prices (fork) are flat (no long-context tier); the 3.8 Flash entry is the standard
+price from 2027-01-01, so an introductory price has to be set with `aiPricing`. Claude prices (fork) are from
+Anthropic's pricing of 2026-11-04 (Sonnet 5.5 cache reads corrected 2026-12-07); the cache write is the 5-minute TTL rate (1.25x
 input), the only TTL the plugin uses. Claude reports `cache_read_input_tokens` and `cache_creation_input_tokens`
 next to the uncached `input_tokens`; the plugin counts their sum as the input and prices each part at its rate.
 
