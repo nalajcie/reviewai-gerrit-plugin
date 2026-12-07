@@ -95,6 +95,61 @@ public class SystemMessageFormatterTest {
   }
 
   @Test
+  public void internalErrorIsNotReportedAsAConnectionFailure() {
+    // The review client wraps every failure: AiConnectionFailException -> IllegalStateException
+    assertEquals(
+        "message.ai.internal.error",
+        SystemMessageFormatter.getAiFailureMessageKey(
+            new com.googlesource.gerrit.plugins.reviewai.errors.exceptions
+                .AiConnectionFailException(new IllegalStateException("invalid concern summary"))));
+    assertEquals(
+        "message.ai.internal.error",
+        SystemMessageFormatter.getAiFailureMessageKey(
+            new RuntimeException(
+                "Anthropic request failed", new NullPointerException("content is null"))));
+    assertEquals(
+        "message.ai.internal.error",
+        SystemMessageFormatter.getAiFailureMessageKey(new IndexOutOfBoundsException("0")));
+  }
+
+  @Test
+  public void networkAndServiceErrorsStayConnectionFailures() {
+    assertEquals(
+        "message.openai.connection.error",
+        SystemMessageFormatter.getAiFailureMessageKey(new RuntimeException("no cause")));
+    // UnresolvedAddressException is an IllegalArgumentException
+    assertEquals(
+        "message.openai.connection.error",
+        SystemMessageFormatter.getAiFailureMessageKey(
+            new dev.langchain4j.exception.UnresolvedModelServerException(
+                new java.nio.channels.UnresolvedAddressException())));
+    assertEquals(
+        "message.openai.connection.error",
+        SystemMessageFormatter.getAiFailureMessageKey(
+            new IllegalStateException(
+                "closed", new java.io.UncheckedIOException(new java.io.IOException("reset")))));
+    assertEquals(
+        "message.openai.connection.error",
+        SystemMessageFormatter.getAiFailureMessageKey(
+            new dev.langchain4j.exception.InvalidRequestException(
+                new dev.langchain4j.exception.HttpException(400, "bad request"))));
+    assertFalse(SystemMessageFormatter.isInternalError(new RuntimeException()));
+  }
+
+  @Test
+  public void internalErrorMessageIsLocalized() throws Exception {
+    java.util.Properties texts = new java.util.Properties();
+    try (var input =
+        getClass().getClassLoader().getResourceAsStream("localization/localTexts.properties")) {
+      texts.load(input);
+    }
+    assertTrue(
+        texts
+            .getProperty(SystemMessageFormatter.AI_INTERNAL_ERROR_MESSAGE_KEY)
+            .startsWith("The review failed because of an internal error"));
+  }
+
+  @Test
   public void spendingLimitMessageIsLocalized() throws Exception {
     java.util.Properties texts = new java.util.Properties();
     try (var input =

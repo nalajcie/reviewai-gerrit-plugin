@@ -40,6 +40,37 @@ public final class SystemMessageFormatter {
   private static final String ERROR_REASON_LABEL_KEY = "message.error.reason";
 
   public static final String AI_SPENDING_LIMIT_MESSAGE_KEY = "message.ai.spending.limit";
+  static final String AI_INTERNAL_ERROR_MESSAGE_KEY = "message.ai.internal.error";
+  static final String AI_CONNECTION_ERROR_MESSAGE_KEY = "message.openai.connection.error";
+
+  /**
+   * Exceptions that point to a bug or an unexpected state in the plugin (or a library it uses)
+   * rather than to the network or the AI service.
+   */
+  private static final List<Class<? extends RuntimeException>> INTERNAL_ERROR_TYPES =
+      List.of(
+          IllegalStateException.class,
+          IllegalArgumentException.class,
+          NullPointerException.class,
+          ClassCastException.class,
+          IndexOutOfBoundsException.class,
+          UnsupportedOperationException.class,
+          java.util.NoSuchElementException.class,
+          java.util.ConcurrentModificationException.class,
+          ArithmeticException.class);
+
+  /**
+   * Packages of network errors and of the AI provider SDKs' own errors: requests that reached (or
+   * tried to reach) the API. {@code java.nio.channels.UnresolvedAddressException} is an
+   * IllegalArgumentException.
+   */
+  private static final List<String> CONNECTION_ERROR_PACKAGES =
+      List.of(
+          "java.net.",
+          "java.nio.channels.",
+          "javax.net.ssl.",
+          "com.anthropic.errors.",
+          "com.openai.errors.");
 
   /**
    * Lower-case texts of AI provider errors that mean the account has no budget left. A provider
@@ -83,7 +114,39 @@ public final class SystemMessageFormatter {
         break;
       }
     }
-    return "message.openai.connection.error";
+    return isInternalError(failure)
+        ? AI_INTERNAL_ERROR_MESSAGE_KEY
+        : AI_CONNECTION_ERROR_MESSAGE_KEY;
+  }
+
+  /**
+   * Whether a failure comes from the plugin itself (for example a NullPointerException or an
+   * IllegalStateException while handling the answer) and not from the connection or the AI service:
+   * its causes include one of {@link #INTERNAL_ERROR_TYPES} and no I/O, HTTP or provider SDK error.
+   */
+  static boolean isInternalError(Throwable failure) {
+    boolean internal = false;
+    int depth = 0;
+    for (Throwable cause = failure; cause != null && depth < 16; cause = cause.getCause()) {
+      if (isConnectionError(cause)) {
+        return false;
+      }
+      Throwable current = cause;
+      internal |= INTERNAL_ERROR_TYPES.stream().anyMatch(type -> type.isInstance(current));
+      if (cause.getCause() == cause) {
+        break;
+      }
+      depth++;
+    }
+    return internal;
+  }
+
+  private static boolean isConnectionError(Throwable cause) {
+    String className = cause.getClass().getName();
+    return cause instanceof java.io.IOException
+        || cause instanceof dev.langchain4j.exception.HttpException
+        || cause instanceof dev.langchain4j.exception.UnresolvedModelServerException
+        || CONNECTION_ERROR_PACKAGES.stream().anyMatch(className::startsWith);
   }
 
   /**

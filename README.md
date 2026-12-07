@@ -92,6 +92,9 @@ Fixes kept in this fork for now (fork-specific code paths or not yet proposed up
 - An invalid concern summary of the review-feedback classifier (or a dismissal without a rationale) failed the whole
   review; it is now ignored with a warning. A Gemini answer without candidates (blocked prompt, `promptFeedback` only)
   threw a NullPointerException; it is now an empty answer, which is asked again once.
+- Every failed review said "Unable to connect to AI server", also when the plugin itself failed (an
+  IllegalStateException or a NullPointerException while handling the answer). Such errors now say that the review
+  failed because of an internal error of the plugin, and that the details are in the Gerrit log.
 
 Build (Maven, production variant; add `-Pdev` for the development variant):
 
