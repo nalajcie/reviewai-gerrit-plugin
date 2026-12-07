@@ -39,6 +39,7 @@ import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.model.chat.request.ChatRequestParameters;
 import dev.langchain4j.model.chat.request.ResponseFormat;
 import dev.langchain4j.model.chat.request.ToolChoice;
+import dev.langchain4j.model.chat.request.json.JsonObjectSchema;
 import dev.langchain4j.model.chat.response.ChatResponse;
 import dev.langchain4j.model.output.FinishReason;
 import java.util.ArrayList;
@@ -338,7 +339,7 @@ class LangChainExecutor {
         && !aiMessage.hasToolExecutionRequests()
         && aiMessage.text() != null
         && !aiMessage.text().isBlank()
-        && GsonUtils.findLastJsonObject(aiMessage.text(), null) == null) {
+        && lacksReadableAnswer(aiMessage.text())) {
       log.info(
           "Final answer of {} characters was cut at the output limit ({} tokens)",
           aiMessage.text().length(),
@@ -362,10 +363,38 @@ class LangChainExecutor {
         && !aiMessage.hasToolExecutionRequests()
         && aiMessage.text() != null
         && !aiMessage.text().isBlank()
-        && GsonUtils.findLastJsonObject(aiMessage.text(), null) == null) {
+        && lacksReadableAnswer(aiMessage.text())) {
       return NO_JSON_ANSWER;
     }
     return null;
+  }
+
+  /**
+   * Whether the text holds no readable JSON object, or names the answer's first required key (for
+   * example {@code "replies"}) but no readable object has it: Claude once answered with an object
+   * broken in its first reply, whose later reply objects read on their own, and the review failed.
+   */
+  private boolean lacksReadableAnswer(String text) {
+    if (GsonUtils.findLastJsonObject(text, null) == null) {
+      return true;
+    }
+    String key = answerKey();
+    return key != null
+        && text.contains("\"" + key + "\"")
+        && GsonUtils.findLastJsonObject(text, key) == null;
+  }
+
+  /** The first required top-level key of the expected answer format, or null. */
+  private String answerKey() {
+    ResponseFormat format = answerFormat != null ? answerFormat : structuredResponseFormat;
+    if (format == null
+        || format.jsonSchema() == null
+        || !(format.jsonSchema().rootElement() instanceof JsonObjectSchema root)
+        || root.required() == null
+        || root.required().isEmpty()) {
+      return null;
+    }
+    return root.required().getFirst();
   }
 
   /**

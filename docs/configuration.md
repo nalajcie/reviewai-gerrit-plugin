@@ -229,7 +229,9 @@ Requests:
   request without tools (for example the review-feedback classifier) has none, because a cache write costs 1.25x the
   input price and nothing would read it.
 - Structured answers: a request without tools gets the JSON schema as `output_config.format`; with tools the JSON answer
-  is read from the text, as for Gemini.
+  is read from the text, as for Gemini. An answer without a readable JSON object in the required format (also one whose
+  answer object is broken while an object inside it reads) is asked for once more without tools, with the schema as
+  `output_config.format`. Forced tool use is not an option: Opus 5.5 and Sonnet 5.5 reject it.
 - Thinking blocks (and their signatures) are sent back unchanged within a review's tool loop. The thinking blocks of
   earlier turns (before the last user message, for example a stored chat history) are left out, because Claude rejects
   a thinking block once anything before it changed, and the plugin's chat memory drops its oldest messages beyond

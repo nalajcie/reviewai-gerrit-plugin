@@ -115,6 +115,10 @@ Fixes kept in this fork for now (fork-specific code paths or not yet proposed up
 - Claude: every request carried prompt-cache breakpoints, also single-shot requests without tools that nothing reads
   again (a cache write costs 1.25x the input price). Only requests with tools and later turns of a conversation are
   cached now.
+- A final answer whose JSON object was broken (an unescaped quote in its first reply) still counted as JSON because a
+  later reply object read on its own, so it was not asked for again and the review failed with "Unterminated object".
+  An answer that names the format's first required key (`replies`, `concerns`, ...) but has no readable object with it
+  is now asked for once more without tools and with the response format (Claude: `output_config.format`).
 
 Build (Maven, production variant; add `-Pdev` for the development variant):
 

@@ -44,8 +44,11 @@ import dev.langchain4j.model.TokenCountEstimator;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.model.chat.request.ResponseFormat;
+import dev.langchain4j.model.chat.request.ResponseFormatType;
 import dev.langchain4j.model.chat.request.ToolChoice;
+import dev.langchain4j.model.chat.request.json.JsonArraySchema;
 import dev.langchain4j.model.chat.request.json.JsonObjectSchema;
+import dev.langchain4j.model.chat.request.json.JsonSchema;
 import dev.langchain4j.model.chat.response.ChatResponse;
 import dev.langchain4j.model.output.TokenUsage;
 import java.io.InputStream;
@@ -491,6 +494,57 @@ public class LangChainExecutorTest {
     assertTrue(reformatText.startsWith(LangChainExecutor.REFORMAT_INSTRUCTION));
     assertTrue(reformatText.contains(prose));
     assertTrue(reformatText.contains("### tree {}"));
+  }
+
+  @Test
+  public void asksAgainWhenOnlyAnObjectInsideTheBrokenAnswerReads() {
+    Configuration config = Mockito.mock(Configuration.class);
+    when(config.getAiMaxToolResponseRounds()).thenReturn(10);
+    GerritChange change = Mockito.mock(GerritChange.class);
+    when(change.getFullChangeId()).thenReturn("project~branch~change");
+    GitRepoFiles gitRepoFiles = Mockito.mock(GitRepoFiles.class);
+    when(gitRepoFiles.getPatchSetFileTree(config, change, null)).thenReturn(List.of());
+    // an unescaped quote breaks the first reply; the second reply object reads on its own
+    String broken =
+        "{\"replies\":[{\"reply\":\"use \"x\" here\",\"lineNumber\":3},"
+            + "{\"reply\":\"ok\",\"lineNumber\":5}],\"changeId\":\"I1\"}";
+    String fixed = "{\"replies\":[{\"reply\":\"use 'x' here\"}],\"changeId\":\"I1\"}";
+    RecordingChatModel model =
+        new RecordingChatModel(
+            AiMessage.from(List.of(toolRequest("call_1"))), AiMessage.from(broken));
+    RecordingChatModel answerModel = new RecordingChatModel(AiMessage.from(fixed));
+    ResponseFormat format =
+        ResponseFormat.builder()
+            .type(ResponseFormatType.JSON)
+            .jsonSchema(
+                JsonSchema.builder()
+                    .name("replies")
+                    .rootElement(
+                        JsonObjectSchema.builder()
+                            .addProperty(
+                                "replies",
+                                JsonArraySchema.builder()
+                                    .items(
+                                        JsonObjectSchema
+                                            .builder()
+                                            .addStringProperty("reply")
+                                            .build())
+                                    .build())
+                            .addStringProperty("changeId")
+                            .required("replies", "changeId")
+                            .build())
+                    .build())
+            .build();
+
+    AiMessage result =
+        new LangChainExecutor(
+                config, null, List.of(treeToolSpecification()), true, gitRepoFiles, null)
+            .expectingAnswerFormat(format)
+            .execute(model, answerModel, change, new ChangeSetData(0), memory());
+
+    assertEquals(fixed, result.text());
+    assertEquals(1, answerModel.requests.size());
+    assertEquals(format, answerModel.requests.get(0).responseFormat());
   }
 
   @Test
