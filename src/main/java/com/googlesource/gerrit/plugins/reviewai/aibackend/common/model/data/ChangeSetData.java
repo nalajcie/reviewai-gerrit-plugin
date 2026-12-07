@@ -90,6 +90,8 @@ public final class ChangeSetData {
   private transient String reviewGroupHeader;
   // Tells the user why a group review covered less than they asked for; shown in the message.
   private transient String reviewScopeNote;
+  // Names the model that reviewed instead of the selected one (aiFallbackModel); in the message.
+  private transient String reviewModelNote;
   // A note about the whole review group, shown once: only in the message to reviewGroupNoteChange.
   private transient String reviewGroupNote;
   private transient GerritChange reviewGroupNoteChange;
@@ -233,6 +235,7 @@ public final class ChangeSetData {
     copy.setReviewGroupChangesByPrefix(reviewGroupChangesByPrefix);
     copy.setReviewGroupHeader(reviewGroupHeader);
     copy.setReviewScopeNote(reviewScopeNote);
+    copy.setReviewModelNote(reviewModelNote);
     copy.setReviewContextSummary(reviewContextSummary);
     copy.setPatchContextShortenedFiles(patchContextShortenedFiles);
     copy.setReviewedChangeCount(reviewedChangeCount);

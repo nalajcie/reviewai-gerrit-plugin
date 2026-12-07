@@ -154,7 +154,7 @@ public class LangChainSpecializedAgentReviewClient extends LangChainMultiAgentRe
         executor,
         gitRepoFiles,
         metrics);
-    this.stageExecutor = new SpecializedReviewStageExecutor(executor);
+    this.stageExecutor = new SpecializedReviewStageExecutor(executor, config);
     this.pastCommentsCollector =
         new SpecializedReviewPastCommentsCollector(config, gerritClient, localizer);
     this.specializedConcernLedgerOperations =

@@ -44,6 +44,7 @@ import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.Chan
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.ReviewScope;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.review.ReviewBatch;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.review.ReviewConcernLedger;
+import com.googlesource.gerrit.plugins.reviewai.config.AiModelRoute;
 import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
 import com.googlesource.gerrit.plugins.reviewai.data.ChangeSetDataHandler;
 import com.googlesource.gerrit.plugins.reviewai.data.ReviewConcernPublisher;
@@ -54,6 +55,7 @@ import com.googlesource.gerrit.plugins.reviewai.interfaces.aibackend.common.clie
 import com.googlesource.gerrit.plugins.reviewai.listener.AiReviewApplicabilityChecker;
 import com.googlesource.gerrit.plugins.reviewai.localization.Localizer;
 import com.googlesource.gerrit.plugins.reviewai.localization.SystemMessageFormatter;
+import com.googlesource.gerrit.plugins.reviewai.metrics.cost.AiBudgetGuard;
 import com.googlesource.gerrit.plugins.reviewai.review.topic.ReviewGroupMember;
 import com.googlesource.gerrit.plugins.reviewai.review.topic.TopicReviewReplyMapper;
 import com.googlesource.gerrit.plugins.reviewai.settings.AiProviderType;
@@ -87,6 +89,8 @@ public class PatchSetReviewer {
   private final AiReviewApplicabilityChecker aiReviewApplicabilityChecker;
   private final CodeContextProjectResolver codeContextProjectResolver;
 
+  // Optional so that the reviewer can be built without the AI usage store (tests).
+  private AiBudgetGuard budgetGuard;
   private GerritCommentRange gerritCommentRange;
   private List<ReviewBatch> reviewBatches;
   private List<GerritComment> commentProperties;
@@ -133,6 +137,11 @@ public class PatchSetReviewer {
     review(change, false);
   }
 
+  @Inject(optional = true)
+  void setBudgetGuard(AiBudgetGuard budgetGuard) {
+    this.budgetGuard = budgetGuard;
+  }
+
   public void review(GerritChange change, boolean includeAiFailureDetails) throws Exception {
     changeSetData.setReviewChange(change);
     changeSetData.setReviewPublished(false);
@@ -142,6 +151,7 @@ public class PatchSetReviewer {
     reviewScores = new ArrayList<>();
     changeSetData.setReviewRepeatedCommentsMessage(null);
     changeSetData.setReviewContextSummary(null);
+    changeSetData.setReviewModelNote(null);
     changeSetData.setReviewDetachedConcernsMessage(null);
     reviewFeedbackLifecycle.reset(changeSetData);
     if (!changeSetData.shouldRequestAiReview()) {
@@ -467,10 +477,28 @@ public class PatchSetReviewer {
    * {@link #getReviewReply(GerritChange, String, String)} for a review that is published: a failure
    * because the provider's account cannot pay (spending limit, credits) pauses the automatic
    * reviews on that provider, and an answer ends the pause.
+   *
+   * <p>An automatic review whose model is unavailable (spending limit, credits, overload after the
+   * retries) runs once more with {@code aiFallbackModel}, when it is set, its provider is not
+   * paused and the budgets allow an automatic request; while the selected model's provider is
+   * paused, automatic reviews use the fallback model directly. The review message then names the
+   * model that reviewed.
    */
   AiResponseContent requestReviewReply(GerritChange change, String patchSet, String sizeReference)
       throws Exception {
-    AiProviderType provider = config.getAiProviderType();
+    AiModelRoute primary = config.getSelectedAiModelRoute();
+    AiProviderType provider = primary == null ? null : primary.provider();
+    Optional<AiModelRoute> fallback = getFallbackRoute(change, primary);
+    if (fallback.isPresent()
+        && AiProviderCooldown.pausedUntil(provider).isPresent()
+        && canUseFallback(change, fallback.get())) {
+      log.info(
+          "Automatic review of {} uses aiFallbackModel {}: {} is paused after a spending limit",
+          change.getFullChangeId(),
+          fallback.get().modelRoute(),
+          provider.getConfigName());
+      return reviewWithFallback(change, patchSet, sizeReference, primary, fallback.get(), null);
+    }
     try {
       AiResponseContent reply = getReviewReply(change, patchSet, sizeReference);
       if (reply != null) {
@@ -484,8 +512,101 @@ public class PatchSetReviewer {
         AiProviderCooldown.start(
             provider, config.getAiSpendingLimitCooldownMinutes(), change.getFullChangeId());
       }
-      throw e;
+      if (fallback.isEmpty()
+          || !SystemMessageFormatter.isAiUnavailable(e)
+          || !canUseFallback(change, fallback.get())) {
+        throw e;
+      }
+      log.warn(
+          "Automatic review of {} failed with {} ({}); retrying once with aiFallbackModel {}",
+          change.getFullChangeId(),
+          primary.modelRoute(),
+          e.getMessage(),
+          fallback.get().modelRoute());
+      return reviewWithFallback(change, patchSet, sizeReference, primary, fallback.get(), e);
     }
+  }
+
+  private Optional<AiModelRoute> getFallbackRoute(GerritChange change, AiModelRoute primary) {
+    if (primary == null || !isAutomaticReview(change)) {
+      return Optional.empty();
+    }
+    return config.getAiFallbackModelRoute().filter(route -> !route.equals(primary));
+  }
+
+  private boolean canUseFallback(GerritChange change, AiModelRoute fallback) {
+    Optional<java.time.Instant> pausedUntil = AiProviderCooldown.pausedUntil(fallback.provider());
+    if (pausedUntil.isPresent()) {
+      log.info(
+          "Not using aiFallbackModel {} for {}: {} is paused until {} after a spending limit",
+          fallback.modelRoute(),
+          change.getFullChangeId(),
+          fallback.provider().getConfigName(),
+          pausedUntil.get());
+      return false;
+    }
+    if (budgetGuard != null) {
+      Optional<AiBudgetGuard.Exhausted> exhausted =
+          budgetGuard.check(config, change.getProjectName(), AiBudgetGuard.Origin.AUTOMATIC);
+      if (exhausted.isPresent()) {
+        log.info(
+            "Not using aiFallbackModel {} for {}: {} AI budget exhausted",
+            fallback.modelRoute(),
+            change.getFullChangeId(),
+            exhausted.get().budget());
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private AiResponseContent reviewWithFallback(
+      GerritChange change,
+      String patchSet,
+      String sizeReference,
+      AiModelRoute primary,
+      AiModelRoute fallback,
+      @Nullable Exception primaryFailure)
+      throws Exception {
+    AiResponseContent reply;
+    try {
+      reply =
+          config.withAiModelRoute(fallback, () -> getReviewReply(change, patchSet, sizeReference));
+    } catch (AiRequestSupersededException e) {
+      throw e;
+    } catch (Exception fallbackFailure) {
+      log.warn(
+          "aiFallbackModel {} failed too for {}: {}",
+          fallback.modelRoute(),
+          change.getFullChangeId(),
+          fallbackFailure.getMessage());
+      if (SystemMessageFormatter.isAiAccountRefusal(fallbackFailure)) {
+        AiProviderCooldown.start(
+            fallback.provider(),
+            config.getAiSpendingLimitCooldownMinutes(),
+            change.getFullChangeId());
+      }
+      if (primaryFailure == null) {
+        throw fallbackFailure;
+      }
+      primaryFailure.addSuppressed(fallbackFailure);
+      throw primaryFailure;
+    }
+    if (reply != null) {
+      AiProviderCooldown.clear(fallback.provider());
+      String reason =
+          primaryFailure == null || SystemMessageFormatter.isAiAccountRefusal(primaryFailure)
+              ? "spending limit"
+              : "overloaded";
+      changeSetData.setReviewModelNote(
+          SystemMessageFormatter.getLocalizedMessage(
+              localizer,
+              "message.review.fallback.model",
+              fallback.modelRoute(),
+              primary.modelRoute(),
+              reason));
+    }
+    return reply;
   }
 
   /**

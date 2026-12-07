@@ -200,6 +200,16 @@ public final class SystemMessageFormatter {
   }
 
   /**
+   * Whether the AI provider could not serve the request for now: an account refusal ({@link
+   * #isAiAccountRefusal(Throwable)}) or an overloaded or failing service (HTTP 429 or 5xx after the
+   * retries). Another model can still answer it ({@code aiFallbackModel}).
+   */
+  public static boolean isAiUnavailable(Throwable failure) {
+    return isAiAccountRefusal(failure)
+        || "message.ai.service.unavailable".equals(getAiFailureMessageKey(failure));
+  }
+
+  /**
    * Logs at ERROR a failure that {@link #isAiSpendingLimit(Throwable)} recognizes, so that an
    * administrator finds it without reading stack traces; returns whether it was one.
    */

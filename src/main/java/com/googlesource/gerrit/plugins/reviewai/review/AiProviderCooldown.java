@@ -16,6 +16,8 @@
 package com.googlesource.gerrit.plugins.reviewai.review;
 
 import com.google.common.annotations.VisibleForTesting;
+import com.googlesource.gerrit.plugins.reviewai.config.AiModelRoute;
+import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
 import com.googlesource.gerrit.plugins.reviewai.settings.AiProviderType;
 import java.time.Clock;
 import java.time.Duration;
@@ -73,6 +75,28 @@ public final class AiProviderCooldown {
       return Optional.empty();
     }
     return Optional.of(until);
+  }
+
+  /**
+   * The end of the pause that stops the automatic reviews of this configuration: its model's
+   * provider is paused and no {@code aiFallbackModel} of another, unpaused provider can stand in.
+   */
+  public static Optional<Instant> automaticReviewsPausedUntil(Configuration config) {
+    AiModelRoute primary = config.getSelectedAiModelRoute();
+    if (primary == null) {
+      return Optional.empty();
+    }
+    Optional<Instant> pausedUntil = pausedUntil(primary.provider());
+    if (pausedUntil.isEmpty()) {
+      return pausedUntil;
+    }
+    Optional<AiModelRoute> fallback = config.getAiFallbackModelRoute();
+    if (fallback.isPresent()
+        && !fallback.get().equals(primary)
+        && pausedUntil(fallback.get().provider()).isEmpty()) {
+      return Optional.empty();
+    }
+    return pausedUntil;
   }
 
   /** Ends the provider's pause after a request to it succeeded. */

@@ -179,6 +179,10 @@ public class AiProviderCooldownTest {
     when(config.getLocaleDefault()).thenReturn(Locale.ROOT);
     when(config.getMaxReviewLines()).thenReturn(1000);
     when(config.getAiProviderType()).thenReturn(AiProviderType.GEMINI);
+    when(config.getSelectedAiModelRoute())
+        .thenReturn(
+            new com.googlesource.gerrit.plugins.reviewai.config.AiModelRoute(
+                AiProviderType.GEMINI, "gemini-3.8-flash"));
     when(config.getAiSpendingLimitCooldownMinutes()).thenReturn(30);
     return config;
   }

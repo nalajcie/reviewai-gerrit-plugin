@@ -271,11 +271,13 @@ public class LangChainMultiAgentReviewClient extends LangChainClient implements 
     }
     List<CompletableFuture<ReviewRequestResult>> reviewRequestFutures = new ArrayList<>();
     for (ReviewAssistantStage assistantStage : assistantStages) {
+      // The stages run on the agent executor; they keep a model route set for this review (for
+      // example aiFallbackModel).
+      java.util.concurrent.Callable<ReviewRequestResult> stage =
+          Configuration.withCurrentAiModelRoute(
+              config, () -> askStage(changeSetData, change, patchSet, assistantStage));
       reviewRequestFutures.add(
-          changeSetData
-              .getAiRequestCancellation()
-              .supplyAsync(
-                  () -> askStage(changeSetData, change, patchSet, assistantStage), executor));
+          changeSetData.getAiRequestCancellation().supplyAsync(stage::call, executor));
     }
 
     List<AiResponseContent> aiResponseContents = new ArrayList<>();

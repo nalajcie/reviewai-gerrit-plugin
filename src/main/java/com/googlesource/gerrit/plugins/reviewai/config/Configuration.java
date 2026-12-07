@@ -235,6 +235,7 @@ public class Configuration extends ConfigCore {
   private static final String KEY_AI_SPENDING_LIMIT_COOLDOWN_MINUTES =
       "aiSpendingLimitCooldownMinutes";
   private static final int DEFAULT_AI_SPENDING_LIMIT_COOLDOWN_MINUTES = 30;
+  private static final String KEY_AI_FALLBACK_MODEL = "aiFallbackModel";
   private final AiProviderConfiguration aiProviderConfiguration;
   private final ThreadLocal<AiModelRoute> aiModelRouteOverride = new ThreadLocal<>();
   // Set for the configuration of an automatic review (see ignoreSelectedAiModel).
@@ -385,6 +386,20 @@ public class Configuration extends ConfigCore {
 
   public boolean isSelectedAiModelIgnored() {
     return selectedAiModelIgnored;
+  }
+
+  /**
+   * Returns a task that runs with the model route override of the calling thread ({@link
+   * #withAiModelRoute}), for work handed to another thread: the agents of a multi-agent review run
+   * on an executor.
+   */
+  public static <T> Callable<T> withCurrentAiModelRoute(Configuration config, Callable<T> task) {
+    Optional<AiModelRoute> route =
+        config == null ? Optional.empty() : config.getAiModelRouteOverride();
+    if (route == null || route.isEmpty()) {
+      return task;
+    }
+    return () -> config.withAiModelRoute(route.get(), task);
   }
 
   Optional<AiModelRoute> getAiModelRouteOverride() {
@@ -730,6 +745,27 @@ public class Configuration extends ConfigCore {
     return Math.max(
         0,
         getInt(KEY_AI_SPENDING_LIMIT_COOLDOWN_MINUTES, DEFAULT_AI_SPENDING_LIMIT_COOLDOWN_MINUTES));
+  }
+
+  /**
+   * The {@code provider/model} route that an automatic review retries once with when the selected
+   * model is unavailable (spending limit, credits, overload); empty, the default, when unset, not a
+   * valid route or without a token for its provider.
+   */
+  public Optional<AiModelRoute> getAiFallbackModelRoute() {
+    String value = getString(KEY_AI_FALLBACK_MODEL, DEFAULT_EMPTY_SETTING).trim();
+    if (value.isEmpty()) {
+      return Optional.empty();
+    }
+    Optional<AiModelRoute> route = AiModelRoute.parse(value);
+    if (route.isEmpty() || !aiProviderConfiguration.hasAiToken(route.get().provider())) {
+      log.warn(
+          "Ignoring aiFallbackModel `{}`: it must be a provider/model route of a provider with a"
+              + " token in aiTokens",
+          value);
+      return Optional.empty();
+    }
+    return route;
   }
 
   public String getMockAiAddress() {

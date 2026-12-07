@@ -412,7 +412,7 @@ final class AiProviderConfiguration {
     return Optional.empty();
   }
 
-  private boolean hasAiToken(AiProviderType provider) {
+  boolean hasAiToken(AiProviderType provider) {
     String token = getAiTokens().get(provider.getConfigName());
     return token != null && !token.isBlank();
   }

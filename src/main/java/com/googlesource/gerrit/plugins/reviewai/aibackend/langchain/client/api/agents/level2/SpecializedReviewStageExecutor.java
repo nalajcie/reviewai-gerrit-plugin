@@ -17,6 +17,8 @@
 package com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.client.api.agents.level2;
 
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.ChangeSetData;
+import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executor;
@@ -28,13 +30,21 @@ final class SpecializedReviewStageExecutor {
   }
 
   private final Executor executor;
+  private final Configuration config;
 
   SpecializedReviewStageExecutor(Executor executor) {
+    this(executor, null);
+  }
+
+  SpecializedReviewStageExecutor(Executor executor, Configuration config) {
     this.executor = executor;
+    this.config = config;
   }
 
   <T> CompletableFuture<T> supplyAsync(ChangeSetData changeSetData, StageCall<T> stageCall) {
-    return changeSetData.getAiRequestCancellation().supplyAsync(stageCall::run, executor);
+    // The stages run on the executor; they keep a model route set for this review.
+    Callable<T> stage = Configuration.withCurrentAiModelRoute(config, stageCall::run);
+    return changeSetData.getAiRequestCancellation().supplyAsync(stage::call, executor);
   }
 
   <T> T join(CompletableFuture<T> future) throws Exception {

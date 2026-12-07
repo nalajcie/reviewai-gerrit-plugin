@@ -154,6 +154,7 @@ class TopicPatchSetReviewer {
     Set<GerritChange> reviewableChanges = new HashSet<>();
     changeSetData.setReviewRepeatedCommentsMessage(null);
     changeSetData.setReviewContextSummary(null);
+    changeSetData.setReviewModelNote(null);
     GerritChange triggeringMember = groupMembers.getFirst().change();
     List<ReviewGroupMember> listedMembers = new ArrayList<>();
     for (ReviewGroupMember member : groupMembers) {

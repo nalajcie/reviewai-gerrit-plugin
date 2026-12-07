@@ -220,7 +220,7 @@ public class EventHandlerTask implements Runnable {
     }
     if (decision.disposition() != AiRequestIntakeDecision.Disposition.IGNORE
         && isAutomaticRequest()) {
-      Optional<Instant> pausedUntil = AiProviderCooldown.pausedUntil(config.getAiProviderType());
+      Optional<Instant> pausedUntil = AiProviderCooldown.automaticReviewsPausedUntil(config);
       if (pausedUntil.isPresent()) {
         log.info(
             "Skipping automatic AI review of {}: {} refused a request for its spending limit;"

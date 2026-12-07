@@ -331,6 +331,15 @@ used-up Claude credits. Every automatic review would then fail with the same err
   never paused; they report the error. The pause is held in memory, per provider, and a restart clears it.
 - A failed automatic review posts its error message once per patch set, whatever the error; later automatic attempts
   on the same patch set only log it. Requested reviews always get the error message.
+- `aiFallbackModel`: a `provider/model` route (for example `Anthropic/claude-sonnet-5-5`) whose provider has a token
+  in `aiTokens`. Unset by default (no fallback). When an automatic review fails because its model is unavailable (a
+  spending limit, used-up credits, or HTTP 429/5xx after the retries), it runs once more with this model, unless the
+  fallback's provider is paused too or a budget (see [AI Budgets](#ai-budgets)) stops automatic requests. While the
+  selected model's provider is paused, automatic reviews use the fallback model directly instead of being skipped.
+  The review message then says "Reviewed with <fallback> because <model> was unavailable (spending limit)" (or
+  "overloaded"). Requested reviews and chat replies never fall back. Roles routed with `aiAgentModels` keep their
+  model; the comment relevance threshold stays that of the selected model's provider. A fallback that fails too is
+  logged, and the review reports the first failure.
 
 ## Per-Agent Models
 

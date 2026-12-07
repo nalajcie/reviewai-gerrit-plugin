@@ -502,6 +502,11 @@ public class GerritClientReview extends GerritClientAccount {
           SystemMessageFormatter.getPrefixedSystemMessage(
               localizer, changeSetData.getReviewScopeNote()));
     }
+    if (changeSetData.getReviewModelNote() != null) {
+      messages.add(
+          SystemMessageFormatter.getPrefixedSystemMessage(
+              localizer, changeSetData.getReviewModelNote()));
+    }
     if (changeSetData.getReviewGroupNote() != null
         && change != null
         && changeSetData.getReviewGroupNoteChange() != null
