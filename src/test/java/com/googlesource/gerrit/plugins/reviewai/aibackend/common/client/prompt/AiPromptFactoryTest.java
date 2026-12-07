@@ -18,6 +18,7 @@ package com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.prompt;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -35,6 +36,7 @@ import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.prompt.a
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.prompt.concerns.AiPromptConcernReview;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.prompt.concerns.AiPromptNewIssueFinder;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.prompt.feedback.AiPromptReviewFeedbackClassification;
+import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.prompt.skills.ReviewAgentSkills;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.api.gerrit.GerritConditionLabel;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.ChangeSetData;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.CodeContextProject;
@@ -46,6 +48,7 @@ import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.review.Re
 import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
 import com.googlesource.gerrit.plugins.reviewai.interfaces.aibackend.common.client.code.context.ICodeContextPolicy;
 import com.googlesource.gerrit.plugins.reviewai.interfaces.aibackend.common.client.prompt.IAiPrompt;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import org.junit.Test;
@@ -79,10 +82,7 @@ public class AiPromptFactoryTest {
             .getDefaultAiAssistantInstructions();
 
     assertTrue(
-        instructions.contains(
-            (String)
-                AiPrompt.getJsonPromptValues("promptsAiRequests")
-                    .get("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_REVIEW_DIRECTIVES")));
+        instructions.contains(ReviewAgentSkills.section("review-chat", "Review Directives")));
     assertTrue(instructions.contains("- Keep module state in `multi_common`"));
     assertTrue(instructions.contains("- Use the imperative mood"));
   }
@@ -148,10 +148,7 @@ public class AiPromptFactoryTest {
             .getDefaultAiAssistantInstructions();
 
     assertFalse(
-        instructions.contains(
-            (String)
-                AiPrompt.getJsonPromptValues("promptsAiRequests")
-                    .get("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_REVIEW_DIRECTIVES")));
+        instructions.contains(ReviewAgentSkills.section("review-chat", "Review Directives")));
   }
 
   @Test
@@ -170,7 +167,7 @@ public class AiPromptFactoryTest {
 
     for (String text : List.of(instructions, String.join("\n", legacyInstructions))) {
       assertFalse(text.contains("RULE #"));
-      assertTrue(text.contains(prompt.prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_RULE_CITATION")));
+      assertTrue(text.contains(ReviewAgentSkills.section("code-review", "Rule Citation")));
       assertTrue(text.contains("- First directive"));
       assertTrue(text.contains("- Use the imperative mood"));
     }
@@ -189,13 +186,9 @@ public class AiPromptFactoryTest {
             mock(ICodeContextPolicy.class));
 
     String permissionInstruction =
-        (String)
-            AiPrompt.getJsonPromptValues("promptsAiRequests")
-                .get("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_MODERATOR_PERMISSION_REQUIRED");
+        ReviewAgentSkills.section("review-chat", "Moderator Permission Required");
     String moderatorInstruction =
-        (String)
-            AiPrompt.getJsonPromptValues("promptsAiRequests")
-                .get("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_MODERATOR_PERMISSION_GRANTED");
+        ReviewAgentSkills.section("review-chat", "Moderator Permission Granted");
     assertTrue(prompt.getDefaultAiAssistantInstructions().contains(permissionInstruction));
     assertFalse(prompt.getDefaultAiAssistantInstructions().contains(moderatorInstruction));
   }
@@ -214,13 +207,9 @@ public class AiPromptFactoryTest {
             mock(ICodeContextPolicy.class));
 
     String permissionInstruction =
-        (String)
-            AiPrompt.getJsonPromptValues("promptsAiRequests")
-                .get("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_MODERATOR_PERMISSION_REQUIRED");
+        ReviewAgentSkills.section("review-chat", "Moderator Permission Required");
     String moderatorInstruction =
-        (String)
-            AiPrompt.getJsonPromptValues("promptsAiRequests")
-                .get("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_MODERATOR_PERMISSION_GRANTED");
+        ReviewAgentSkills.section("review-chat", "Moderator Permission Granted");
     assertFalse(prompt.getDefaultAiAssistantInstructions().contains(permissionInstruction));
     assertTrue(prompt.getDefaultAiAssistantInstructions().contains(moderatorInstruction));
   }
@@ -242,7 +231,7 @@ public class AiPromptFactoryTest {
   }
 
   @Test
-  public void routedReviewAgentInstructionsAreLoadedIntoReviewPromptFields() {
+  public void routedReviewAgentInstructionsComeFromSkill() {
     ChangeSetData changeSetData = new ChangeSetData(1);
     changeSetData.setReviewAssistantStage(ReviewAssistantStage.REVIEW_COMMIT_MESSAGE);
     AiPromptRoutedReviewAgentRequest request =
@@ -252,12 +241,9 @@ public class AiPromptFactoryTest {
             commentEventChange(),
             mock(ICodeContextPolicy.class));
 
-    Map<String, Object> prompts =
-        AiPrompt.getJsonPromptValues("agents/level1/router/routed-request-prompts");
-
     assertEquals(
-        prompts.get("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_ROUTED_COMMIT_MESSAGE_AGENT"),
-        request.prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_ROUTED_COMMIT_MESSAGE_AGENT"));
+        ReviewAgentSkills.section("review-follow-up", "Commit message"),
+        request.getDefaultAiSystemPromptInstructions());
   }
 
   @Test
@@ -374,10 +360,7 @@ public class AiPromptFactoryTest {
         AiPromptFactory.getAiPrompt(
             config, changeSetData, patchSetEventChange(), mock(ICodeContextPolicy.class));
 
-    String commitMessageRole =
-        (String)
-            AiPrompt.getJsonPromptValues("agents/level1/commit-message/prompts")
-                .get("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_COMMIT_MESSAGES");
+    String commitMessageRole = ReviewAgentSkills.section("commit-message-review", "Role");
     String instructions = prompt.getDefaultAiAssistantInstructions();
     assertTrue(instructions.contains("# Role\n\n" + commitMessageRole));
     assertTrue(instructions.contains("# Task\n\nReassess every supplied concern"));
@@ -433,12 +416,10 @@ public class AiPromptFactoryTest {
             config, changeSetData, patchSetEventChange(), mock(ICodeContextPolicy.class));
 
     assertTrue(prompt instanceof AiPromptNewIssueFinder);
-    Map<String, Object> prompts =
-        AiPrompt.getJsonPromptValues("agents/common/new-issue-finder/prompts");
     assertTrue(
         prompt
             .getDefaultAiAssistantInstructions()
-            .contains((String) prompts.get("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_NEW_ISSUE_FINDER")));
+            .contains(ReviewAgentSkills.section("new-issue-finder", "Role")));
     assertTrue(prompt.getDefaultAiAssistantInstructions().contains("# Condition Labels"));
     assertTrue(
         prompt.getDefaultAiAssistantInstructions().contains("Verified:\n  Current value: +1"));
@@ -625,10 +606,8 @@ public class AiPromptFactoryTest {
 
     String instructions = prompt.getDefaultAiAssistantInstructions();
 
-    assertTrue(
-        instructions.contains("- " + prompt.prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_HISTORY")));
-    assertFalse(
-        instructions.contains(prompt.prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_FOCUS_PATCH_SET")));
+    assertTrue(instructions.contains("- " + ReviewAgentSkills.section("code-review", "History")));
+    assertFalse(instructions.contains(ReviewAgentSkills.section("code-review", "Patch Scope")));
     assertTrue(instructions.contains("- First directive"));
     assertTrue(instructions.contains("- Second directive"));
   }
@@ -648,10 +627,8 @@ public class AiPromptFactoryTest {
     String instructions = prompt.getDefaultAiAssistantInstructions();
 
     assertFalse(
-        instructions.contains(
-            AiPromptReview.staticPrompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_ON_DEMAND_REQUEST")));
-    assertTrue(
-        instructions.contains("- " + prompt.prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_HISTORY")));
+        instructions.contains(ReviewAgentSkills.section("code-review", "On-demand Context")));
+    assertTrue(instructions.contains("- " + ReviewAgentSkills.section("code-review", "History")));
     assertTrue(instructions.contains("- First directive"));
     assertTrue(instructions.contains("- Second directive"));
   }
@@ -808,11 +785,11 @@ public class AiPromptFactoryTest {
             changeSetData,
             patchSetEventChange(),
             mock(ICodeContextPolicy.class));
-    Map<String, Object> prompts = AiPrompt.getJsonPromptValues("promptsAiSuggest");
 
-    assertEquals(
-        prompts.get("DEFAULT_AI_SUGGEST_INSTRUCTIONS_ROLE"),
-        prompt.prompt("DEFAULT_AI_SUGGEST_INSTRUCTIONS_ROLE"));
+    assertTrue(
+        prompt
+            .getDefaultAiAssistantInstructions()
+            .contains(ReviewAgentSkills.section("review-suggestions", "Role")));
     String instructions = prompt.getDefaultAiAssistantInstructions();
     assertTrue(instructions.contains("Suggestion Task"));
     assertTrue(instructions.contains("exactly ONE all-inclusive commit-message Suggested Edit"));
@@ -837,16 +814,14 @@ public class AiPromptFactoryTest {
             changeSetData,
             patchSetEventChange(),
             mock(ICodeContextPolicy.class));
-    Map<String, Object> prompts = AiPrompt.getJsonPromptValues("promptsAiSuggest");
 
     String instructions = prompt.getDefaultAiAssistantInstructions();
 
     assertTrue(
-        instructions.contains(
-            prompts.get("DEFAULT_AI_SUGGEST_INSTRUCTIONS_TASK_PATCHSET").toString()));
+        instructions.contains(ReviewAgentSkills.section("review-suggestions", "Patchset Task")));
     assertFalse(
         instructions.contains(
-            prompts.get("DEFAULT_AI_SUGGEST_INSTRUCTIONS_TASK_COMMIT_MESSAGE").toString()));
+            ReviewAgentSkills.section("review-suggestions", "Commit Message Task")));
   }
 
   @Test
@@ -861,16 +836,14 @@ public class AiPromptFactoryTest {
             changeSetData,
             patchSetEventChange(),
             mock(ICodeContextPolicy.class));
-    Map<String, Object> prompts = AiPrompt.getJsonPromptValues("promptsAiSuggest");
 
     String instructions = prompt.getDefaultAiAssistantInstructions();
 
     assertFalse(
-        instructions.contains(
-            prompts.get("DEFAULT_AI_SUGGEST_INSTRUCTIONS_TASK_PATCHSET").toString()));
+        instructions.contains(ReviewAgentSkills.section("review-suggestions", "Patchset Task")));
     assertTrue(
         instructions.contains(
-            prompts.get("DEFAULT_AI_SUGGEST_INSTRUCTIONS_TASK_COMMIT_MESSAGE").toString()));
+            ReviewAgentSkills.section("review-suggestions", "Commit Message Task")));
   }
 
   @Test
@@ -885,16 +858,14 @@ public class AiPromptFactoryTest {
     AiPromptSuggest prompt =
         new AiPromptSuggest(
             config, changeSetData, patchSetEventChange(), mock(ICodeContextPolicy.class));
-    Map<String, Object> prompts = AiPrompt.getJsonPromptValues("promptsAiSuggest");
 
     String instructions = prompt.getDefaultAiAssistantInstructions();
 
     assertFalse(
-        instructions.contains(
-            prompts.get("DEFAULT_AI_SUGGEST_INSTRUCTIONS_TASK_PATCHSET").toString()));
+        instructions.contains(ReviewAgentSkills.section("review-suggestions", "Patchset Task")));
     assertTrue(
         instructions.contains(
-            prompts.get("DEFAULT_AI_SUGGEST_INSTRUCTIONS_TASK_COMMIT_MESSAGE").toString()));
+            ReviewAgentSkills.section("review-suggestions", "Commit Message Task")));
   }
 
   @Test
@@ -912,38 +883,55 @@ public class AiPromptFactoryTest {
     String instructions = prompt.getDefaultAiAssistantInstructions();
 
     assertTrue(instructions.startsWith("You are ReviewPatchsetAgent."));
-    assertFalse(
-        instructions.contains(
-            (String)
-                AiPrompt.getJsonPromptValues("prompts")
-                    .get("DEFAULT_AI_SYSTEM_PROMPT_INSTRUCTIONS")));
+    assertFalse(instructions.contains(ReviewAgentSkills.section("review-common", "System")));
   }
 
   @Test
-  public void patchsetAgentPromptsAreLoadedFromResource() {
-    new AiPromptReviewCode(
-        mock(Configuration.class),
-        new ChangeSetData(1),
-        patchSetEventChange(),
-        mock(ICodeContextPolicy.class));
-    Map<String, Object> prompts = AiPrompt.getJsonPromptValues("agents/level1/patchset/prompts");
-
-    String reviewTasks = (String) prompts.get("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_REVIEW_TASKS");
-    assertFalse(prompts.get("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_REVIEW_TASKS").toString().isEmpty());
+  public void patchsetAgentLoadsCodeReviewSkill() {
+    AiPromptReviewCode prompt =
+        new AiPromptReviewCode(
+            mock(Configuration.class),
+            new ChangeSetData(1),
+            patchSetEventChange(),
+            mock(ICodeContextPolicy.class));
+    assertTrue(
+        prompt
+            .getDefaultAiAssistantInstructions()
+            .contains(ReviewAgentSkills.section("code-review", "Additional Review Guidelines")));
   }
 
   @Test
-  public void reviewAgentRouterPromptsAreLoadedFromResource() {
+  public void reviewAgentRouterLoadsItsSkill() {
     AiPromptReviewAgentRouter routerPrompt =
         new AiPromptReviewAgentRouter(mock(Configuration.class));
-    Map<String, Object> prompts = AiPrompt.getJsonPromptValues("agents/level1/router/prompts");
 
     assertEquals(
-        prompts.get("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_REVIEW_AGENT_ROUTER"),
+        ReviewAgentSkills.section("review-routing", "Role"),
         routerPrompt.getDefaultAiAssistantInstructions());
     assertEquals(
-        String.format(prompts.get("DEFAULT_AI_MESSAGE_REVIEW_AGENT_ROUTER").toString(), "request"),
+        String.format(
+            ReviewAgentSkills.resource("review-routing", "assets/request.md").strip(), "request"),
         routerPrompt.getDefaultAiThreadReviewMessage("request"));
+  }
+
+  @Test
+  public void reviewRetryUsesTheCodeReviewSkillExample() throws Exception {
+    ChangeSetData data = new ChangeSetData(1);
+    data.setForcedStagedReview(true);
+    data.setReviewAssistantStage(ReviewAssistantStage.REVIEW_REITERATED);
+    IAiPrompt prompt =
+        AiPromptFactory.getAiPrompt(
+            mock(Configuration.class), data, patchSetEventChange(), mock(ICodeContextPolicy.class));
+
+    try (var expected =
+        getClass()
+            .getClassLoader()
+            .getResourceAsStream("__files/skills/orchestration/retry-request.txt")) {
+      assertNotNull(expected);
+      assertEquals(
+          new String(expected.readAllBytes(), StandardCharsets.UTF_8),
+          prompt.getDefaultAiThreadReviewMessage(""));
+    }
   }
 
   private GerritChange commentEventChange() {

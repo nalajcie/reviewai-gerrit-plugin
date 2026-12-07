@@ -16,12 +16,15 @@
 
 package com.googlesource.gerrit.plugins.reviewai.data;
 
+import static com.googlesource.gerrit.plugins.reviewai.utils.GsonUtils.getGson;
+
 import com.google.gson.reflect.TypeToken;
 import java.lang.reflect.Type;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 public class ReviewAgentRequestStatusStore {
   public static final String STATUS_PENDING = "pending";
@@ -53,19 +56,21 @@ public class ReviewAgentRequestStatusStore {
     if (requestId == null || requestId.isBlank() || notice == null || notice.isBlank()) {
       return;
     }
-    Map<String, RequestStatus> statuses = getStatuses();
-    RequestStatus status = statuses.get(requestId);
-    if (status == null || !STATUS_PENDING.equals(status.status)) {
-      return;
-    }
-    // Notes add up while the request runs (group scope, what is sent to the AI for each review).
-    String existing = status.notice;
-    status.notice =
-        existing == null || existing.isBlank()
-            ? notice
-            : existing.contains(notice) ? existing : existing + "\n\n" + notice;
-    status.updatedMillis = System.currentTimeMillis();
-    pluginDataHandler.setJsonValue(KEY_REQUEST_STATUSES, statuses);
+    updateStatuses(
+        statuses -> {
+          RequestStatus status = statuses.get(requestId);
+          if (status == null || !STATUS_PENDING.equals(status.status)) {
+            return;
+          }
+          // Notes add up while the request runs (group scope, what is sent to the AI for each
+          // review).
+          String existing = status.notice;
+          status.notice =
+              existing == null || existing.isBlank()
+                  ? notice
+                  : existing.contains(notice) ? existing : existing + "\n\n" + notice;
+          status.updatedMillis = System.currentTimeMillis();
+        });
   }
 
   public synchronized void completed(String requestId, String responseText) {
@@ -78,12 +83,15 @@ public class ReviewAgentRequestStatusStore {
 
   /** Completes the pending sidebar request associated with a Gerrit event. */
   public synchronized void completedForEvent(String sourceEventId, String responseText) {
-    Map<String, RequestStatus> statuses = getStatuses();
-    Optional<String> requestId = getPendingRequestIdForEvent(statuses, sourceEventId);
-    if (requestId.isEmpty()) {
-      requestId = getLatestPendingReviewRequestId(statuses);
-    }
-    requestId.ifPresent(id -> completed(id, responseText));
+    updateStatuses(
+        statuses -> {
+          Optional<String> requestId = getPendingRequestIdForEvent(statuses, sourceEventId);
+          if (requestId.isEmpty()
+              && (sourceEventId == null || findRequest(statuses, sourceEventId).isEmpty())) {
+            requestId = getLatestPendingReviewRequestId(statuses);
+          }
+          requestId.ifPresent(id -> update(statuses, id, STATUS_COMPLETED, responseText));
+        });
   }
 
   public synchronized void move(String oldRequestId, String newRequestId) {
@@ -94,28 +102,33 @@ public class ReviewAgentRequestStatusStore {
         || oldRequestId.equals(newRequestId)) {
       return;
     }
-    Map<String, RequestStatus> statuses = getStatuses();
-    RequestStatus existing = statuses.remove(oldRequestId);
-    RequestStatus target = statuses.get(newRequestId);
-    if (target != null && !STATUS_PENDING.equals(target.status)) {
-      pluginDataHandler.setJsonValue(KEY_REQUEST_STATUSES, statuses);
-      return;
-    }
-    if (existing == null) {
-      existing = new RequestStatus(newRequestId, STATUS_PENDING, null, null);
-    }
-    existing.requestId = newRequestId;
-    existing.previousRequestId = oldRequestId;
-    existing.updatedMillis = System.currentTimeMillis();
-    statuses.put(newRequestId, existing);
-    pluginDataHandler.setJsonValue(KEY_REQUEST_STATUSES, statuses);
+    updateStatuses(
+        statuses -> {
+          RequestStatus existing = statuses.remove(oldRequestId);
+          RequestStatus target = statuses.get(newRequestId);
+          if (target != null && !STATUS_PENDING.equals(target.status)) {
+            target.previousRequestId = oldRequestId;
+            if (existing != null) {
+              target.prompt = existing.prompt;
+            }
+            return;
+          }
+          if (existing == null) {
+            existing = new RequestStatus(newRequestId, STATUS_PENDING, null, null);
+          }
+          existing.requestId = newRequestId;
+          existing.previousRequestId = oldRequestId;
+          existing.updatedMillis = System.currentTimeMillis();
+          statuses.put(newRequestId, existing);
+        });
   }
 
   public synchronized RequestStatus get(String requestId) {
     if (requestId == null || requestId.isBlank()) {
       return new RequestStatus("", STATUS_FAILED, null, "request_id is required");
     }
-    return Optional.ofNullable(getStatuses().get(requestId))
+    Map<String, RequestStatus> statuses = getStatuses();
+    return findRequest(statuses, requestId)
         .orElse(new RequestStatus(requestId, STATUS_PENDING, null, null));
   }
 
@@ -138,6 +151,9 @@ public class ReviewAgentRequestStatusStore {
     Optional<String> preferred = getPreferredPendingRequestId(statuses, sourceEventId);
     if (preferred.isPresent()) {
       return preferred;
+    }
+    if (sourceEventId != null && findRequest(statuses, sourceEventId).isPresent()) {
+      return Optional.empty();
     }
     List<String> pendingIds =
         statuses.values().stream()
@@ -186,21 +202,48 @@ public class ReviewAgentRequestStatusStore {
     if (requestId == null || requestId.isBlank()) {
       return;
     }
-    RequestStatus existing = getStatuses().get(requestId);
-    RequestStatus updated =
-        new RequestStatus(
-            requestId, status, existing == null ? null : existing.prompt, responseText);
-    if (existing != null) {
-      updated.previousRequestId = existing.previousRequestId;
-      updated.notice = existing.notice;
+    updateStatuses(statuses -> update(statuses, requestId, status, responseText));
+  }
+
+  private void update(
+      Map<String, RequestStatus> statuses, String requestId, String status, String responseText) {
+    RequestStatus existing =
+        findRequest(statuses, requestId)
+            .orElseGet(() -> new RequestStatus(requestId, STATUS_PENDING, null, null));
+    if (!STATUS_PENDING.equals(existing.status)) {
+      return;
     }
-    put(requestId, updated);
+    existing.status = status;
+    existing.responseText = responseText;
+    existing.updatedMillis = System.currentTimeMillis();
+    statuses.put(existing.requestId, existing);
+  }
+
+  private Optional<RequestStatus> findRequest(
+      Map<String, RequestStatus> statuses, String requestId) {
+    RequestStatus exact = statuses.get(requestId);
+    return exact != null
+        ? Optional.of(exact)
+        : statuses.values().stream()
+            .filter(value -> requestId.equals(value.previousRequestId))
+            .findFirst();
   }
 
   private void put(String requestId, RequestStatus requestStatus) {
-    Map<String, RequestStatus> statuses = getStatuses();
-    statuses.put(requestId, requestStatus);
-    pluginDataHandler.setJsonValue(KEY_REQUEST_STATUSES, statuses);
+    updateStatuses(statuses -> statuses.putIfAbsent(requestId, requestStatus));
+  }
+
+  private void updateStatuses(Consumer<Map<String, RequestStatus>> update) {
+    pluginDataHandler.updateValue(
+        KEY_REQUEST_STATUSES,
+        json -> {
+          Map<String, RequestStatus> statuses = getGson().fromJson(json, STATUSES_TYPE);
+          if (statuses == null) {
+            statuses = new HashMap<>();
+          }
+          update.accept(statuses);
+          return getGson().toJson(statuses);
+        });
   }
 
   private Map<String, RequestStatus> getStatuses() {

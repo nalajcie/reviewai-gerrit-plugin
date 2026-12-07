@@ -30,6 +30,7 @@ import com.google.gerrit.extensions.api.changes.ReviewInput;
 import com.google.gerrit.extensions.api.changes.RevisionApi;
 import com.google.gerrit.extensions.common.CommentInfo;
 import com.google.gerrit.extensions.common.DiffInfo;
+import com.google.gerrit.extensions.common.FileInfo;
 import com.google.gerrit.extensions.restapi.AuthException;
 import com.google.gerrit.extensions.restapi.BadRequestException;
 import com.google.gerrit.extensions.restapi.BinaryResult;
@@ -44,6 +45,7 @@ import com.google.gerrit.server.permissions.PermissionBackend;
 import com.google.gerrit.server.query.change.ChangeData;
 import com.googlesource.gerrit.plugins.reviewai.TestBase;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritChange;
+import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritCodeContext;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.commands.DevClientCommandExtension;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.GerritChangeRef;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.memory.PluginChatMemoryStore;
@@ -81,6 +83,7 @@ import static com.googlesource.gerrit.plugins.reviewai.config.dynamic.DynamicCon
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -171,11 +174,91 @@ public class AiReviewMessageTest extends TestBase {
             "gerrit-instance");
   }
 
+  private void mockStatusUpdates() {
+    doAnswer(invocation -> {
+      var gson = new com.google.gson.Gson();
+      var type = new com.google.gson.reflect.TypeToken<
+          Map<String, ReviewAgentRequestStatusStore.RequestStatus>>() {}.getType();
+      String key = invocation.getArgument(0);
+      java.util.function.UnaryOperator<String> update = invocation.getArgument(1);
+      Map<String, ReviewAgentRequestStatusStore.RequestStatus> previous =
+          pluginDataHandler.getJsonValue(key, type);
+      String updated = update.apply(gson.toJson(previous));
+      pluginDataHandler.setJsonValue(key, gson.fromJson(updated, type));
+      return null;
+    }).when(pluginDataHandler).updateValue(any(), any());
+  }
+
   private void grantAdministratorPrivileges() throws Exception {
     PermissionBackend.WithUser permissionBackendWithUser =
         org.mockito.Mockito.mock(PermissionBackend.WithUser.class);
     when(permissionBackend.user(currentUser)).thenReturn(permissionBackendWithUser);
     when(permissionBackendWithUser.test(GlobalPermission.ADMINISTRATE_SERVER)).thenReturn(true);
+  }
+
+  @Test
+  public void codeAttachmentIsPersistedOnTheExactGerritComment() throws Exception {
+    var fixture = com.googlesource.gerrit.plugins.reviewai.utils.GsonUtils.getGson().fromJson(
+        readTestFile("__files/reviewagent/code-context.json"), com.google.gson.JsonObject.class);
+    var attachment = com.googlesource.gerrit.plugins.reviewai.utils.GsonUtils.getGson().fromJson(
+        fixture, GerritCodeContext.Attachment.class);
+    FileInfo file = new FileInfo();
+    file.newMode = 0100644;
+    when(changeApi.revision(attachment.revision())).thenReturn(revisionApi);
+    when(revisionApi.files()).thenReturn(Map.of(attachment.path(), file));
+    when(revisionApi.file(attachment.path())).thenReturn(fileApi);
+    when(fileApi.content()).thenReturn(BinaryResult.create(fixture.get("content").getAsString()));
+    AiReviewMessage.Input input = new AiReviewMessage.Input();
+    input.message = fixture.get("message").getAsString();
+    input.reviewAgent = true;
+    input.requestId = "code-context-request";
+    input.codeContext = attachment;
+    CommentInfo matching = new CommentInfo();
+    matching.message = "@gpt " + input.message;
+    matching.tag = GerritCodeContext.toTag(attachment);
+    matching.changeMessageId = "attached-file-message";
+    CommentInfo other = new CommentInfo();
+    other.message = matching.message;
+    other.id = "newer-comment-with-different-attachment";
+    other.tag = "another-attachment";
+    other.changeMessageId = "another-message";
+    when(commentsRequest.get()).thenReturn(Map.of("/PATCHSET_LEVEL", List.of(matching, other)));
+
+    AiReviewMessage.Output output = view.apply(changeResource, input).value();
+
+    assertEquals(matching.changeMessageId, output.requestId);
+    ArgumentCaptor<ReviewInput> captor = ArgumentCaptor.forClass(ReviewInput.class);
+    verify(revisionApi).review(captor.capture());
+    ReviewInput posted = captor.getValue();
+    assertEquals(attachment, GerritCodeContext.fromTag(posted.tag).orElseThrow());
+    assertEquals("@gpt " + input.message, posted.comments.get("/PATCHSET_LEVEL").getFirst().message);
+    assertFalse(posted.comments.get("/PATCHSET_LEVEL").getFirst().message.contains(
+        fixture.get("content").getAsString()));
+  }
+
+  @Test
+  public void codeAttachmentCannotBypassAiReviewPermission() throws Exception {
+    doThrow(new AuthException("denied")).when(aiReviewPermission).checkCanAiReview(changeResource);
+    AiReviewMessage.Input input = new AiReviewMessage.Input();
+    input.message = readTestFile("__files/reviewagent/code-context.json");
+    input.reviewAgent = true;
+    input.codeContext = new GerritCodeContext.Attachment("current", "secret");
+
+    assertThrows(AuthException.class, () -> view.apply(changeResource, input));
+    verify(revisionApi, never()).review(any());
+    verify(changeApi, never()).revision(any(String.class));
+  }
+
+  @Test
+  public void codeAttachmentRejectsCommandsBeforePublishingOrChangingModel() throws Exception {
+    AiReviewMessage.Input input = new AiReviewMessage.Input();
+    input.message = "/review";
+    input.reviewAgent = true;
+    input.codeContext = new GerritCodeContext.Attachment("current", "secret");
+
+    assertThrows(BadRequestException.class, () -> view.apply(changeResource, input));
+    verify(revisionApi, never()).review(any());
+    verify(pluginDataHandler, never()).setJsonValue(eq(KEY_DYNAMIC_CONFIG), any());
   }
 
   private void grantConfiguredAiAdministratorGroupPrivileges() {
@@ -525,6 +608,7 @@ public class AiReviewMessageTest extends TestBase {
   @Test
   @SuppressWarnings("unchecked")
   public void reviewAgentReviewCommandUsesGerritMessageIdForRequestStatus() throws Exception {
+    mockStatusUpdates();
     AiReviewMessage.Input input = new AiReviewMessage.Input();
     input.message = "/review";
     input.reviewAgent = true;
@@ -549,6 +633,45 @@ public class AiReviewMessageTest extends TestBase {
     verify(pluginDataHandler, atLeastOnce())
         .setJsonValue(eq("reviewAgentRequestStatuses"), statusCaptor.capture());
     assertNotNull(statusCaptor.getValue().get("message-1"));
+  }
+
+  @Test
+  public void reviewAgentMessageLinksStatusUsingFreshChangeSnapshotAfterPosting() throws Exception {
+    var fixture = OutputFormat.JSON.newGson().fromJson(
+        readTestFile("__files/reviewagent/sidebar-request.json"), com.google.gson.JsonObject.class);
+    var handler = new PluginDataHandler(realChangeDataPath, getTestReviewAiDb());
+    when(pluginDataHandlerBaseProvider.get(CHANGE_ID.toString())).thenReturn(handler);
+    var refreshedChangeApi = org.mockito.Mockito.mock(ChangeApi.class);
+    var refreshedComments = org.mockito.Mockito.mock(ChangeApi.CommentsRequest.class);
+    when(refreshedChangeApi.commentsRequest()).thenReturn(refreshedComments);
+    CommentInfo postedComment = new CommentInfo();
+    postedComment.id = fixture.get("messageId").getAsString() + "-comment";
+    postedComment.message = "@gpt " + fixture.get("prompt").getAsString();
+    postedComment.changeMessageId = fixture.get("messageId").getAsString();
+    postedComment.setUpdated(Instant.now());
+    when(refreshedComments.get()).thenReturn(Map.of("/PATCHSET_LEVEL", List.of(postedComment)));
+    when(revisionApi.review(any())).thenAnswer(invocation -> {
+      // The original ChangeApi retains the notes from before the review was posted.
+      when(changes.id(PROJECT_NAME.get(), changeResource.getChange().getChangeId()))
+          .thenReturn(refreshedChangeApi);
+      return null;
+    });
+    AiReviewMessage.Input input = new AiReviewMessage.Input();
+    input.message = fixture.get("prompt").getAsString();
+    input.requestId = fixture.get("requestId").getAsString();
+    input.reviewAgent = true;
+
+    AiReviewMessage.Output output = view.apply(changeResource, input).value();
+
+    assertEquals(postedComment.changeMessageId, output.requestId);
+    var store = new ReviewAgentRequestStatusStore(handler);
+    store.completed(postedComment.changeMessageId, fixture.get("response").getAsString());
+    AiReviewMessageStatus.Input statusInput = new AiReviewMessageStatus.Input();
+    statusInput.requestId = output.requestId;
+    var status = new AiReviewMessageStatus(aiReviewPermission, pluginDataHandlerBaseProvider)
+        .apply(changeResource, statusInput).value();
+    assertEquals(ReviewAgentRequestStatusStore.STATUS_COMPLETED, status.status);
+    assertEquals(fixture.get("response").getAsString(), status.responseText);
   }
 
   @Test
@@ -610,6 +733,7 @@ public class AiReviewMessageTest extends TestBase {
   @Test
   public void reviewAgentConfigureCommandForAdminReturnsDirectResponseWithoutPostingGerritMessage()
       throws Exception {
+    mockStatusUpdates();
     grantAdministratorPrivileges();
     AiRequest supersededRequest = org.mockito.Mockito.mock(AiRequest.class);
     when(supersededRequest.sourceEventId()).thenReturn("message-1");

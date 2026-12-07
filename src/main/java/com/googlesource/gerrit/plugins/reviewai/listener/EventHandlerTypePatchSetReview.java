@@ -154,6 +154,14 @@ public class EventHandlerTypePatchSetReview implements IEventHandlerType {
       log.debug("Completed patch set review for change ID: {}", change.getFullChangeId());
       return;
     }
+    // Deferred CI reviews also set forcedReview and must retain automatic topic batching.
+    if (changeSetData.getForcedReview()
+        && !Boolean.TRUE.equals(changeSetData.getDeferredReview())) {
+      // Fork: still mark the change as being reviewed, so group reviews treat it as context only.
+      trackReview(List.of(change), () -> reviewer.review(change, administratorUser));
+      log.debug("Completed patch set review for change ID: {}", change.getFullChangeId());
+      return;
+    }
     Optional<List<GerritChange>> topicBatch =
         topicPatchSetReviewCoordinator.awaitBatch(change, config.getTopicPatchSetWaitMs());
     if (topicBatch.isEmpty()) {

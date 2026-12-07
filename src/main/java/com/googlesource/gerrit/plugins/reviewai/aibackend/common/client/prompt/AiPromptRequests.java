@@ -19,6 +19,7 @@ package com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.prompt;
 import static com.googlesource.gerrit.plugins.reviewai.utils.TextUtils.joinWithSpace;
 
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritChange;
+import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.prompt.skills.ReviewAgentSkills;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.ChangeSetData;
 import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
 import com.googlesource.gerrit.plugins.reviewai.interfaces.aibackend.common.client.code.context.ICodeContextPolicy;
@@ -36,7 +37,7 @@ public class AiPromptRequests extends AiPromptBase implements IAiPrompt {
       Pattern.compile(
           "(?:^|[\\s(])(?:-|NOT\\s+)hashtag:\"?([^\\s\")]+)\"?", Pattern.CASE_INSENSITIVE);
 
-  // prompts loaded via map
+  private static final String SKILL = "review-chat";
 
   public AiPromptRequests(
       Configuration config,
@@ -44,17 +45,16 @@ public class AiPromptRequests extends AiPromptBase implements IAiPrompt {
       GerritChange change,
       ICodeContextPolicy codeContextPolicy) {
     super(config, changeSetData, change, codeContextPolicy);
-    loadPromptMap("promptsAiRequests");
     log.debug("AiPromptRequests initialized for change ID: {}", change.getFullChangeId());
   }
 
   @Override
   public void addAiAssistantInstructions(List<String> instructions) {
-    instructions.add(prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_REQUESTS"));
+    instructions.add(ReviewAgentSkills.section(SKILL, "Role"));
     if (Boolean.TRUE.equals(changeSetData.getModeratorFeaturesAllowed())) {
-      instructions.add(prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_MODERATOR_PERMISSION_GRANTED"));
+      instructions.add(ReviewAgentSkills.section(SKILL, "Moderator Permission Granted"));
     } else {
-      instructions.add(prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_MODERATOR_PERMISSION_REQUIRED"));
+      instructions.add(ReviewAgentSkills.section(SKILL, "Moderator Permission Required"));
     }
     instructions.add(getActionLimits());
     getReviewDirectives().ifPresent(instructions::add);
@@ -70,12 +70,9 @@ public class AiPromptRequests extends AiPromptBase implements IAiPrompt {
     String skipInstruction =
         skipHashtag(config.getAiReviewApplicableIf())
             .map(
-                hashtag ->
-                    String.format(
-                        prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_SKIP_HASHTAG"), hashtag))
-            .orElseGet(() -> prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_NO_SKIP_HASHTAG"));
-    return String.format(
-        prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_ACTION_LIMITS"), skipInstruction);
+                hashtag -> String.format(ReviewAgentSkills.section(SKILL, "Skip Hashtag"), hashtag))
+            .orElseGet(() -> ReviewAgentSkills.section(SKILL, "No Skip Hashtag"));
+    return String.format(ReviewAgentSkills.section(SKILL, "Action Limits"), skipInstruction);
   }
 
   /**
@@ -104,13 +101,18 @@ public class AiPromptRequests extends AiPromptBase implements IAiPrompt {
       return Optional.empty();
     }
     List<String> lines = new ArrayList<>();
-    lines.add(prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_REVIEW_DIRECTIVES"));
+    lines.add(ReviewAgentSkills.section(SKILL, "Review Directives"));
     directives.forEach(directive -> lines.add("- " + directive));
     if (!commitMessageDirectives.isEmpty()) {
-      lines.add(prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_REVIEW_COMMIT_MESSAGE_DIRECTIVES"));
+      lines.add(ReviewAgentSkills.section(SKILL, "Review Commit Message Directives"));
       commitMessageDirectives.forEach(directive -> lines.add("- " + directive));
     }
     return Optional.of(String.join("\n", lines));
+  }
+
+  @Override
+  public String getDefaultAiAssistantInstructionsResponseExamples() {
+    return ReviewAgentSkills.resource(SKILL, "assets/response-example.md");
   }
 
   @Override
@@ -133,10 +135,10 @@ public class AiPromptRequests extends AiPromptBase implements IAiPrompt {
 
     List<String> promptSections = new ArrayList<>();
     if (patchSet != null && !patchSet.isEmpty()) {
-      promptSections.add(prompt("DEFAULT_AI_REQUEST_PROMPT_DIFF"));
+      promptSections.add(getDefaultAiRequestPromptDiff());
       promptSections.add(String.format("```%s```", patchSet));
     }
-    promptSections.add(prompt("DEFAULT_AI_REQUEST_PROMPT_REQUESTS"));
+    promptSections.add(getDefaultAiRequestPromptRequests());
     promptSections.add(requestDataPrompt);
     String prompt = joinWithSpace(promptSections);
     log.debug("AI thread review message for requests: {}", prompt);
@@ -150,11 +152,10 @@ public class AiPromptRequests extends AiPromptBase implements IAiPrompt {
         new ArrayList<>(
             List.of(
                 buildFieldSpecifications(REQUEST_REPLY_ATTRIBUTES),
-                prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_RESPONSE_FORMAT"),
-                prompt("DEFAULT_AI_ASSISTANT_INSTRUCTIONS_RESPONSE_EXAMPLES"),
-                prompt("DEFAULT_AI_REPLIES_PROMPT_INLINE"),
+                getDefaultAiAssistantInstructionsResponseFormat(),
+                getDefaultAiAssistantInstructionsResponseExamples(),
+                getDefaultAiRepliesPromptInline(),
                 String.format(
-                    prompt("DEFAULT_AI_REPLIES_PROMPT_ENFORCE_RESPONSE_CHECK"),
-                    commentPropertiesSize))));
+                    getDefaultAiRepliesPromptEnforceResponseCheck(), commentPropertiesSize))));
   }
 }

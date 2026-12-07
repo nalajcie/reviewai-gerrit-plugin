@@ -35,6 +35,7 @@ import com.google.gerrit.server.git.GitRepositoryManager;
 import com.google.gson.annotations.SerializedName;
 import com.google.inject.Inject;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritChange;
+import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritCodeContext;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.commands.ClientCommandBase;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.commands.ClientCommandExtension;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.GerritChangeRef;
@@ -140,6 +141,16 @@ public class AiReviewMessage implements RestModifyView<ChangeResource, AiReviewM
     }
     ReviewAgentRequestStatusStore statusStore = getStatusStore(resource);
     aiReviewPermission.checkCanAiReview(resource);
+    String codeContextTag = null;
+    if (input != null && input.codeContext != null) {
+      if (!reviewAgent || !message.matches("(?s)^/message\\s+.+")) {
+        throw new BadRequestException("Code attachments are supported for chat messages only");
+      }
+      ChangeApi contextChange =
+          gerritApi.changes().id(resource.getProject().get(), resource.getChange().getChangeId());
+      GerritCodeContext.read(contextChange, input.codeContext);
+      codeContextTag = GerritCodeContext.toTag(input.codeContext);
+    }
     storeSelectedModel(resource, input, config);
     if (ClientCommandBase.shouldSkipGerritMessage(message)) {
       supersedeActiveReviewForDirectStateChange(
@@ -182,6 +193,7 @@ public class AiReviewMessage implements RestModifyView<ChangeResource, AiReviewM
     }
     String postedMessage = "@" + config.getGerritUserName() + " " + message;
     ReviewInput reviewInput = ReviewInput.create().patchSetLevelComment(postedMessage);
+    reviewInput.tag = codeContextTag;
     String outputRequestId = requestId;
     ChangeApi changeApi = gerritApi.changes().id(projectName, resource.getChange().getChangeId());
     ReviewResult reviewResult;
@@ -193,14 +205,22 @@ public class AiReviewMessage implements RestModifyView<ChangeResource, AiReviewM
     }
     if (reviewAgent) {
       try {
+        // ChangeApi retains its ChangeResource/notes snapshot. Reload after posting so the
+        // comment lookup can see the new message and link its completion to the sidebar request.
+        ChangeApi refreshedChangeApi =
+            gerritApi.changes().id(projectName, resource.getChange().getChangeId());
         Optional<String> gerritMessageId =
-            gerritMessageIdFinder.findPostedChangeMessageId(changeApi, reviewResult, postedMessage);
+            gerritMessageIdFinder.findPostedChangeMessageId(
+                refreshedChangeApi, reviewResult, postedMessage, codeContextTag);
         if (gerritMessageId.isPresent()) {
           outputRequestId = gerritMessageId.get();
           statusStore.move(requestId, outputRequestId);
+        } else {
+          log.warn("Could not find the Gerrit message for sidebar request {}", requestId);
         }
-      } catch (Exception ignored) {
+      } catch (Exception e) {
         // Keep the provisional id if Gerrit accepted the review but id lookup is unavailable.
+        log.warn("Could not link sidebar request {} to its Gerrit message", requestId, e);
       }
     }
     return Response.ok(new Output(true, reviewAgentPreamble).withRequestId(outputRequestId));
@@ -208,6 +228,11 @@ public class AiReviewMessage implements RestModifyView<ChangeResource, AiReviewM
 
   public static class Input {
     public String message;
+
+    @SerializedName(
+        value = "code_context",
+        alternate = {"codeContext"})
+    public GerritCodeContext.Attachment codeContext;
 
     @SerializedName(
         value = "model_id",
