@@ -1,0 +1,21 @@
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/ConfigCore.java
+  s_57a377e744b95c::t_ddc222595d039a 128-133
+src/test/resources/__files/commands/dumpConfig.txt
+  s_57a377e744b95c::t_9a0e3f224ca227 80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bf7bfb856733aa61c5e5dfe5c044700615e0e92e",
+  "prompts": {},
+  "sessions": {
+    "s_57a377e744b95c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c3832347-43c9-457a-9101-5e5c87df4111",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
