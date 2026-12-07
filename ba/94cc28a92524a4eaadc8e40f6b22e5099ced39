@@ -1,0 +1,53 @@
+README.md
+  s_57a377e744b95c::t_5273b86659262b 40
+docs/configuration.md
+  s_57a377e744b95c::t_4099f10a3f28ea 334-342
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritClientReview.java
+  s_57a377e744b95c::t_203ae656df934e 505-509
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/data/ChangeSetData.java
+  s_57a377e744b95c::t_69776446d550ad 93-94,238
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level1/LangChainMultiAgentReviewClient.java
+  s_57a377e744b95c::t_86f30ae59a0b9a 274-278,280
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level2/LangChainSpecializedAgentReviewClient.java
+  s_57a377e744b95c::t_9b4c5269e7d847 157
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level2/SpecializedReviewStageExecutor.java
+  s_57a377e744b95c::t_6d11cff852290f 20-21,33,36-39,41,45-47
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/AiProviderConfiguration.java
+  s_57a377e744b95c::t_4e8ff6cfd819f2 415
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/Configuration.java
+  s_57a377e744b95c::t_ccc2232e376d7e 238,391-404,750-770
+src/main/java/com/googlesource/gerrit/plugins/reviewai/listener/EventHandlerTask.java
+  s_57a377e744b95c::t_66e6d834e4aa7e 223
+src/main/java/com/googlesource/gerrit/plugins/reviewai/localization/SystemMessageFormatter.java
+  s_57a377e744b95c::t_3f2b723146a962 202-211
+src/main/java/com/googlesource/gerrit/plugins/reviewai/review/AiProviderCooldown.java
+  s_57a377e744b95c::t_6c9f89d96a25dd 19-20,80-101
+src/main/java/com/googlesource/gerrit/plugins/reviewai/review/PatchSetReviewer.java
+  s_57a377e744b95c::t_963f020c682f1c 47,58,92-93,140-144,154,480-485,489-501,515-575,577-607,609
+src/main/java/com/googlesource/gerrit/plugins/reviewai/review/TopicPatchSetReviewer.java
+  s_57a377e744b95c::t_7e606120c807f0 157
+src/main/resources/localization/localTexts.properties
+  s_57a377e744b95c::t_d8393758f95ab1 92
+src/test/java/com/googlesource/gerrit/plugins/reviewai/config/AiFallbackModelConfigurationTest.java
+  s_57a377e744b95c::t_f321ac08f3dd5c 1-90
+src/test/java/com/googlesource/gerrit/plugins/reviewai/review/AiFallbackModelTest.java
+  s_57a377e744b95c::t_3cca91a80d82c1 1-239
+src/test/java/com/googlesource/gerrit/plugins/reviewai/review/AiProviderCooldownTest.java
+  s_57a377e744b95c::t_76e3f9188e7199 182-185
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ba94cc28a92524a4eaadc8e40f6b22e5099ced39",
+  "prompts": {},
+  "sessions": {
+    "s_57a377e744b95c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c3832347-43c9-457a-9101-5e5c87df4111",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
