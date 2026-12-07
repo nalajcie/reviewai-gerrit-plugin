@@ -557,6 +557,27 @@ public class LangChainExecutorTest {
   }
 
   @Test
+  public void asksAgainWhenTheFirstReplyEndedWithoutAnAnswer() {
+    Configuration config = Mockito.mock(Configuration.class);
+    when(config.getAiMaxToolResponseRounds()).thenReturn(5);
+    RecordingChatModel model =
+        new RecordingChatModel(AiMessage.builder().build(), AiMessage.from("{\"replies\":[]}"));
+    model.endedOther.add(0);
+
+    AiMessage result =
+        new LangChainExecutor(config, null, List.of(treeToolSpecification()), true, null, null)
+            .execute(model, Mockito.mock(GerritChange.class), memory());
+
+    assertEquals("{\"replies\":[]}", result.text());
+    assertEquals(2, model.requests.size());
+    assertTrue(
+        ((UserMessage) model.requests.get(1).messages().getLast())
+            .singleText()
+            .startsWith(LangChainExecutor.EMPTY_REPLY_INSTRUCTION));
+    assertTrue(model.requests.get(1).toolSpecifications().isEmpty());
+  }
+
+  @Test
   public void digestCutsLargeToolResults() {
     String large = "x".repeat(LangChainExecutor.DIGEST_MAX_TOTAL_CHARS);
     List<String> transcript = new ArrayList<>();
@@ -678,6 +699,8 @@ public class LangChainExecutorTest {
     private final TokenUsage tokenUsage;
     // Responses (by index) cut at the output limit
     private final java.util.Set<Integer> truncated = new java.util.HashSet<>();
+    // Responses (by index) that ended for another reason (Gemini's answer without candidates)
+    private final java.util.Set<Integer> endedOther = new java.util.HashSet<>();
 
     private RecordingChatModel(AiMessage... responses) {
       this(null, responses);
@@ -697,7 +720,9 @@ public class LangChainExecutorTest {
           .finishReason(
               truncated.contains(requests.size() - 1)
                   ? dev.langchain4j.model.output.FinishReason.LENGTH
-                  : dev.langchain4j.model.output.FinishReason.STOP)
+                  : endedOther.contains(requests.size() - 1)
+                      ? dev.langchain4j.model.output.FinishReason.OTHER
+                      : dev.langchain4j.model.output.FinishReason.STOP)
           .build();
     }
   }

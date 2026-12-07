@@ -16,6 +16,7 @@
 
 package com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.provider.gemini;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -75,6 +76,49 @@ public final class GeminiCachedTokens {
     }
   }
 
+  /**
+   * Gives a response without candidates one empty candidate. Gemini sometimes answers with no
+   * candidates at all (only usage metadata, or a prompt feedback), and LangChain4j 1.13 then fails
+   * with a NullPointerException ({@code candidates().get(0)}), which failed the whole review. With
+   * an empty candidate it returns an empty answer, which the plugin asks for again.
+   */
+  static SuccessfulHttpResponse withCandidate(SuccessfulHttpResponse response) {
+    String body = response.body();
+    if (body == null || body.isBlank()) {
+      return response;
+    }
+    try {
+      JsonElement root = JsonParser.parseString(body);
+      if (!root.isJsonObject()) {
+        return response;
+      }
+      JsonObject object = root.getAsJsonObject();
+      JsonElement candidates = object.get("candidates");
+      if (candidates != null
+          && candidates.isJsonArray()
+          && !candidates.getAsJsonArray().isEmpty()) {
+        return response;
+      }
+      log.warn(
+          "Gemini answered without candidates (promptFeedback: {}); treating it as an empty"
+              + " answer",
+          object.get("promptFeedback"));
+      JsonObject candidate = new JsonObject();
+      candidate.addProperty("finishReason", "OTHER");
+      JsonArray emptyCandidates = new JsonArray();
+      emptyCandidates.add(candidate);
+      object.add("candidates", emptyCandidates);
+      return SuccessfulHttpResponse.builder()
+          .statusCode(response.statusCode())
+          .headers(response.headers())
+          .body(object.toString())
+          .build();
+    } catch (RuntimeException e) {
+      log.debug("Could not check the candidates of a Gemini response", e);
+      return response;
+    }
+  }
+
   private record CapturingBuilder(HttpClientBuilder delegate) implements HttpClientBuilder {
     @Override
     public Duration connectTimeout() {
@@ -110,7 +154,7 @@ public final class GeminiCachedTokens {
       LAST_RESPONSE.remove();
       SuccessfulHttpResponse response = delegate.execute(request);
       capture(response.body());
-      return response;
+      return withCandidate(response);
     }
 
     @Override

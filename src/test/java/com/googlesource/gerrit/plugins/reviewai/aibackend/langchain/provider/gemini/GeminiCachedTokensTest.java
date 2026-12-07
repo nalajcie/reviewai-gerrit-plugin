@@ -17,8 +17,12 @@
 package com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.provider.gemini;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import dev.langchain4j.http.client.SuccessfulHttpResponse;
 import java.util.Optional;
 import org.junit.Test;
 
@@ -46,5 +50,53 @@ public class GeminiCachedTokensTest {
     GeminiCachedTokens.capture("not json");
 
     assertTrue(GeminiCachedTokens.take().isEmpty());
+  }
+
+  @Test
+  public void givesAResponseWithoutCandidatesOneEmptyCandidate() {
+    SuccessfulHttpResponse response =
+        GeminiCachedTokens.withCandidate(
+            response("{\"usageMetadata\":{\"promptTokenCount\":10,\"totalTokenCount\":10}}"));
+
+    JsonObject body = JsonParser.parseString(response.body()).getAsJsonObject();
+    assertEquals(1, body.getAsJsonArray("candidates").size());
+    assertEquals(
+        "OTHER",
+        body.getAsJsonArray("candidates")
+            .get(0)
+            .getAsJsonObject()
+            .get("finishReason")
+            .getAsString());
+    assertEquals(10, body.getAsJsonObject("usageMetadata").get("promptTokenCount").getAsInt());
+    assertEquals(200, response.statusCode());
+  }
+
+  @Test
+  public void givesAResponseWithAnEmptyCandidateListOneEmptyCandidate() {
+    SuccessfulHttpResponse response =
+        GeminiCachedTokens.withCandidate(response("{\"candidates\":[]}"));
+
+    assertEquals(
+        1,
+        JsonParser.parseString(response.body())
+            .getAsJsonObject()
+            .getAsJsonArray("candidates")
+            .size());
+  }
+
+  @Test
+  public void keepsAResponseWithCandidates() {
+    SuccessfulHttpResponse original =
+        response("{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"ok\"}]}}]}");
+
+    assertSame(original, GeminiCachedTokens.withCandidate(original));
+  }
+
+  private static SuccessfulHttpResponse response(String body) {
+    return SuccessfulHttpResponse.builder()
+        .statusCode(200)
+        .headers(java.util.Map.of())
+        .body(body)
+        .build();
   }
 }

@@ -73,6 +73,9 @@ class LangChainExecutor {
           + " not be used. Tools are no longer available. Return your final answer again as one"
           + " JSON object in the required format, with no text before or after it, based on the"
           + " review request above, your answer and the results of the lookups you made.]";
+  static final String EMPTY_REPLY_INSTRUCTION =
+      "[ReviewAI: your previous reply to this request was empty. Return your answer now, in the"
+          + " required format, based on the request above.]";
   static final int REFORMAT_MAX_ANSWER_CHARS = 30_000;
   static final String TOOL_BUDGET_NOTE =
       "[ReviewAI tool budget: round %d of %d used, %d left. Request all the lookups you still"
@@ -243,7 +246,9 @@ class LangChainExecutor {
     // that used up its tool budget is otherwise paid for and lost.
     int digestAttempts = 0;
     String unusableReason;
-    while ((unusableReason = unusableAnswerReason(aiMessage, iteration, isTruncated(response)))
+    while ((unusableReason =
+                unusableAnswerReason(
+                    aiMessage, iteration, isTruncated(response), endedWithoutAnswer(response)))
             != null
         && digestAttempts < MAX_DIGEST_ATTEMPTS) {
       digestAttempts++;
@@ -319,7 +324,8 @@ class LangChainExecutor {
    * required fields). With an expected answer format, also a text without a readable JSON object
    * (Gemini wrote out its reasoning after the last tool round and appended a broken JSON object).
    */
-  private String unusableAnswerReason(AiMessage aiMessage, int toolRounds, boolean truncated) {
+  private String unusableAnswerReason(
+      AiMessage aiMessage, int toolRounds, boolean truncated, boolean endedWithoutAnswer) {
     if (aiMessage == null) {
       return null;
     }
@@ -346,6 +352,9 @@ class LangChainExecutor {
           || EMPTY_JSON_OBJECT.matcher(aiMessage.text()).matches()) {
         return "empty reply";
       }
+    } else if (endedWithoutAnswer) {
+      // Also without tool rounds: Gemini sometimes answers with no candidates at all.
+      return "empty reply";
     }
     if (answerFormat != null
         && !aiMessage.hasToolExecutionRequests()
@@ -388,6 +397,18 @@ class LangChainExecutor {
     return response != null && response.finishReason() == FinishReason.LENGTH;
   }
 
+  /**
+   * Whether the reply has neither text nor tool calls and ended for another reason than a normal
+   * stop (Gemini's answer without candidates is read as one).
+   */
+  private static boolean endedWithoutAnswer(ChatResponse response) {
+    AiMessage aiMessage = response == null ? null : response.aiMessage();
+    return aiMessage != null
+        && !aiMessage.hasToolExecutionRequests()
+        && (aiMessage.text() == null || aiMessage.text().isBlank())
+        && response.finishReason() == FinishReason.OTHER;
+  }
+
   private static String transcriptEntry(ToolExecutionRequest request, String output) {
     String text = output == null ? "" : output;
     if (text.length() > DIGEST_MAX_RESULT_CHARS) {
@@ -423,7 +444,9 @@ class LangChainExecutor {
       ResponseFormat answerFormat,
       Integer maxOutputTokens) {
     StringBuilder digest;
-    if (previousAnswer == null) {
+    if (previousAnswer == null && transcript.isEmpty()) {
+      digest = new StringBuilder(EMPTY_REPLY_INSTRUCTION);
+    } else if (previousAnswer == null) {
       digest = new StringBuilder(DIGEST_INSTRUCTION);
     } else {
       digest = new StringBuilder(REFORMAT_INSTRUCTION).append("\n\n### Your answer\n");

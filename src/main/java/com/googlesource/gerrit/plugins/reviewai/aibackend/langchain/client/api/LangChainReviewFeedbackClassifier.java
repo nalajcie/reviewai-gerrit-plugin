@@ -21,6 +21,7 @@ import static com.googlesource.gerrit.plugins.reviewai.utils.GsonUtils.getGson;
 import static com.googlesource.gerrit.plugins.reviewai.utils.JsonUtils.isJsonObjectAsString;
 import static com.googlesource.gerrit.plugins.reviewai.utils.JsonUtils.unwrapJsonCode;
 
+import com.google.common.annotations.VisibleForTesting;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.account.ReviewAiUser;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritChange;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritCommentThreadIndex;
@@ -54,7 +55,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 final class LangChainReviewFeedbackClassifier {
   private static final String RESPONSE_SCHEMA_RESOURCE =
       "config/formatReviewFeedbackClassificationSchema.json";
@@ -246,7 +249,8 @@ final class LangChainReviewFeedbackClassifier {
     return null;
   }
 
-  private ReviewFeedbackMemory toMemory(
+  @VisibleForTesting
+  ReviewFeedbackMemory toMemory(
       ReviewFeedbackClassificationInput input,
       ReviewFeedbackClassificationResult result,
       boolean hasConditionLabels) {
@@ -285,6 +289,8 @@ final class LangChainReviewFeedbackClassifier {
     }
     for (ReviewFeedbackClassificationResult.ConcernFeedback feedback :
         result.getConcernFeedback()) {
+      // An invalid summary (unknown concern, no text, a second one for a concern) used to fail the
+      // whole review; it is dropped, and the other feedback is still used.
       if (feedback == null
           || feedback.getConcernId() == null
           || !concernIds.contains(feedback.getConcernId())
@@ -292,7 +298,11 @@ final class LangChainReviewFeedbackClassifier {
           || feedback.getSummary().isBlank()
           || concernFeedback.putIfAbsent(feedback.getConcernId(), feedback.getSummary().trim())
               != null) {
-        throw new IllegalStateException("Review feedback contains an invalid concern summary");
+        log.warn(
+            "Ignoring an invalid concern summary of the review feedback classifier (concern {}):"
+                + " {}",
+            feedback == null ? null : feedback.getConcernId(),
+            feedback == null ? null : feedback.getSummary());
       }
     }
     ReviewFeedbackMemory memory = new ReviewFeedbackMemory();
@@ -312,7 +322,13 @@ final class LangChainReviewFeedbackClassifier {
       }
       String rationale = concernFeedback.get(classification.getConcernId());
       if (rationale == null) {
-        throw new IllegalStateException("Concern dismissal requires a concern feedback summary");
+        // Its summary was missing or invalid: the concern stays open.
+        log.warn(
+            "Ignoring the dismissal of concern {} by comment {}: the classifier gave no valid"
+                + " concern summary",
+            classification.getConcernId(),
+            classification.getCommentId());
+        continue;
       }
       dismissedConcerns.put(classification.getConcernId(), rationale);
     }

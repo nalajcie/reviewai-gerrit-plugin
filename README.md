@@ -89,6 +89,9 @@ Fixes kept in this fork for now (fork-specific code paths or not yet proposed up
   not set) were downloaded from gerrit.googlesource.com on every review; a failed download (HTTP 503) logged a warning
   each time. They now come from a copy of Gerrit's `prompts.ts` bundled with the plugin; the
   `reviewai.gerritUiPromptUrl` system property still downloads them, falling back to the bundled copy.
+- An invalid concern summary of the review-feedback classifier (or a dismissal without a rationale) failed the whole
+  review; it is now ignored with a warning. A Gemini answer without candidates (blocked prompt, `promptFeedback` only)
+  threw a NullPointerException; it is now an empty answer, which is asked again once.
 
 Build (Maven, production variant; add `-Pdev` for the development variant):
 
