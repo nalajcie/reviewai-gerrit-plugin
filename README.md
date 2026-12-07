@@ -85,6 +85,10 @@ Fixes kept in this fork for now (fork-specific code paths or not yet proposed up
   `Signed-off-by`), and it then reported that the commit message "only contains the cherry-pick reference" or was empty.
   Every commit message is now cut through its `---` line (in a merged review group, each member's), and the code agent
   is told that another agent reviews the commit message.
+- Gerrit's own UI prompts (the commit-message agent's role, and the code agent's when `aiSystemPromptInstructions` is
+  not set) were downloaded from gerrit.googlesource.com on every review; a failed download (HTTP 503) logged a warning
+  each time. They now come from a copy of Gerrit's `prompts.ts` bundled with the plugin; the
+  `reviewai.gerritUiPromptUrl` system property still downloads them, falling back to the bundled copy.
 
 Build (Maven, production variant; add `-Pdev` for the development variant):
 

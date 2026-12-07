@@ -17,6 +17,7 @@
 package com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.prompt.agents.level0.singleagent;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -26,17 +27,24 @@ import java.time.Duration;
 import java.util.Base64;
 import lombok.extern.slf4j.Slf4j;
 
+/**
+ * Reads Gerrit's own UI prompts (the "help me review" and "improve commit message" prompts of
+ * Gerrit's AI prompt dialog) from the copy of Gerrit's {@code prompts.ts} bundled with the plugin.
+ * Fork: they used to be downloaded from gerrit.googlesource.com on every review, which failed (HTTP
+ * 503, timeouts) and logged a warning each time. The {@code reviewai.gerritUiPromptUrl} system
+ * property still makes the plugin download them from a URL (base64, as gitiles serves {@code
+ * ?format=TEXT}); a failed download falls back to the bundled copy.
+ */
 @Slf4j
 final class GerritUiPromptLoader {
   public static final String PROMPTS_URL_PROPERTY = "reviewai.gerritUiPromptUrl";
+  static final String BUNDLED_PROMPTS_RESOURCE = "config/gerritUiPrompts.ts";
 
-  private static final String DEFAULT_PROMPTS_URL =
-      "https://gerrit.googlesource.com/gerrit/+/HEAD/polygerrit-ui/app/elements/change/"
-          + "gr-ai-prompt-dialog/prompts.ts?format=TEXT";
   private static final String HELP_ME_REVIEW_PROMPT = "HELP_ME_REVIEW_PROMPT";
   private static final String IMPROVE_COMMIT_MESSAGE_PROMPT = "IMPROVE_COMMIT_MESSAGE";
   private static final HttpClient HTTP_CLIENT =
       HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
+  private static volatile String bundledPromptsSource;
 
   private GerritUiPromptLoader() {}
 
@@ -50,29 +58,58 @@ final class GerritUiPromptLoader {
 
   private static String resolvePromptInstructions(String promptConstant, String fallbackPrompt) {
     try {
-      String source = fetchPromptsSource();
-      String prompt = extractTemplateLiteral(source, promptConstant);
+      String prompt = extractTemplateLiteral(getPromptsSource(promptConstant), promptConstant);
       String normalizedPrompt = normalizePrompt(prompt);
       if (!normalizedPrompt.isBlank()) {
         return normalizedPrompt;
       }
-    } catch (IOException e) {
-      log.warn("Unable to fetch Gerrit UI prompt {}: {}", promptConstant, e.getMessage());
-    } catch (InterruptedException e) {
-      Thread.currentThread().interrupt();
-      log.warn("Interrupted while fetching Gerrit UI prompt {}", promptConstant);
-    } catch (IllegalArgumentException e) {
-      log.warn("Unable to parse Gerrit UI prompt {}: {}", promptConstant, e.getMessage());
+    } catch (IOException | IllegalArgumentException e) {
+      log.warn("Unable to read Gerrit UI prompt {}: {}", promptConstant, e.getMessage());
     }
     return fallbackPrompt;
   }
 
-  private static String fetchPromptsSource() throws IOException, InterruptedException {
+  private static String getPromptsSource(String promptConstant) throws IOException {
+    String url = System.getProperty(PROMPTS_URL_PROPERTY);
+    if (url != null && !url.isBlank()) {
+      try {
+        return fetchPromptsSource(url);
+      } catch (IOException | IllegalArgumentException e) {
+        log.info(
+            "Unable to fetch Gerrit UI prompt {} from {} ({}); using the bundled copy",
+            promptConstant,
+            url,
+            e.getMessage());
+      } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        log.info(
+            "Interrupted while fetching Gerrit UI prompt {}; using the bundled copy",
+            promptConstant);
+      }
+    }
+    return getBundledPromptsSource();
+  }
+
+  static String getBundledPromptsSource() throws IOException {
+    String source = bundledPromptsSource;
+    if (source == null) {
+      try (InputStream resource =
+          GerritUiPromptLoader.class
+              .getClassLoader()
+              .getResourceAsStream(BUNDLED_PROMPTS_RESOURCE)) {
+        if (resource == null) {
+          throw new IOException("Missing bundled resource " + BUNDLED_PROMPTS_RESOURCE);
+        }
+        source = new String(resource.readAllBytes(), StandardCharsets.UTF_8);
+      }
+      bundledPromptsSource = source;
+    }
+    return source;
+  }
+
+  private static String fetchPromptsSource(String url) throws IOException, InterruptedException {
     HttpRequest request =
-        HttpRequest.newBuilder(URI.create(getPromptsUrl()))
-            .timeout(Duration.ofSeconds(5))
-            .GET()
-            .build();
+        HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(5)).GET().build();
     HttpResponse<String> response = HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
     if (response.statusCode() != 200) {
       throw new IOException("Unexpected Gerrit prompts response: HTTP " + response.statusCode());
@@ -80,10 +117,6 @@ final class GerritUiPromptLoader {
 
     byte[] decodedContent = Base64.getDecoder().decode(response.body().trim());
     return new String(decodedContent, StandardCharsets.UTF_8);
-  }
-
-  private static String getPromptsUrl() {
-    return System.getProperty(PROMPTS_URL_PROPERTY, DEFAULT_PROMPTS_URL);
   }
 
   private static String normalizePrompt(String prompt) {
