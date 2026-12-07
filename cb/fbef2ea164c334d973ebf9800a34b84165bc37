@@ -1,0 +1,39 @@
+README.md
+  s_57a377e744b95c::t_f1809544df13f5 107-111
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainExecutor.java
+  s_57a377e744b95c::t_98c52e40ba78a8 169,172-176
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/gemini/GeminiCachedTokens.java
+  s_57a377e744b95c::t_74d3fc1828b0b1 155,164
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/gemini/GeminiFunctionCallParts.java
+  s_57a377e744b95c::t_bd91200a9cccaf 1-164
+src/main/resources/skills/code-review/SKILL.md
+  s_57a377e744b95c::t_5bf214ef0b0af9 55-56
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainExecutorTest.java
+  s_57a377e744b95c::t_d7780767d08762 20,206-229,703-708
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/gemini/GeminiFunctionCallPartsTest.java
+  s_57a377e744b95c::t_5fe8c3ae557b04 1-187
+src/test/resources/__files/skills/orchestration/specialist.json
+  s_57a377e744b95c::t_52160b900bd30c 2
+src/test/resources/__files/skills/orchestration/triage.json
+  s_57a377e744b95c::t_630b8cb8f0d091 2
+src/test/resources/__files/skills/review/patchset.json
+  s_57a377e744b95c::t_d3196a01d9dcca 2-3
+src/test/resources/__files/skills/review/single-agent.json
+  s_57a377e744b95c::t_8dca7ed73da886 2-3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cbfbef2ea164c334d973ebf9800a34b84165bc37",
+  "prompts": {},
+  "sessions": {
+    "s_57a377e744b95c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c3832347-43c9-457a-9101-5e5c87df4111",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
