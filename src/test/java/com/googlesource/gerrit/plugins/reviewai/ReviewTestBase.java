@@ -178,6 +178,8 @@ public class ReviewTestBase extends TestBase {
   protected String eventAccountName = GERRIT_USER_ACCOUNT_NAME;
   protected String eventAccountEmail = GERRIT_USER_ACCOUNT_EMAIL;
   protected String eventAccountUsername = GERRIT_USER_USERNAME;
+  // The change message text of a comment-added event (CommentAddedEvent.comment).
+  protected String eventComment;
 
   @Before
   public void before() throws RestApiException {
@@ -507,6 +509,7 @@ public class ReviewTestBase extends TestBase {
             CommentAddedEvent commentEvent = (CommentAddedEvent) event;
             commentEvent.author = this::createTestAccountAttribute;
             commentEvent.patchSet = this::createPatchSetAttribute;
+            commentEvent.comment = eventComment;
             commentEvent.eventCreatedOn = TEST_TIMESTAMP;
             when(commentEvent.getType()).thenReturn("comment-added");
           };

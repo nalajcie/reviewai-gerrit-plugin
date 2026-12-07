@@ -95,6 +95,9 @@ Fixes kept in this fork for now (fork-specific code paths or not yet proposed up
 - An invalid concern summary of the review-feedback classifier (or a dismissal without a rationale) failed the whole
   review; it is now ignored with a warning. A Gemini answer without candidates (blocked prompt, `promptFeedback` only)
   threw a NullPointerException; it is now an empty answer, which is asked again once.
+- A user without the AI Review permission who asked ReviewAI something (a mention, `/review`, a reply in its thread)
+  got no answer at all; the denial was only logged. They now get one short reply per change saying the permission is
+  missing. The plugin's own comments no longer go through the permission check (one INFO line per bot comment).
 - A model chosen in the Review Agent chat (for example a Pro model for one question) stayed the model of every later
   automatic review of the change. Automatic and deferred reviews now use `aiModelsDefault`; chat replies and requested
   reviews keep the chosen model.

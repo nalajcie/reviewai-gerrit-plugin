@@ -72,6 +72,11 @@ any `aiReview` rule everyone may use it; once an ALLOW rule applies to the branc
 and BLOCK rules are honoured in both cases. In a review group (`topicReviewScope = SUBMITTED_TOGETHER`), a member is
 reviewed only when the event user may AI-review that member's change; otherwise it is context only.
 
+In this fork, a user without the permission who addresses ReviewAI explicitly (mentions it, for example with
+`/review`, or replies in a ReviewAI comment thread) gets one short reply on the change saying that the permission is
+missing; later requests on the same change are only logged. Other events of such users stay silent. The ReviewAI
+user's own comments are ignored before the permission check, so they no longer log a denial.
+
 ### Secure Configuration
 
 Please ensure **strict control over the access permissions of `refs/meta/config`** if sensitive information such as

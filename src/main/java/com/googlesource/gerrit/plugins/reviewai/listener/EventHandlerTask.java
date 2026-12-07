@@ -28,6 +28,7 @@ import com.google.gerrit.server.events.CommentAddedEvent;
 import com.google.gerrit.server.events.PatchSetCreatedEvent;
 import com.google.gerrit.server.events.PatchSetEvent;
 import com.google.inject.Inject;
+import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.account.ReviewAiUser;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritChange;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritClient;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.ChangeSetData;
@@ -95,6 +96,7 @@ public class EventHandlerTask implements Runnable {
   private final ReviewFeedbackPublisher reviewFeedbackPublisher;
   private final Localizer localizer;
   private final AiBudgetGuard budgetGuard;
+  private final DeniedAiRequestNotifier deniedAiRequestNotifier;
 
   private SupportedEvents processing_event_type;
   private IEventHandlerType eventHandlerType;
@@ -122,7 +124,8 @@ public class EventHandlerTask implements Runnable {
       ReviewAiMetrics metrics,
       ReviewFeedbackPublisher reviewFeedbackPublisher,
       Localizer localizer,
-      AiBudgetGuard budgetGuard) {
+      AiBudgetGuard budgetGuard,
+      DeniedAiRequestNotifier deniedAiRequestNotifier) {
     this.changeSetData = changeSetData;
     this.change = change;
     this.reviewer = reviewer;
@@ -140,6 +143,7 @@ public class EventHandlerTask implements Runnable {
     this.reviewFeedbackPublisher = reviewFeedbackPublisher;
     this.localizer = localizer;
     this.budgetGuard = budgetGuard;
+    this.deniedAiRequestNotifier = deniedAiRequestNotifier;
     log.debug("EventHandlerTask initialized for change ID: {}", change.getFullChangeId());
   }
 
@@ -278,6 +282,11 @@ public class EventHandlerTask implements Runnable {
       return false;
     }
     eventUser = getEventUser();
+    if (isOwnCommentEvent()) {
+      // The plugin never answers its own comments; checking its permission only logged a denial.
+      log.debug("Ignoring the ReviewAI user's own comment on {}", change.getFullChangeId());
+      return false;
+    }
     if (!isReviewEnabled(change)) {
       log.debug("Review not enabled for event type: {}", eventType);
       return false;
@@ -363,10 +372,29 @@ public class EventHandlerTask implements Runnable {
     if (!aiReviewPermission.canAiReview(change, eventUser)) {
       // INFO, so that a wrong AI Review permission (ACL) shows in error_log
       log.info(aiReviewDeniedMessage(getEventAccount(), eventUser, change));
+      if (deniedAiRequestNotifier != null) {
+        deniedAiRequestNotifier.notifyIfExplicitRequest(change, getEventAccount().orElse(null));
+      }
       return false;
     }
 
     return true;
+  }
+
+  private boolean isOwnCommentEvent() {
+    if (processing_event_type != SupportedEvents.COMMENT_ADDED) {
+      return false;
+    }
+    try {
+      return ReviewAiUser.matches(
+          getEventAccount().orElse(null),
+          config.getUserId(),
+          config.getGerritUserName(),
+          config.getGerritUserEmail());
+    } catch (RuntimeException e) {
+      log.debug("Could not compare the event user with the ReviewAI user", e);
+      return false;
+    }
   }
 
   /** Names the user and the change of an event skipped for lack of the AI Review permission. */
