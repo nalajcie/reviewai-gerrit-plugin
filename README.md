@@ -112,6 +112,9 @@ Fixes kept in this fork for now (fork-specific code paths or not yet proposed up
 - An answer whose JSON held Markdown escapes such as `\*` or `\_` (invalid JSON escapes) was repaired by keeping the
   backslash, so comments showed `\*` and a code snippet like `uint32_t \*flag` no longer matched the code. The
   backslash before punctuation is now dropped; before a letter (`\d`, `C:\Users`) it is still kept.
+- Claude: every request carried prompt-cache breakpoints, also single-shot requests without tools that nothing reads
+  again (a cache write costs 1.25x the input price). Only requests with tools and later turns of a conversation are
+  cached now.
 
 Build (Maven, production variant; add `-Pdev` for the development variant):
 

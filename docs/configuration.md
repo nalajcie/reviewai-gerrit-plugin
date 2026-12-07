@@ -224,7 +224,10 @@ Requests:
 - `tool_choice` is `auto` (or `none`): forced tool use (`any`/`tool`) returns 400 on Opus 5.5 and Sonnet 5.5.
 - Prompt caching: one `cache_control` breakpoint on the system prompt (tools render before it) plus top-level automatic
   caching, so every tool round reads the prefix the previous round wrote. The system prompt and the tool definitions
-  are the same bytes in every round. Cache entries live 5 minutes.
+  are the same bytes in every round. Cache entries live 5 minutes. Only requests that can be continued get the
+  breakpoints: requests with tools and later turns of a conversation (a chat with an earlier answer). A single-shot
+  request without tools (for example the review-feedback classifier) has none, because a cache write costs 1.25x the
+  input price and nothing would read it.
 - Structured answers: a request without tools gets the JSON schema as `output_config.format`; with tools the JSON answer
   is read from the text, as for Gemini.
 - Thinking blocks (and their signatures) are sent back unchanged within a review's tool loop. The thinking blocks of

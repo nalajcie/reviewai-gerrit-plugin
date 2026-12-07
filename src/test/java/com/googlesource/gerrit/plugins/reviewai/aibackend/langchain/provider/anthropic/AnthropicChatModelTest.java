@@ -183,6 +183,42 @@ public class AnthropicChatModelTest {
   }
 
   @Test
+  public void sendsASingleShotRequestWithoutCacheBreakpoints() {
+    stub(200, ANSWER_RESPONSE);
+
+    model("claude-sonnet-5-5")
+        .chat(
+            ChatRequest.builder()
+                .messages(SystemMessage.from(SYSTEM), UserMessage.from("Classify this."))
+                .build());
+
+    JsonObject body = lastBody();
+    assertFalse(body.has("cache_control"));
+    JsonObject system = body.getAsJsonArray("system").get(0).getAsJsonObject();
+    assertEquals(SYSTEM, system.get("text").getAsString());
+    assertFalse(system.has("cache_control"));
+  }
+
+  @Test
+  public void cachesALaterChatTurnWithoutTools() {
+    stub(200, ANSWER_RESPONSE);
+
+    model("claude-sonnet-5-5")
+        .chat(
+            ChatRequest.builder()
+                .messages(
+                    SystemMessage.from(SYSTEM),
+                    UserMessage.from("First question"),
+                    AiMessage.from("First answer"),
+                    UserMessage.from("Second question"))
+                .build());
+
+    JsonObject body = lastBody();
+    assertEquals("ephemeral", body.getAsJsonObject("cache_control").get("type").getAsString());
+    assertTrue(body.getAsJsonArray("system").get(0).getAsJsonObject().has("cache_control"));
+  }
+
+  @Test
   public void mapsRequiredToolChoiceToAutoAndNoneToNone() {
     stub(200, ANSWER_RESPONSE);
 

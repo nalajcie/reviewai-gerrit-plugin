@@ -180,12 +180,18 @@ public class AnthropicChatModel implements ChatModel {
     long requestMaxTokens =
         chatRequest.maxOutputTokens() != null ? chatRequest.maxOutputTokens() : maxTokens;
     MessageCreateParams.Builder builder =
-        MessageCreateParams.builder()
-            .model(model)
-            .maxTokens(requestMaxTokens)
-            // Automatic caching: the breakpoint moves to the last cacheable block, so each tool
-            // round reads the prefix the previous one wrote.
-            .cacheControl(BetaCacheControlEphemeral.builder().build());
+        MessageCreateParams.builder().model(model).maxTokens(requestMaxTokens);
+    List<ToolSpecification> tools = chatRequest.toolSpecifications();
+    boolean hasTools = tools != null && !tools.isEmpty();
+    // A cache write costs 1.25x the input price and pays off only when a later request reads it:
+    // a tool round or a later chat turn. A single-shot request (no tools, no earlier answer) is
+    // never continued, so it is sent without breakpoints.
+    boolean cached = hasTools || continuesConversation(chatRequest.messages());
+    if (cached) {
+      // Automatic caching: the breakpoint moves to the last cacheable block, so each tool round
+      // reads the prefix the previous one wrote.
+      builder.cacheControl(BetaCacheControlEphemeral.builder().build());
+    }
 
     List<BetaTextBlockParam> system = new ArrayList<>();
     builder.messages(toMessageParams(chatRequest.messages(), system));
@@ -195,19 +201,19 @@ public class AnthropicChatModel implements ChatModel {
       system.add(BetaTextBlockParam.builder().text(THINK_FIRST_INSTRUCTION).build());
     }
     if (!system.isEmpty()) {
-      // A breakpoint of its own on the system prompt (with the tools before it), which stays a
-      // read point whatever happens later in the conversation.
-      int last = system.size() - 1;
-      system.set(
-          last,
-          system.get(last).toBuilder()
-              .cacheControl(BetaCacheControlEphemeral.builder().build())
-              .build());
+      if (cached) {
+        // A breakpoint of its own on the system prompt (with the tools before it), which stays a
+        // read point whatever happens later in the conversation.
+        int last = system.size() - 1;
+        system.set(
+            last,
+            system.get(last).toBuilder()
+                .cacheControl(BetaCacheControlEphemeral.builder().build())
+                .build());
+      }
       builder.systemOfBetaTextBlockParams(system);
     }
 
-    List<ToolSpecification> tools = chatRequest.toolSpecifications();
-    boolean hasTools = tools != null && !tools.isEmpty();
     if (hasTools) {
       for (ToolSpecification tool : tools) {
         builder.addTool(toTool(tool));
@@ -241,6 +247,11 @@ public class AnthropicChatModel implements ChatModel {
       builder.fallbacksDefault().addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01);
     }
     return builder.build();
+  }
+
+  /** Whether the messages hold an earlier answer: a tool round or a later turn of a chat. */
+  static boolean continuesConversation(List<ChatMessage> messages) {
+    return messages != null && messages.stream().anyMatch(AiMessage.class::isInstance);
   }
 
   /** Opus 5.x, Sonnet 5.5 and Fable 5.x have a server-side refusal fallback; Haiku has none. */
