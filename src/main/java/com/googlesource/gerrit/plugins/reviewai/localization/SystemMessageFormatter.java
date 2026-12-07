@@ -79,7 +79,12 @@ public final class SystemMessageFormatter {
   static final List<String> AI_SPENDING_LIMIT_MARKERS =
       List.of(
           // Gemini: 429 RESOURCE_EXHAUSTED "Your project has exceeded its monthly spending cap."
-          "exceeded its monthly spending cap");
+          "exceeded its monthly spending cap",
+          // Gemini prepaid billing (HTTP 402 or 429): "Your prepayment credits are depleted."
+          "prepayment credits are depleted");
+
+  /** HTTP 402 Payment Required: the provider wants payment before it serves more requests. */
+  private static final int HTTP_PAYMENT_REQUIRED = 402;
 
   private SystemMessageFormatter() {}
 
@@ -153,17 +158,41 @@ public final class SystemMessageFormatter {
    * Whether the AI provider refused the request because the account cannot spend more (a monthly
    * spending cap, an exhausted credit balance), as opposed to a temporary overload: retrying does
    * not help until an administrator acts. Recognized by {@link #AI_SPENDING_LIMIT_MARKERS} in the
-   * error body of any cause, whatever the HTTP status the provider uses.
+   * error body of any cause, whatever the HTTP status the provider uses, and by an HTTP 402 of the
+   * LangChain4j HTTP client.
    */
   public static boolean isAiSpendingLimit(Throwable failure) {
     int depth = 0;
     for (Throwable cause = failure; cause != null && depth < 16; cause = cause.getCause()) {
+      if (cause instanceof dev.langchain4j.exception.HttpException httpException
+          && httpException.statusCode() == HTTP_PAYMENT_REQUIRED) {
+        return true;
+      }
       String message = cause.getMessage();
       if (message != null) {
         String lowerCaseMessage = message.toLowerCase(Locale.ROOT);
         if (AI_SPENDING_LIMIT_MARKERS.stream().anyMatch(lowerCaseMessage::contains)) {
           return true;
         }
+      }
+      depth++;
+    }
+    return false;
+  }
+
+  /**
+   * Whether the provider refused the request because the account cannot pay for it: a spending
+   * limit ({@link #isAiSpendingLimit(Throwable)}) or used-up Claude credits. Automatic reviews on
+   * the provider pause after such a failure (see {@code aiSpendingLimitCooldownMinutes}).
+   */
+  public static boolean isAiAccountRefusal(Throwable failure) {
+    if (isAiSpendingLimit(failure)) {
+      return true;
+    }
+    int depth = 0;
+    for (Throwable cause = failure; cause != null && depth < 16; cause = cause.getCause()) {
+      if (cause instanceof AiCreditsExhaustedException) {
+        return true;
       }
       depth++;
     }

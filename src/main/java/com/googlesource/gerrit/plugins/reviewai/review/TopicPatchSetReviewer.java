@@ -28,7 +28,6 @@ import com.googlesource.gerrit.plugins.reviewai.data.ChangeSetDataHandler;
 import com.googlesource.gerrit.plugins.reviewai.errors.exceptions.AiRequestSupersededException;
 import com.googlesource.gerrit.plugins.reviewai.errors.exceptions.StalePatchSetException;
 import com.googlesource.gerrit.plugins.reviewai.localization.Localizer;
-import com.googlesource.gerrit.plugins.reviewai.localization.SystemMessageFormatter;
 import com.googlesource.gerrit.plugins.reviewai.review.topic.ReviewGroupMember;
 import com.googlesource.gerrit.plugins.reviewai.review.topic.TopicPatchSetReviewMerger;
 import com.googlesource.gerrit.plugins.reviewai.review.topic.TopicReviewPatchSet;
@@ -572,7 +571,8 @@ class TopicPatchSetReviewer {
     }
     AiResponseContent reviewReply = null;
     try {
-      reviewReply = patchSetReviewer.getReviewReply(primaryChange, mergedPatchSet, sizeReference);
+      reviewReply =
+          patchSetReviewer.requestReviewReply(primaryChange, mergedPatchSet, sizeReference);
       log.debug("AI final response for topic review: {}", reviewReply);
     } catch (AiRequestSupersededException e) {
       throw e;
@@ -584,16 +584,7 @@ class TopicPatchSetReviewer {
           config.getAiModel(),
           e.getMessage(),
           e);
-      SystemMessageFormatter.logAiSpendingLimit(e, primaryChange.getFullChangeId());
-      String failureMessageKey = SystemMessageFormatter.getAiFailureMessageKey(e);
-      String publicErrorMessage =
-          SystemMessageFormatter.getLocalizedErrorMessage(localizer, failureMessageKey);
-      changeSetData.setReviewSystemMessage(publicErrorMessage);
-      changeSetData.setReviewStatusMessage(
-          includeAiFailureDetails
-              ? SystemMessageFormatter.getLocalizedErrorMessageWithReason(
-                  localizer, failureMessageKey, e)
-              : publicErrorMessage);
+      patchSetReviewer.setReviewFailureMessage(primaryChange, e, includeAiFailureDetails);
     }
 
     if (reviewReply == null && changeSetData.getReviewSystemMessage() == null) {

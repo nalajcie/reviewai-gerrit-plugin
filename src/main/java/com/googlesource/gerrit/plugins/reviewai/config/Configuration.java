@@ -232,6 +232,9 @@ public class Configuration extends ConfigCore {
   private static final String KEY_ANTHROPIC_THINK_FIRST = "anthropicThinkFirst";
   private static final String KEY_ANTHROPIC_RELEVANCE_THRESHOLD = "anthropicRelevanceThreshold";
   private static final String KEY_GEMINI_THINKING_LEVEL = "geminiThinkingLevel";
+  private static final String KEY_AI_SPENDING_LIMIT_COOLDOWN_MINUTES =
+      "aiSpendingLimitCooldownMinutes";
+  private static final int DEFAULT_AI_SPENDING_LIMIT_COOLDOWN_MINUTES = 30;
   private final AiProviderConfiguration aiProviderConfiguration;
   private final ThreadLocal<AiModelRoute> aiModelRouteOverride = new ThreadLocal<>();
   // Set for the configuration of an automatic review (see ignoreSelectedAiModel).
@@ -717,6 +720,16 @@ public class Configuration extends ConfigCore {
       getUnknownEnumSettings().add(KEY_GEMINI_THINKING_LEVEL);
       return Optional.empty();
     }
+  }
+
+  /**
+   * Minutes for which automatic reviews on an AI provider pause after it refused a request for its
+   * spending limit or credits; 0 disables the pause.
+   */
+  public int getAiSpendingLimitCooldownMinutes() {
+    return Math.max(
+        0,
+        getInt(KEY_AI_SPENDING_LIMIT_COOLDOWN_MINUTES, DEFAULT_AI_SPENDING_LIMIT_COOLDOWN_MINUTES));
   }
 
   public String getMockAiAddress() {

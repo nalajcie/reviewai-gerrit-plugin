@@ -101,6 +101,12 @@ public class ReviewGroupReviewerTest {
     when(config.getMaxReviewLines()).thenReturn(1000);
     reply.setReplies(List.of());
     when(patchSetReviewer.getReviewReply(any(), anyString(), anyString())).thenReturn(reply);
+    // a published group review asks through requestReviewReply (cooldown and fallback handling)
+    when(patchSetReviewer.requestReviewReply(any(), anyString(), anyString()))
+        .thenAnswer(
+            invocation ->
+                patchSetReviewer.getReviewReply(
+                    invocation.getArgument(0), invocation.getArgument(1), invocation.getArgument(2)));
     when(patchSetReviewer.getReviewScores(reply)).thenReturn(List.of());
     reviewer =
         new TopicPatchSetReviewer(config, gerritClient, changeSetData, localizer, patchSetReviewer);

@@ -34,6 +34,7 @@ aiReviewUsageInMessage: false
 aiReviewWorkInProgress: false
 aiReviewedLabel:
 aiReviewedLabelValue: 1
+aiSpendingLimitCooldownMinutes: 30
 aiSystemPromptInstructions: Act as a PatchSet Reviewer
 aiUploadedChunkSizeMb: 5
 anthropicEffort: high

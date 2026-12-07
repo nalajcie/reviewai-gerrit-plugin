@@ -44,8 +44,10 @@ import com.googlesource.gerrit.plugins.reviewai.permissions.AiAction;
 import com.googlesource.gerrit.plugins.reviewai.permissions.AiRole;
 import com.googlesource.gerrit.plugins.reviewai.permissions.AiRolePolicy;
 import com.googlesource.gerrit.plugins.reviewai.permissions.AiRoleResolver;
+import com.googlesource.gerrit.plugins.reviewai.review.AiProviderCooldown;
 import com.googlesource.gerrit.plugins.reviewai.review.PatchSetReviewer;
 import com.googlesource.gerrit.plugins.reviewai.web.AiReviewPermission;
+import java.time.Instant;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -214,6 +216,19 @@ public class EventHandlerTask implements Runnable {
                 formatUsd(exhausted.spentUsd()),
                 formatUsd(exhausted.limitUsd()));
         decision = AiRequestIntakeDecision.direct();
+      }
+    }
+    if (decision.disposition() != AiRequestIntakeDecision.Disposition.IGNORE
+        && isAutomaticRequest()) {
+      Optional<Instant> pausedUntil = AiProviderCooldown.pausedUntil(config.getAiProviderType());
+      if (pausedUntil.isPresent()) {
+        log.info(
+            "Skipping automatic AI review of {}: {} refused a request for its spending limit;"
+                + " automatic reviews pause until {} (aiSpendingLimitCooldownMinutes)",
+            change.getFullChangeId(),
+            config.getAiProviderType().getConfigName(),
+            pausedUntil.get());
+        decision = AiRequestIntakeDecision.ignored();
       }
     }
     return new PreparedEventHandlerTask(

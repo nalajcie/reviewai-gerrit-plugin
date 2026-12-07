@@ -318,6 +318,20 @@ Budgets are checked before a request starts, so a single large request can take 
 estimate is not an invoice; see [Telemetry](telemetry.md#cost-calculation). Administrators can read the current spend
 from the [usage endpoint](telemetry.md#ai-usage-endpoint).
 
+### Provider Spending Limits (fork)
+
+A provider can refuse requests because the account cannot spend more: Gemini's monthly spending cap or depleted
+prepaid credits (HTTP 402, or 429 with "exceeded its monthly spending cap" or "prepayment credits are depleted"), or
+used-up Claude credits. Every automatic review would then fail with the same error, so:
+
+- `aiSpendingLimitCooldownMinutes`: after the first such failure, automatic reviews (new patch sets and deferred
+  reviews) on that provider pause for this many minutes. The default is `30`; `0` disables the pause. Each skipped
+  review logs one `INFO` line with the end of the pause. A request to the provider that succeeds (for example a
+  `/review` after an administrator raised the limit) ends the pause early. Requested reviews and chat replies are
+  never paused; they report the error. The pause is held in memory, per provider, and a restart clears it.
+- A failed automatic review posts its error message once per patch set, whatever the error; later automatic attempts
+  on the same patch set only log it. Requested reviews always get the error message.
+
 ## Per-Agent Models
 
 Use `aiAgentModels` in `gerrit.config` or a project's `project.config` to assign a provider/model to a review role:

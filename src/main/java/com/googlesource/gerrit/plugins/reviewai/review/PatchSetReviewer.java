@@ -56,6 +56,7 @@ import com.googlesource.gerrit.plugins.reviewai.localization.Localizer;
 import com.googlesource.gerrit.plugins.reviewai.localization.SystemMessageFormatter;
 import com.googlesource.gerrit.plugins.reviewai.review.topic.ReviewGroupMember;
 import com.googlesource.gerrit.plugins.reviewai.review.topic.TopicReviewReplyMapper;
+import com.googlesource.gerrit.plugins.reviewai.settings.AiProviderType;
 import com.googlesource.gerrit.plugins.reviewai.utils.DiffStats;
 import java.util.*;
 import java.util.function.Predicate;
@@ -171,7 +172,7 @@ public class PatchSetReviewer {
 
     AiResponseContent reviewReply = null;
     try {
-      reviewReply = getReviewReply(change, withReviewGroupHeader(patchSet), patchSet);
+      reviewReply = requestReviewReply(change, withReviewGroupHeader(patchSet), patchSet);
       log.debug("AI final response: {}", reviewReply);
     } catch (AiRequestSupersededException e) {
       reviewFeedbackLifecycle.release(change, feedbackSession, e);
@@ -185,16 +186,7 @@ public class PatchSetReviewer {
           openAiClient.getRequestBody() == null ? "<unavailable>" : openAiClient.getRequestBody(),
           e.getMessage(),
           e);
-      SystemMessageFormatter.logAiSpendingLimit(e, change.getFullChangeId());
-      String failureMessageKey = SystemMessageFormatter.getAiFailureMessageKey(e);
-      String publicErrorMessage =
-          SystemMessageFormatter.getLocalizedErrorMessage(localizer, failureMessageKey);
-      changeSetData.setReviewSystemMessage(publicErrorMessage);
-      changeSetData.setReviewStatusMessage(
-          includeAiFailureDetails
-              ? SystemMessageFormatter.getLocalizedErrorMessageWithReason(
-                  localizer, failureMessageKey, e)
-              : publicErrorMessage);
+      setReviewFailureMessage(change, e, includeAiFailureDetails);
     }
     if (reviewReply == null && changeSetData.getReviewSystemMessage() == null) {
       reviewFeedbackLifecycle.settle(change, changeSetData, feedbackSession, false);
@@ -469,6 +461,65 @@ public class PatchSetReviewer {
     repeatedCommentReferenceFormatter
         .format(filteredRepeatedReplyItems, change)
         .ifPresent(changeSetData::setReviewRepeatedCommentsMessage);
+  }
+
+  /**
+   * {@link #getReviewReply(GerritChange, String, String)} for a review that is published: a failure
+   * because the provider's account cannot pay (spending limit, credits) pauses the automatic
+   * reviews on that provider, and an answer ends the pause.
+   */
+  AiResponseContent requestReviewReply(GerritChange change, String patchSet, String sizeReference)
+      throws Exception {
+    AiProviderType provider = config.getAiProviderType();
+    try {
+      AiResponseContent reply = getReviewReply(change, patchSet, sizeReference);
+      if (reply != null) {
+        AiProviderCooldown.clear(provider);
+      }
+      return reply;
+    } catch (AiRequestSupersededException e) {
+      throw e;
+    } catch (Exception e) {
+      if (SystemMessageFormatter.isAiAccountRefusal(e)) {
+        AiProviderCooldown.start(
+            provider, config.getAiSpendingLimitCooldownMinutes(), change.getFullChangeId());
+      }
+      throw e;
+    }
+  }
+
+  /**
+   * Sets the error message of a review whose AI request failed. A failed automatic review is
+   * reported once per patch set: a provider that keeps failing does not add the same error for
+   * every deferred or group review of the patch set.
+   */
+  void setReviewFailureMessage(
+      GerritChange change, Exception failure, boolean includeAiFailureDetails) {
+    SystemMessageFormatter.logAiSpendingLimit(failure, change.getFullChangeId());
+    if (isAutomaticReview(change) && !AutomaticReviewFailures.firstReport(change)) {
+      log.info(
+          "Not publishing the failure of the automatic review of {} again: it was reported on"
+              + " this patch set already ({})",
+          change.getFullChangeId(),
+          AutomaticReviewFailures.key(change));
+      return;
+    }
+    String failureMessageKey = SystemMessageFormatter.getAiFailureMessageKey(failure);
+    String publicErrorMessage =
+        SystemMessageFormatter.getLocalizedErrorMessage(localizer, failureMessageKey);
+    changeSetData.setReviewSystemMessage(publicErrorMessage);
+    changeSetData.setReviewStatusMessage(
+        includeAiFailureDetails
+            ? SystemMessageFormatter.getLocalizedErrorMessageWithReason(
+                localizer, failureMessageKey, failure)
+            : publicErrorMessage);
+  }
+
+  /** A review nobody asked for: of a new patch set, or deferred until a label was set. */
+  boolean isAutomaticReview(GerritChange change) {
+    return !Boolean.TRUE.equals(change.getIsCommentEvent())
+        && (!Boolean.TRUE.equals(changeSetData.getForcedReview())
+            || Boolean.TRUE.equals(changeSetData.getDeferredReview()));
   }
 
   AiResponseContent getReviewReply(GerritChange change, String patchSet) throws Exception {

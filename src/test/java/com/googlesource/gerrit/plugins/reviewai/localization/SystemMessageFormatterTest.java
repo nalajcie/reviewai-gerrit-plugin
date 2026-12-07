@@ -95,6 +95,42 @@ public class SystemMessageFormatterTest {
   }
 
   @Test
+  public void depletedPrepaidCreditsAndPaymentRequiredAreSpendingLimits() {
+    RuntimeException prepaid =
+        new RuntimeException(
+            new dev.langchain4j.exception.RateLimitException(
+                "{\"error\": {\"code\": 429, \"message\": \"Your prepayment credits are"
+                    + " depleted. Please go to AI Studio to manage your billing.\"}}"));
+    RuntimeException paymentRequired =
+        new dev.langchain4j.exception.InvalidRequestException(
+            new dev.langchain4j.exception.HttpException(402, "payment required"));
+
+    assertTrue(SystemMessageFormatter.isAiSpendingLimit(prepaid));
+    assertTrue(SystemMessageFormatter.isAiSpendingLimit(paymentRequired));
+    assertEquals(
+        SystemMessageFormatter.AI_SPENDING_LIMIT_MESSAGE_KEY,
+        SystemMessageFormatter.getAiFailureMessageKey(paymentRequired));
+    assertFalse(
+        SystemMessageFormatter.isAiSpendingLimit(
+            new dev.langchain4j.exception.HttpException(400, "bad request")));
+  }
+
+  @Test
+  public void usedUpCreditsAreAnAccountRefusalWithTheirOwnMessage() {
+    RuntimeException credits =
+        new RuntimeException(
+            new com.googlesource.gerrit.plugins.reviewai.errors.exceptions
+                .AiCreditsExhaustedException("credit balance is too low", null));
+
+    assertTrue(SystemMessageFormatter.isAiAccountRefusal(credits));
+    assertEquals(
+        "message.ai.credits.exhausted", SystemMessageFormatter.getAiFailureMessageKey(credits));
+    assertFalse(
+        SystemMessageFormatter.isAiAccountRefusal(
+            new dev.langchain4j.exception.RateLimitException("429 RESOURCE_EXHAUSTED")));
+  }
+
+  @Test
   public void internalErrorIsNotReportedAsAConnectionFailure() {
     // The review client wraps every failure: AiConnectionFailException -> IllegalStateException
     assertEquals(
