@@ -1,0 +1,37 @@
+docs/configuration.md
+  s_57a377e744b95c::t_c5bb74a59db8fc 241
+docs/telemetry.md
+  s_57a377e744b95c::t_49c05bafe414bb 263-266,278,281-283
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiPromptRequests.java
+  s_57a377e744b95c::t_2917c505cf4abc 73,75
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainClient.java
+  s_57a377e744b95c::t_89d82e732d4dc8 696
+src/main/java/com/googlesource/gerrit/plugins/reviewai/listener/EventHandlerTypePatchSetReview.java
+  s_57a377e744b95c::t_ca161f330f683e 158-159
+src/main/resources/config/aiPricing.json
+  s_57a377e744b95c::t_9ea1d1c8be0e53 4,172-199,308
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiPromptFactoryTest.java
+  s_57a377e744b95c::t_1adf58a39095c4 85,151,609-610,631
+src/test/java/com/googlesource/gerrit/plugins/reviewai/metrics/cost/AiCostCalculatorTest.java
+  s_57a377e744b95c::t_e080c727d4882a 146-149,178-218
+src/test/java/com/googlesource/gerrit/plugins/reviewai/metrics/cost/AiCostTrackerTest.java
+  s_57a377e744b95c::t_20d1fd6e194184 124
+src/test/java/com/googlesource/gerrit/plugins/reviewai/metrics/cost/AnthropicPricingTest.java
+  s_57a377e744b95c::t_0346057fb8f617 34,36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0d7088d319eeb8406e893d1cc293d8f23bdd91c4",
+  "prompts": {},
+  "sessions": {
+    "s_57a377e744b95c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c3832347-43c9-457a-9101-5e5c87df4111",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
