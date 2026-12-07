@@ -1,0 +1,23 @@
+README.md
+  s_57a377e744b95c::t_9f4e2297b7f447 112-114
+src/main/java/com/googlesource/gerrit/plugins/reviewai/utils/GsonUtils.java
+  s_57a377e744b95c::t_498242c10f0097 155-158,181-185,204-207
+src/test/java/com/googlesource/gerrit/plugins/reviewai/utils/GsonUtilsTest.java
+  s_57a377e744b95c::t_b5b698cd10e051 37-55,116
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0ed81c49fc1e5fa0ac23d654003a2208144efea4",
+  "prompts": {},
+  "sessions": {
+    "s_57a377e744b95c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c3832347-43c9-457a-9101-5e5c87df4111",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
