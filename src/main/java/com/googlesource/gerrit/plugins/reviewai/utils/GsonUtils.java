@@ -152,8 +152,10 @@ public class GsonUtils {
   }
 
   /**
-   * Escapes, inside JSON strings, backslashes that do not start a valid escape sequence and raw
-   * control characters. Text outside strings is left unchanged.
+   * Repairs JSON strings: a backslash before ASCII punctuation that is not a valid escape (a
+   * Markdown escape such as {@code \*} or {@code \_}) is dropped, any other backslash that does not
+   * start a valid escape sequence is escaped, and raw control characters are escaped. Text outside
+   * strings is left unchanged.
    */
   public static String repairJsonStrings(String content) {
     if (content == null) {
@@ -176,6 +178,11 @@ public class GsonUtils {
         if (isValidEscape(content, i + 1)) {
           out.append(c).append(next);
           i++;
+        } else if (isAsciiPunctuation(next)) {
+          // A Markdown escape such as \* or \_ (also inside code, where it is never wanted):
+          // kept, it showed as a visible backslash and broke code snippets.
+          out.append(next);
+          i++;
         } else {
           out.append("\\\\");
         }
@@ -192,6 +199,10 @@ public class GsonUtils {
       }
     }
     return out.toString();
+  }
+
+  private static boolean isAsciiPunctuation(char c) {
+    return c > ' ' && c < 0x7f && !Character.isLetterOrDigit(c);
   }
 
   private static boolean isValidEscape(String content, int index) {

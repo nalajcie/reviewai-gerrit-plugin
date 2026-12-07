@@ -109,6 +109,9 @@ Fixes kept in this fork for now (fork-specific code paths or not yet proposed up
   a round. Gemini parallel calls are sent back in the documented shape: LangChain4j 1.13 put each function response in
   its own user turn and joined the thought signatures of all calls into the first one; the Gemini HTTP client now sends
   the responses of one round in one turn and each call with its own signature.
+- An answer whose JSON held Markdown escapes such as `\*` or `\_` (invalid JSON escapes) was repaired by keeping the
+  backslash, so comments showed `\*` and a code snippet like `uint32_t \*flag` no longer matched the code. The
+  backslash before punctuation is now dropped; before a letter (`\d`, `C:\Users`) it is still kept.
 
 Build (Maven, production variant; add `-Pdev` for the development variant):
 

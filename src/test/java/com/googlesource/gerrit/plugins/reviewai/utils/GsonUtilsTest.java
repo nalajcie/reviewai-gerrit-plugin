@@ -34,7 +34,25 @@ public class GsonUtilsTest {
     AiResponseContent content =
         GsonUtils.jsonToClassRepairingStrings(answer, AiResponseContent.class);
 
-    assertEquals("use `MAX\\_SERVOS` here", content.getReplies().getFirst().getReply());
+    // the Markdown escape loses its backslash, also inside code
+    assertEquals("use `MAX_SERVOS` here", content.getReplies().getFirst().getReply());
+  }
+
+  @Test
+  public void dropsTheBackslashOfMarkdownEscapes() {
+    String answer = "{\"replies\": [{\"reply\": \"a \\*must\\* fix, don\\'t \\# skip\"}]}";
+
+    AiResponseContent content =
+        GsonUtils.jsonToClassRepairingStrings(answer, AiResponseContent.class);
+
+    assertEquals("a *must* fix, don't # skip", content.getReplies().getFirst().getReply());
+  }
+
+  @Test
+  public void keepsAnInvalidEscapeBeforeALetterAsABackslash() {
+    assertEquals(
+        "{\"a\": \"C:\\\\Users \\\\d+ x\"}",
+        GsonUtils.repairJsonStrings("{\"a\": \"C:\\Users \\d+ x\"}"));
   }
 
   @Test
@@ -95,7 +113,7 @@ public class GsonUtilsTest {
 
     AiResponseContent content = GsonUtils.jsonToClass(json, AiResponseContent.class);
     assertEquals("Reset the counter", content.getReplies().getFirst().getReply());
-    assertEquals("int f(uint32_t \\*flag)", content.getReplies().getFirst().getCodeSnippet());
+    assertEquals("int f(uint32_t *flag)", content.getReplies().getFirst().getCodeSnippet());
   }
 
   @Test
