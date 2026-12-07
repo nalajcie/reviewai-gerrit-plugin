@@ -17,12 +17,17 @@
 package com.googlesource.gerrit.plugins.reviewai.listener;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import com.google.gerrit.entities.BranchNameKey;
 import com.google.gerrit.entities.Change;
 import com.google.gerrit.entities.Project;
 import com.google.gerrit.server.data.AccountAttribute;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritChange;
+import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.ChangeSetData;
 import java.util.Optional;
 import org.junit.Test;
 
@@ -45,6 +50,23 @@ public class EventHandlerTaskPermissionLogTest {
         "Not reviewing change 20933 (sensorbox~master~I0dee): the event user ? (account ?) lacks"
             + " the AI Review permission on its branch",
         EventHandlerTask.aiReviewDeniedMessage(Optional.empty(), null, change()));
+  }
+
+  @Test
+  public void reviewsOfNewPatchSetsAndDeferredReviewsAreAutomatic() {
+    GerritChange patchSetCreated = mock(GerritChange.class);
+    when(patchSetCreated.getPatchSetEvent())
+        .thenReturn(mock(com.google.gerrit.server.events.PatchSetCreatedEvent.class));
+    GerritChange commentAdded = mock(GerritChange.class);
+    when(commentAdded.getPatchSetEvent())
+        .thenReturn(mock(com.google.gerrit.server.events.CommentAddedEvent.class));
+    ChangeSetData requested = new ChangeSetData(1);
+    ChangeSetData deferred = new ChangeSetData(1);
+    deferred.setDeferredReview(true);
+
+    assertTrue(EventHandlerTask.isAutomaticRequest(patchSetCreated, requested));
+    assertTrue(EventHandlerTask.isAutomaticRequest(commentAdded, deferred));
+    assertFalse(EventHandlerTask.isAutomaticRequest(commentAdded, requested));
   }
 
   private static GerritChange change() {

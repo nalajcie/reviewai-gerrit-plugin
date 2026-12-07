@@ -93,6 +93,9 @@ Fixes kept in this fork for now (fork-specific code paths or not yet proposed up
 - An invalid concern summary of the review-feedback classifier (or a dismissal without a rationale) failed the whole
   review; it is now ignored with a warning. A Gemini answer without candidates (blocked prompt, `promptFeedback` only)
   threw a NullPointerException; it is now an empty answer, which is asked again once.
+- A model chosen in the Review Agent chat (for example a Pro model for one question) stayed the model of every later
+  automatic review of the change. Automatic and deferred reviews now use `aiModelsDefault`; chat replies and requested
+  reviews keep the chosen model.
 - Every failed review said "Unable to connect to AI server", also when the plugin itself failed (an
   IllegalStateException or a NullPointerException while handling the answer). Such errors now say that the review
   failed because of an internal error of the plugin, and that the details are in the Gerrit log.
@@ -199,7 +202,8 @@ selection and repository-wide browsing are not available yet.
 
 ### Model Selection
 
-The sidebar allows users to select the AI provider and model used for the review.
+The sidebar allows users to select the AI provider and model used for the review. In this fork the selection applies
+to chat replies and requested reviews; automatic reviews keep `aiModelsDefault`.
 
 <kbd><img src="images/reviewai-sidebar-model_dropdown.png?raw=true" alt="ReviewAI model selection"></kbd>
 

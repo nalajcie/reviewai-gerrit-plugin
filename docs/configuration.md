@@ -484,6 +484,9 @@ repository is reviewed on its own, so the AI never sees the other half of such a
 - `aiModelsDefault`: Selects the default model by provider/model route, such as `OpenAI/gpt-5.4`. This model is used
   for automatic Patch Set reviews and as the initial Review Agent dropdown value when no model has been selected yet.
   If unset or not found in the expanded `aiModels` list, the first available provider/model route is used.
+  In this fork automatic reviews (of a new patch set, or deferred until a label is set) always use this model: a
+  model chosen in the Review Agent dropdown applies only to chat replies and to reviews requested with `/review` or
+  the panel.
 - `aiPricing`: Repeatable exact provider/model pricing override used by estimated-cost telemetry. See
   [AI Pricing Overrides](#ai-pricing-overrides).
 - `aiAgentModels`: Repeatable `ROLE=provider/model` assignment for review agents. Unassigned roles use the request's

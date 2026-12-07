@@ -170,6 +170,11 @@ public class EventHandlerTask implements Runnable {
     log.debug("Starting event processing for change ID: {}", change.getFullChangeId());
     sourceEventId = requestedSourceEventId;
     boolean preprocessed = preProcessEvent();
+    if (preprocessed && isAutomaticRequest()) {
+      // The model chosen in the Review Agent chat applies to the chat and to requested reviews,
+      // not to the automatic reviews of every later patch set.
+      config.ignoreSelectedAiModel();
+    }
     ReviewAgentEventRequestStatusUpdater.PendingRequest pendingRequest =
         reviewAgentRequestStatusUpdater.getPendingRequest(sourceEventId);
     AiRequestIntakeDecision decision =
@@ -237,6 +242,11 @@ public class EventHandlerTask implements Runnable {
   }
 
   private boolean isAutomaticRequest() {
+    return isAutomaticRequest(change, changeSetData);
+  }
+
+  /** A review of a new patch set or a deferred (label-triggered) review, not one asked for. */
+  static boolean isAutomaticRequest(GerritChange change, ChangeSetData changeSetData) {
     return change.getPatchSetEvent() instanceof PatchSetCreatedEvent
         || Boolean.TRUE.equals(changeSetData.getDeferredReview());
   }

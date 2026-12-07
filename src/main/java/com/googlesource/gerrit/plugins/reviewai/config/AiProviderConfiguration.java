@@ -207,7 +207,8 @@ final class AiProviderConfiguration {
     if (overrideRoute.isPresent()) {
       return overrideRoute.get();
     }
-    String selectedRoute = config.getString(SELECTED_AI_MODEL);
+    String selectedRoute =
+        config.isSelectedAiModelIgnored() ? "" : config.getString(SELECTED_AI_MODEL);
     if (!selectedRoute.isBlank()) {
       Optional<AiModelRoute> parsedRoute = AiModelRoute.parse(selectedRoute);
       if (parsedRoute.isPresent() && getAiModels().contains(parsedRoute.get().modelRoute())) {

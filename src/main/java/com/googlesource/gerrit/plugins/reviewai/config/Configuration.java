@@ -234,6 +234,8 @@ public class Configuration extends ConfigCore {
   private static final String KEY_GEMINI_THINKING_LEVEL = "geminiThinkingLevel";
   private final AiProviderConfiguration aiProviderConfiguration;
   private final ThreadLocal<AiModelRoute> aiModelRouteOverride = new ThreadLocal<>();
+  // Set for the configuration of an automatic review (see ignoreSelectedAiModel).
+  private volatile boolean selectedAiModelIgnored;
 
   public Configuration(
       OneOffRequestContext context,
@@ -366,6 +368,20 @@ public class Configuration extends ConfigCore {
         aiModelRouteOverride.set(previousRoute);
       }
     }
+  }
+
+  /**
+   * Makes this configuration ignore the model chosen in the Review Agent chat ({@code
+   * selectedAiModel} of the change's dynamic configuration). Automatic reviews call it: a model
+   * picked for one chat question must not stay the model of every later automatic review of the
+   * change. Chat replies and explicitly requested reviews keep the chosen model.
+   */
+  public void ignoreSelectedAiModel() {
+    selectedAiModelIgnored = true;
+  }
+
+  public boolean isSelectedAiModelIgnored() {
+    return selectedAiModelIgnored;
   }
 
   Optional<AiModelRoute> getAiModelRouteOverride() {
