@@ -1,0 +1,31 @@
+README.md
+  s_57a377e744b95c::t_61c394da7d860f 92-94
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainExecutor.java
+  s_57a377e744b95c::t_768be23acf7ab6 76-78,249-251,327-328,355-357,400-411,447-449
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainReviewFeedbackClassifier.java
+  s_57a377e744b95c::t_769eb4b02cc099 24,58,60,252-253,292-293,301-305,325-331
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/gemini/GeminiCachedTokens.java
+  s_57a377e744b95c::t_1b2c31d05b95d2 19,79-121,157
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainExecutorTest.java
+  s_57a377e744b95c::t_cf210ed2aa9b47 559-579,702-703,723-725
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainReviewFeedbackClassifierTest.java
+  s_57a377e744b95c::t_09837344fde421 1-100
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/gemini/GeminiCachedTokensTest.java
+  s_57a377e744b95c::t_3bab255f6970dc 20,23-25,54-101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f2a9b5759a585c8315d0e8a04a696cf4b17a53dc",
+  "prompts": {},
+  "sessions": {
+    "s_57a377e744b95c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c3832347-43c9-457a-9101-5e5c87df4111",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}

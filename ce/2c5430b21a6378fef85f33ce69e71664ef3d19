@@ -1,0 +1,35 @@
+README.md
+  s_57a377e744b95c::t_db32e75c88055d 38
+docs/configuration.md
+  s_57a377e744b95c::t_b9fd01ce0c3b40 517-518,521-526
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/ModelCompatibility.java
+  s_57a377e744b95c::t_9101af5aed710b 34-35,45-49,51-58,60-67
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/gemini/GeminiLangChainProvider.java
+  s_57a377e744b95c::t_a5517c97e8b944 51-61,99-116
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/AiProviderConfiguration.java
+  s_57a377e744b95c::t_e571fcf12e20a3 62-68
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/Configuration.java
+  s_57a377e744b95c::t_472433ca16f66a 31,234,249-255,688-705
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/ModelCompatibilityTest.java
+  s_57a377e744b95c::t_26dc72931c22a4 34-51
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/gemini/GeminiLangChainProviderTest.java
+  s_57a377e744b95c::t_cd2253f18967b6 97-149
+src/test/java/com/googlesource/gerrit/plugins/reviewai/config/GeminiConfigurationTest.java
+  s_57a377e744b95c::t_9ee38c6e650952 1-80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ce2c5430b21a6378fef85f33ce69e71664ef3d19",
+  "prompts": {},
+  "sessions": {
+    "s_57a377e744b95c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c3832347-43c9-457a-9101-5e5c87df4111",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}

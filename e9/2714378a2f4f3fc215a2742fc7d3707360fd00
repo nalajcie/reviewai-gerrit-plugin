@@ -1,0 +1,25 @@
+README.md
+  s_57a377e744b95c::t_bf3993b960f7c7 95-97
+src/main/java/com/googlesource/gerrit/plugins/reviewai/localization/SystemMessageFormatter.java
+  s_57a377e744b95c::t_59bbd555235cb1 43-73,117-149
+src/main/resources/localization/localTexts.properties
+  s_57a377e744b95c::t_cf7a0d459e6a4f 92
+src/test/java/com/googlesource/gerrit/plugins/reviewai/localization/SystemMessageFormatterTest.java
+  s_57a377e744b95c::t_a5f2daa19db1aa 97-151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e92714378a2f4f3fc215a2742fc7d3707360fd00",
+  "prompts": {},
+  "sessions": {
+    "s_57a377e744b95c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c3832347-43c9-457a-9101-5e5c87df4111",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
