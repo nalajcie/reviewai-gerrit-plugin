@@ -152,7 +152,7 @@ public final class GeminiCachedTokens {
     @Override
     public SuccessfulHttpResponse execute(HttpRequest request) {
       LAST_RESPONSE.remove();
-      SuccessfulHttpResponse response = delegate.execute(request);
+      SuccessfulHttpResponse response = delegate.execute(GeminiFunctionCallParts.repair(request));
       capture(response.body());
       return withCandidate(response);
     }
@@ -161,7 +161,7 @@ public final class GeminiCachedTokens {
     public void execute(
         HttpRequest request, ServerSentEventParser parser, ServerSentEventListener listener) {
       LAST_RESPONSE.remove();
-      delegate.execute(request, parser, listener);
+      delegate.execute(GeminiFunctionCallParts.repair(request), parser, listener);
     }
   }
 }

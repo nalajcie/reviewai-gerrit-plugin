@@ -166,12 +166,14 @@ class LangChainExecutor {
           iteration,
           maxToolResponseRounds,
           requests.size());
+      ToolExecutionRequest lastRequest = requests.get(requests.size() - 1);
       for (ToolExecutionRequest request : requests) {
         String output =
-            withToolBudgetNote(
-                executeToolRequest(request, change, changeSetData, wholeFileResults, iteration),
-                iteration,
-                maxToolResponseRounds);
+            executeToolRequest(request, change, changeSetData, wholeFileResults, iteration);
+        // The budget note goes once per round, after the last result, not after each of them
+        if (request == lastRequest) {
+          output = withToolBudgetNote(output, iteration, maxToolResponseRounds);
+        }
         log.debug(
             "Adding LangChain tool result for request id={}, name={}, outputLength={}",
             request.id(),

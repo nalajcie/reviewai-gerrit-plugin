@@ -17,6 +17,7 @@
 package com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.client.api;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -200,6 +201,30 @@ public class LangChainExecutorTest {
         toolResultText(model.requests.get(2).messages(), "call_2").contains("last tool round"));
     assertEquals(ToolChoice.AUTO, model.requests.get(3).toolChoice());
     assertTrue(toolResultText(model.requests.get(3).messages(), "call_3").startsWith("REJECTED"));
+  }
+
+  @Test
+  public void addsTheBudgetNoteOnceAfterTheLastResultOfARound() {
+    Configuration config = Mockito.mock(Configuration.class);
+    when(config.getAiMaxToolResponseRounds()).thenReturn(3);
+    GerritChange change = Mockito.mock(GerritChange.class);
+    when(change.getFullChangeId()).thenReturn("project~branch~change");
+    GitRepoFiles gitRepoFiles = Mockito.mock(GitRepoFiles.class);
+    when(gitRepoFiles.getPatchSetFileTree(config, change, null)).thenReturn(List.of());
+    RecordingChatModel model =
+        new RecordingChatModel(
+            AiMessage.from(List.of(toolRequest("call_1"), toolRequest("call_2"))),
+            AiMessage.from("done"));
+
+    AiMessage result =
+        new LangChainExecutor(
+                config, null, List.of(treeToolSpecification()), true, gitRepoFiles, null)
+            .execute(model, change, memory());
+
+    assertEquals("done", result.text());
+    List<ChatMessage> continuation = model.requests.get(1).messages();
+    assertFalse(toolResultText(continuation, "call_1").contains("ReviewAI tool budget"));
+    assertTrue(toolResultText(continuation, "call_2").contains("round 1 of 3 used, 2 left"));
   }
 
   @Test
@@ -675,8 +700,12 @@ public class LangChainExecutorTest {
     return messages.stream()
         .filter(ToolExecutionResultMessage.class::isInstance)
         .map(ToolExecutionResultMessage.class::cast)
-        // the executor appends the tool budget note to every tool output
-        .anyMatch(message -> id.equals(message.id()) && message.text().startsWith(output + "\n\n"));
+        // the executor appends the tool budget note to the last tool output of a round
+        .anyMatch(
+            message ->
+                id.equals(message.id())
+                    && (message.text().equals(output)
+                        || message.text().startsWith(output + "\n\n")));
   }
 
   private static boolean hasToolResult(List<ChatMessage> messages, String id) {

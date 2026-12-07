@@ -104,6 +104,11 @@ Fixes kept in this fork for now (fork-specific code paths or not yet proposed up
 - Every failed review said "Unable to connect to AI server", also when the plugin itself failed (an
   IllegalStateException or a NullPointerException while handling the answer). Such errors now say that the review
   failed because of an internal error of the plugin, and that the details are in the Gerrit log.
+- Reviews spent one tool round per lookup (each round resends the whole conversation). The review prompt now asks for
+  every lookup of a round as several tool calls in one reply, and the tool budget note follows only the last result of
+  a round. Gemini parallel calls are sent back in the documented shape: LangChain4j 1.13 put each function response in
+  its own user turn and joined the thought signatures of all calls into the first one; the Gemini HTTP client now sends
+  the responses of one round in one turn and each call with its own signature.
 
 Build (Maven, production variant; add `-Pdev` for the development variant):
 
