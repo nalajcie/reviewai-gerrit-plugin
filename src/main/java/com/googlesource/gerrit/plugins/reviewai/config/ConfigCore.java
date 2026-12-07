@@ -125,7 +125,12 @@ public abstract class ConfigCore {
         String getterName = PREFIX_GETTER + capitalizeFirstLetter(fieldValue);
         String configValue;
         try {
-          configValue = configClass.getDeclaredMethod(getterName).invoke(this).toString();
+          Object value = configClass.getDeclaredMethod(getterName).invoke(this);
+          // An optional setting is dumped as its value, or empty when unset
+          configValue =
+              value instanceof Optional<?> optional
+                  ? optional.map(Object::toString).orElse("")
+                  : value.toString();
         } catch (NoSuchMethodException e) {
           log.debug(
               "Config field `{}` lacking getter method `{}` is excluded from the dump",

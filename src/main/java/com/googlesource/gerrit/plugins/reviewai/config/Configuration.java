@@ -28,6 +28,7 @@ import com.googlesource.gerrit.plugins.reviewai.settings.AiProviderType;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -230,6 +231,7 @@ public class Configuration extends ConfigCore {
   private static final String KEY_ANTHROPIC_FALLBACK = "anthropicFallback";
   private static final String KEY_ANTHROPIC_THINK_FIRST = "anthropicThinkFirst";
   private static final String KEY_ANTHROPIC_RELEVANCE_THRESHOLD = "anthropicRelevanceThreshold";
+  private static final String KEY_GEMINI_THINKING_LEVEL = "geminiThinkingLevel";
   private final AiProviderConfiguration aiProviderConfiguration;
   private final ThreadLocal<AiModelRoute> aiModelRouteOverride = new ThreadLocal<>();
 
@@ -242,6 +244,13 @@ public class Configuration extends ConfigCore {
       Account.Id userId) {
     super(context, gerritApi, globalConfig, projectConfig, gerritUserEmail, userId);
     aiProviderConfiguration = new AiProviderConfiguration(this);
+  }
+
+  /** Gemini {@code thinking_level} values that every Gemini 3 and later model accepts. */
+  public enum GeminiThinkingLevel {
+    LOW,
+    MEDIUM,
+    HIGH
   }
 
   public enum AgentSpecializationLevel {
@@ -674,6 +683,24 @@ public class Configuration extends ConfigCore {
   /** Whether Claude's system prompt ends with Anthropic's line that asks it to think first. */
   public boolean getAnthropicThinkFirst() {
     return getBoolean(KEY_ANTHROPIC_THINK_FIRST, DEFAULT_ANTHROPIC_THINK_FIRST);
+  }
+
+  /**
+   * Gemini {@code thinking_level} of the review and chat models (Gemini 3 and later); empty, the
+   * default, leaves the model's own default. An unknown value is reported like other unknown enum
+   * settings and ignored.
+   */
+  public Optional<GeminiThinkingLevel> getGeminiThinkingLevel() {
+    String value = getString(KEY_GEMINI_THINKING_LEVEL, DEFAULT_EMPTY_SETTING).trim();
+    if (value.isEmpty()) {
+      return Optional.empty();
+    }
+    try {
+      return Optional.of(GeminiThinkingLevel.valueOf(value.toUpperCase(Locale.ROOT)));
+    } catch (IllegalArgumentException e) {
+      getUnknownEnumSettings().add(KEY_GEMINI_THINKING_LEVEL);
+      return Optional.empty();
+    }
   }
 
   public String getMockAiAddress() {

@@ -48,7 +48,17 @@ public class GeminiLangChainProvider implements ILangChainProvider {
       endpoint = GEMINI_DOMAIN;
     }
 
-    ChatModel model = modelBuilder(config, temperature).build();
+    GoogleAiGeminiChatModel.GoogleAiGeminiChatModelBuilder mainModelBuilder =
+        modelBuilder(config, temperature);
+    // The configured level applies to every request of the model, tool rounds included: Gemini's
+    // implicit cache is keyed on the thinking configuration, so changing it within a conversation
+    // would bill the whole prompt at the full input price again.
+    configuredThinkingLevel(config)
+        .ifPresent(
+            level ->
+                mainModelBuilder.thinkingConfig(
+                    GeminiThinkingConfig.builder().thinkingLevel(level).build()));
+    ChatModel model = mainModelBuilder.build();
     // Gemini 3 thinks at MEDIUM by default; asked for the final answer after its tool budget, it
     // spent 10k thinking tokens on another tool call. LOW is the lowest level all Gemini 3 models
     // accept (3.7/3.8 Flash reject MINIMAL).
@@ -86,7 +96,24 @@ public class GeminiLangChainProvider implements ILangChainProvider {
   }
 
   static boolean supportsThinkingLevel(String model) {
-    return model != null && model.startsWith("gemini-3");
+    return ModelCompatibility.supportsGeminiThinkingLevel(model);
+  }
+
+  /** {@code geminiThinkingLevel} for a model that takes a thinking level; empty otherwise. */
+  static Optional<GeminiThinkingConfig.GeminiThinkingLevel> configuredThinkingLevel(
+      Configuration config) {
+    Optional<Configuration.GeminiThinkingLevel> level = config.getGeminiThinkingLevel();
+    if (level == null || level.isEmpty()) {
+      return Optional.empty();
+    }
+    if (!supportsThinkingLevel(config.getAiModel())) {
+      log.debug(
+          "geminiThinkingLevel {} ignored: model {} takes no thinking level",
+          level.get(),
+          config.getAiModel());
+      return Optional.empty();
+    }
+    return Optional.of(GeminiThinkingConfig.GeminiThinkingLevel.valueOf(level.get().name()));
   }
 
   @Override

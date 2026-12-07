@@ -95,6 +95,59 @@ public class GeminiLangChainProviderTest {
   }
 
   @Test
+  public void appliesTheConfiguredThinkingLevelToTheReviewModelOfGemini4() throws Exception {
+    Configuration config = Mockito.mock(Configuration.class);
+    when(config.getAiDomain()).thenReturn(Configuration.GEMINI_DOMAIN);
+    when(config.getAiToken()).thenReturn("dummy-token");
+    when(config.getAiModel()).thenReturn("gemini-4-hydrogen");
+    when(config.getAiConnectionTimeout()).thenReturn(180);
+    when(config.getGeminiThinkingLevel())
+        .thenReturn(Optional.of(Configuration.GeminiThinkingLevel.HIGH));
+
+    LangChainProvider langChainProvider = provider.buildChatModel(config, 0.2);
+
+    GeminiThinkingConfig thinking =
+        (GeminiThinkingConfig) getField(langChainProvider.getModel(), "thinkingConfig");
+    assertTrue("high".equalsIgnoreCase(thinking.thinkingLevel()));
+    assertEquals(Boolean.TRUE, getModelField(langChainProvider, "returnThinking"));
+    assertEquals(Boolean.TRUE, getModelField(langChainProvider, "sendThinking"));
+    assertNull(langChainProvider.getModel().defaultRequestParameters().temperature());
+    GeminiThinkingConfig finalAnswerThinking =
+        (GeminiThinkingConfig) getField(langChainProvider.getFinalAnswerModel(), "thinkingConfig");
+    assertTrue("low".equalsIgnoreCase(finalAnswerThinking.thinkingLevel()));
+  }
+
+  @Test
+  public void leavesTheModelDefaultThinkingLevelWhenNoneIsConfigured() throws Exception {
+    Configuration config = Mockito.mock(Configuration.class);
+    when(config.getAiDomain()).thenReturn(Configuration.GEMINI_DOMAIN);
+    when(config.getAiToken()).thenReturn("dummy-token");
+    when(config.getAiModel()).thenReturn("gemini-4-neon");
+    when(config.getAiConnectionTimeout()).thenReturn(180);
+    when(config.getGeminiThinkingLevel()).thenReturn(Optional.empty());
+
+    LangChainProvider langChainProvider = provider.buildChatModel(config, 0.2);
+
+    assertNull(getField(langChainProvider.getModel(), "thinkingConfig"));
+    assertNotNull(langChainProvider.getFinalAnswerModel());
+  }
+
+  @Test
+  public void ignoresTheThinkingLevelBeforeGemini3() throws Exception {
+    Configuration config = Mockito.mock(Configuration.class);
+    when(config.getAiDomain()).thenReturn(Configuration.GEMINI_DOMAIN);
+    when(config.getAiToken()).thenReturn("dummy-token");
+    when(config.getAiModel()).thenReturn("gemini-2.5-flash");
+    when(config.getAiConnectionTimeout()).thenReturn(180);
+    when(config.getGeminiThinkingLevel())
+        .thenReturn(Optional.of(Configuration.GeminiThinkingLevel.HIGH));
+
+    LangChainProvider langChainProvider = provider.buildChatModel(config, 0.2);
+
+    assertNull(getField(langChainProvider.getModel(), "thinkingConfig"));
+  }
+
+  @Test
   public void sendsNoTemperatureToGemini3() {
     Configuration config = Mockito.mock(Configuration.class);
     when(config.getAiDomain()).thenReturn(Configuration.GEMINI_DOMAIN);

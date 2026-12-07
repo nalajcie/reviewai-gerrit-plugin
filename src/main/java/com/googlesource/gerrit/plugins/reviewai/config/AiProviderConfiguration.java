@@ -59,7 +59,13 @@ final class AiProviderConfiguration {
           "gpt-5.5",
           DEFAULT_OPENAI_AI_MODEL);
   static final List<String> DEFAULT_GEMINI_AI_MODELS =
-      List.of("gemini-3.1-pro", "gemini-3.1-flash", "gemini-2.5-pro", DEFAULT_GEMINI_AI_MODEL);
+      List.of(
+          "gemini-4-hydrogen",
+          "gemini-4-neon",
+          "gemini-3.1-pro",
+          "gemini-3.1-flash",
+          "gemini-2.5-pro",
+          DEFAULT_GEMINI_AI_MODEL);
   static final List<String> DEFAULT_DEEPSEEK_AI_MODELS =
       List.of("deepseek-v4-pro", DEFAULT_DEEPSEEK_AI_MODEL);
   static final List<String> DEFAULT_MOONSHOT_AI_MODELS =

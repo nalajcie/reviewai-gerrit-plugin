@@ -32,6 +32,24 @@ public class ModelCompatibilityTest {
   }
 
   @Test
+  public void gemini4TakesNoTemperatureAndAThinkingLevel() {
+    assertFalse(ModelCompatibility.supportsTemperature("gemini-4-hydrogen"));
+    assertFalse(ModelCompatibility.supportsTemperature("gemini-4-neon"));
+    assertTrue(ModelCompatibility.supportsGeminiThinkingLevel("gemini-4-hydrogen"));
+    assertTrue(ModelCompatibility.supportsGeminiThinkingLevel("gemini-4-neon"));
+    assertTrue(ModelCompatibility.supportsGeminiThinkingLevel("gemini-3.1-pro"));
+    assertTrue(ModelCompatibility.supportsGeminiThinkingLevel("gemini-12.0-pro"));
+  }
+
+  @Test
+  public void olderGeminiAndOtherModelsTakeNoThinkingLevel() {
+    assertFalse(ModelCompatibility.supportsGeminiThinkingLevel("gemini-2.5-flash"));
+    assertFalse(ModelCompatibility.supportsGeminiThinkingLevel("gpt-6-sol"));
+    assertFalse(ModelCompatibility.supportsGeminiThinkingLevel("gemini-pro"));
+    assertFalse(ModelCompatibility.supportsGeminiThinkingLevel(null));
+  }
+
+  @Test
   public void olderGeminiAndOtherModelsTakeTemperature() {
     assertTrue(ModelCompatibility.supportsTemperature("gemini-2.5-flash"));
     assertTrue(ModelCompatibility.supportsTemperature("gemini-1.5-pro"));

@@ -31,6 +31,8 @@ public final class ModelCompatibility {
   // Gemini 3 and later use fixed sampling (temperature, top_p and top_k have no effect since 3.6
   // Flash), and Google announced that upcoming models reject requests that set them.
   private static final int GEMINI_FIXED_SAMPLING_MAJOR_VERSION = 3;
+  // Gemini 3 replaced thinking_budget with thinking_level; Gemini 4 keeps it.
+  private static final int GEMINI_THINKING_LEVEL_MAJOR_VERSION = 3;
 
   private ModelCompatibility() {}
 
@@ -40,9 +42,28 @@ public final class ModelCompatibility {
             && !isGeminiWithFixedSampling(model));
   }
 
+  /** Whether a Gemini model takes {@code thinking_level} (Gemini 3 and later, e.g. 4 Hydrogen). */
+  public static boolean supportsGeminiThinkingLevel(String model) {
+    return geminiMajorVersion(model) >= GEMINI_THINKING_LEVEL_MAJOR_VERSION;
+  }
+
   private static boolean isGeminiWithFixedSampling(String model) {
+    return geminiMajorVersion(model) >= GEMINI_FIXED_SAMPLING_MAJOR_VERSION;
+  }
+
+  /** The major version of a {@code gemini-<major>...} model name, or -1 for other names. */
+  private static int geminiMajorVersion(String model) {
+    if (model == null) {
+      return -1;
+    }
     Matcher matcher = GEMINI_MAJOR_VERSION.matcher(model);
-    return matcher.find()
-        && Integer.parseInt(matcher.group(1)) >= GEMINI_FIXED_SAMPLING_MAJOR_VERSION;
+    if (!matcher.find()) {
+      return -1;
+    }
+    try {
+      return Integer.parseInt(matcher.group(1));
+    } catch (NumberFormatException e) {
+      return -1;
+    }
   }
 }
