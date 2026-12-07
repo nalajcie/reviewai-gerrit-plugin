@@ -1,0 +1,371 @@
+.gerrit/release_Jenkinsfile
+  s_57a377e744b95c::t_19df3db46e3a15 28-36
+BUILD
+  s_57a377e744b95c::t_e273feac0f86cb 21-22
+MODULE.bazel
+  s_57a377e744b95c::t_cc2b827f2f30b9 15-16
+README.md
+  s_57a377e744b95c::t_f65554765f5374 173-184
+docs/architecture/review-agents.md
+  s_57a377e744b95c::t_4a5a09c0c8990d 14-25
+docs/configuration.md
+  s_57a377e744b95c::t_d7e8086a050b38 499-502,749-753
+docs/development.md
+  s_57a377e744b95c::t_0b0593c6302eb3 59-68
+docs/telemetry.md
+  s_57a377e744b95c::t_e15904f782af89 246-247,250-251
+package.json
+  s_57a377e744b95c::t_af702dd7610154 6-8,11-12
+pom.xml
+  s_57a377e744b95c::t_838c1dc1289502 232,357-366
+src/dev/test/java/com/googlesource/gerrit/plugins/reviewai/web/AiReviewMessageTest.java
+  s_57a377e744b95c::t_93c01df5dc79a2 33,48,86,177-191,199-263,611,638-676,736
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritCodeContext.java
+  s_57a377e744b95c::t_fdffa46141897f 1-158
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/code/context/CodeContextPolicyNone.java
+  s_57a377e744b95c::t_362e362fd2a8a0 21,39
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/code/context/CodeContextPolicyOnDemand.java
+  s_57a377e744b95c::t_34c47bd3d3e251 21,39
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiComment.java
+  s_57a377e744b95c::t_1ba776d444f19e 19,22-23,29-31,39,41,43-44,47,63-79
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiDataPromptBase.java
+  s_57a377e744b95c::t_e7f201f9152ad3 19,51,57
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiDataPromptRequests.java
+  s_57a377e744b95c::t_ecad36e0e5fed7 21,40,43
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiDataPromptReview.java
+  s_57a377e744b95c::t_139958dbd46594 19,36,39
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiHistory.java
+  s_57a377e744b95c::t_07bdbbff0a4a0c 19,59,62
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiPrompt.java
+  s_57a377e744b95c::t_39ca28c437a164 21,32,61,74-75,78,81-95,104,108,112,116,120,124,128,132,136,140,144,148
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiPromptBase.java
+  s_57a377e744b95c::t_3e684bc725ced7 22,55-56,63,67,71,75,79,83-84,88,92
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiPromptFactory.java
+  s_57a377e744b95c::t_52e96d27426db7 149-150,153
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiPromptRequests.java
+  s_57a377e744b95c::t_eeddcf39aadd8e 22,40,53,55,57,75-76,78,107,110,116-120,141,144,158-160,162
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiPromptSuggest.java
+  s_57a377e744b95c::t_c627cf90802b73 23,34,54-55,57-58,64,67,74-75,80-81,86
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiPromptSuggestRequest.java
+  s_57a377e744b95c::t_bb128e176c5bfc 19,23,29-31,36,43,46
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/ReferencedAiDataPromptRequests.java
+  s_57a377e744b95c::t_8dccec6ca92073 19,37,40
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level0/singleagent/AiPromptReview.java
+  s_57a377e744b95c::t_496a42915d94ac 27,62,78,81,84-85,88-89,91,94,98,110,130,148,150-152,157-169,172,183,209-210,234,253-254,271
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level1/AiPromptReviewReiterated.java
+  s_57a377e744b95c::t_b091e0dcb68257 46-48
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level1/commitmessage/AiPromptReviewCommitMessage.java
+  s_57a377e744b95c::t_28787ce6b6c50c 23,45-63,68,72,74-76,78-80,89-92,94-95,97,100,103-105,107
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level1/router/AiPromptReviewAgentRouter.java
+  s_57a377e744b95c::t_11a3a057c5303c 20,24,31,36-37
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level1/router/AiPromptRoutedReviewAgentRequest.java
+  s_57a377e744b95c::t_a2b93ef69b5147 21,44-45
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level2/AiPromptSpecializedConflictResolution.java
+  s_57a377e744b95c::t_ed103c9636083d 31
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level2/AiPromptSpecializedConsolidation.java
+  s_57a377e744b95c::t_441a316dbad3a7 31
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level2/AiPromptSpecializedHistoricalRepetition.java
+  s_57a377e744b95c::t_f3ad363ab027d8 31
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level2/AiPromptSpecializedReviewAgent.java
+  s_57a377e744b95c::t_5d7af69247d2df 23,31,48,52-53,58,61,63,67,69,77,80,82,88-90,93,95,99,101,112-113,123-128,136
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level2/AiPromptSpecializedReviewCollector.java
+  s_57a377e744b95c::t_eb0372b2d9f8eb 23,31-32,38,40,47,49-50,54-56,58-60,62-64,66-68
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level2/AiPromptSpecializedReviewTriage.java
+  s_57a377e744b95c::t_aefd066bff9d6a 23,31,39,45,48-50,53,58-59,65
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level2/AiPromptSpecializedVerification.java
+  s_57a377e744b95c::t_035ef3221d2809 31,36
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level2/SpecializedReviewAgentDefinitions.java
+  s_57a377e744b95c::t_15970a2e062a2d 21-22,33,53-63
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/concerns/AiPromptConcernReview.java
+  s_57a377e744b95c::t_41e31b8afddffa 25,36,39,51-52,61-62,66-69,76
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/concerns/AiPromptNewIssueFinder.java
+  s_57a377e744b95c::t_c8c7db24e236f5 28,38,54,62-63,69
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/feedback/AiPromptReviewFeedbackClassification.java
+  s_57a377e744b95c::t_6ea28f6a2fcbd9 24,32-33,44,49,51-52,59
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/skills/ReviewAgentSkills.java
+  s_57a377e744b95c::t_1ab33056edd898 1-117
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainClient.java
+  s_57a377e744b95c::t_bbe2b2e6443f30 55,696-697,989-990
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level1/LangChainMultiAgentReviewClient.java
+  s_57a377e744b95c::t_ea5119aa858c4b 557-558
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level2/LangChainSpecializedAgentReviewClient.java
+  s_57a377e744b95c::t_30365ca6a34bc4 846-847
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/OpenAiCompatibleLangChainProvider.java
+  s_57a377e744b95c::t_0a0bf8b2604031 53-55,57
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/openai/OpenAiLangChainProvider.java
+  s_57a377e744b95c::t_969812fa2c7c84 21,25,30-38,54-57,79-83
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/openai/OpenAiResponsesChatModel.java
+  s_57a377e744b95c::t_a06e0b1fd8d16c 30,442-457
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/AiProviderConfiguration.java
+  s_57a377e744b95c::t_ea0f4a42483509 54-55
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/Configuration.java
+  s_57a377e744b95c::t_6b5de33b258da2 26,370,382-383,385
+src/main/java/com/googlesource/gerrit/plugins/reviewai/data/PluginDataHandler.java
+  s_57a377e744b95c::t_95265becd35de7 36,103-154
+src/main/java/com/googlesource/gerrit/plugins/reviewai/data/ReviewAgentRequestStatusStore.java
+  s_57a377e744b95c::t_298a23f8666968 19-20,27,59-73,86-94,105-123,130-131,155-157,205-214,216-229,233-246
+src/main/java/com/googlesource/gerrit/plugins/reviewai/listener/EventHandlerTypePatchSetReview.java
+  s_57a377e744b95c::t_2a115be64a4ac7 157-163
+src/main/java/com/googlesource/gerrit/plugins/reviewai/listener/ReviewAgentEventRequestStatusUpdater.java
+  s_57a377e744b95c::t_fb129b58ba7d35 71,165-167
+src/main/java/com/googlesource/gerrit/plugins/reviewai/review/PatchSetReviewConversationRecorder.java
+  s_57a377e744b95c::t_28988dfef59599 19-20,48-55,110-114,127,138
+src/main/java/com/googlesource/gerrit/plugins/reviewai/web/AiReviewMessage.java
+  s_57a377e744b95c::t_9db5d913e851f1 38,144-153,196,208-211,213-214,218-219,221,223,232-236
+src/main/java/com/googlesource/gerrit/plugins/reviewai/web/ReviewAgentGerritMessageIdFinder.java
+  s_57a377e744b95c::t_ba6524452de59d 30-31,37,49,53-54,68
+src/main/resources/config/aiPricing.json
+  s_57a377e744b95c::t_59d24e05300db1 4,13-38
+src/main/resources/skills/code-quality/SKILL.md
+  s_57a377e744b95c::t_98182e920fdd02 1-6
+src/main/resources/skills/code-review/SKILL.md
+  s_57a377e744b95c::t_0df1364ff980d6 1-81
+src/main/resources/skills/code-review/assets/response-example.md
+  s_57a377e744b95c::t_88217245301e88 1-2
+src/main/resources/skills/commit-message-review/SKILL.md
+  s_57a377e744b95c::t_6e93b381b7a403 1-51
+src/main/resources/skills/commit-message-review/assets/request.md
+  s_57a377e744b95c::t_a06f8e823b13f1 1
+src/main/resources/skills/commit-message-review/assets/response-example.md
+  s_57a377e744b95c::t_abed199e5011ad 1-2
+src/main/resources/skills/concern-review/SKILL.md
+  s_57a377e744b95c::t_f6a058c688f10c 1-24
+src/main/resources/skills/concern-review/assets/request.md
+  s_57a377e744b95c::t_6e8f49fc4a54ce 1-5
+src/main/resources/skills/correctness/SKILL.md
+  s_57a377e744b95c::t_63f5f7a064fc64 1-6
+src/main/resources/skills/documentation/SKILL.md
+  s_57a377e744b95c::t_4993625c7191ba 1-6
+src/main/resources/skills/new-issue-finder/SKILL.md
+  s_57a377e744b95c::t_afcc0d38afe22b 1-16
+src/main/resources/skills/new-issue-finder/assets/request.md
+  s_57a377e744b95c::t_5d0d5ca0e1ffbb 1-5
+src/main/resources/skills/review-chat/SKILL.md
+  s_57a377e744b95c::t_170a8ca0f58d9b 1-40
+src/main/resources/skills/review-chat/assets/response-example.md
+  s_57a377e744b95c::t_0aba888aafc5cf 1-2
+src/main/resources/skills/review-common/SKILL.md
+  s_57a377e744b95c::t_d828f31cef109a 1-109
+src/main/resources/skills/review-common/assets/request.md
+  s_57a377e744b95c::t_92878a972c8b58 1
+src/main/resources/skills/review-common/assets/response-format.md
+  s_57a377e744b95c::t_cabde0d9b4be80 1-6
+src/main/resources/skills/review-conflict-resolution/SKILL.md
+  s_57a377e744b95c::t_5dbac785466a6b 1-20
+src/main/resources/skills/review-conflict-resolution/assets/request.md
+  s_57a377e744b95c::t_2a454207a1f472 1-2
+src/main/resources/skills/review-consolidation/SKILL.md
+  s_57a377e744b95c::t_668d8aef3ca028 1-20
+src/main/resources/skills/review-consolidation/assets/request.md
+  s_57a377e744b95c::t_a0be7fac5ce952 1-2
+src/main/resources/skills/review-feedback/SKILL.md
+  s_57a377e744b95c::t_0ce79272a503be 1-20
+src/main/resources/skills/review-feedback/assets/request.md
+  s_57a377e744b95c::t_eceb6ed29d0c19 1-5
+src/main/resources/skills/review-follow-up/SKILL.md
+  s_57a377e744b95c::t_9c3acdde4eebeb 1-12
+src/main/resources/skills/review-historical-repetition/SKILL.md
+  s_57a377e744b95c::t_38d8c5e319711f 1-20
+src/main/resources/skills/review-historical-repetition/assets/request.md
+  s_57a377e744b95c::t_2f71cca1c8131c 1-2
+src/main/resources/skills/review-routing/SKILL.md
+  s_57a377e744b95c::t_a0a97135de651c 1-12
+src/main/resources/skills/review-routing/assets/request.md
+  s_57a377e744b95c::t_5403a9e2635573 1-6
+src/main/resources/skills/review-suggestions/SKILL.md
+  s_57a377e744b95c::t_3b75d8caaf204a 1-34
+src/main/resources/skills/review-suggestions/assets/existing-context-request.md
+  s_57a377e744b95c::t_a420315a301b80 1-3
+src/main/resources/skills/review-suggestions/assets/request.md
+  s_57a377e744b95c::t_de2fe9d55a56e4 1-2
+src/main/resources/skills/review-suggestions/assets/review-replies-request.md
+  s_57a377e744b95c::t_4e01572336f886 1-4
+src/main/resources/skills/review-triage/SKILL.md
+  s_57a377e744b95c::t_ec4a13b77d9605 1-24
+src/main/resources/skills/review-triage/assets/request.md
+  s_57a377e744b95c::t_b66749f5ab3e81 1
+src/main/resources/skills/review-triage/assets/response-example.md
+  s_57a377e744b95c::t_891dd745b74f36 1-2
+src/main/resources/skills/review-verification/SKILL.md
+  s_57a377e744b95c::t_ef598de63a4979 1-20
+src/main/resources/skills/review-verification/assets/request.md
+  s_57a377e744b95c::t_9e8acb2c4c689c 1-2
+src/main/resources/skills/security/SKILL.md
+  s_57a377e744b95c::t_ce62d871a14c49 1-6
+src/main/resources/skills/specialist-boundaries/SKILL.md
+  s_57a377e744b95c::t_ea80b2b28beecf 1-36
+src/main/resources/skills/specialist-boundaries/assets/field-definitions.md
+  s_57a377e744b95c::t_ebe2dc60379838 1
+src/main/resources/skills/specialist-boundaries/assets/request.md
+  s_57a377e744b95c::t_fb6b5e11850517 1
+src/main/resources/skills/specialist-boundaries/assets/response-example.md
+  s_57a377e744b95c::t_e0b4719750cbda 1-2
+src/main/resources/skills/specialized-reviewers.json
+  s_57a377e744b95c::t_e5956ef2ba798a 1-7
+src/main/resources/skills/testability/SKILL.md
+  s_57a377e744b95c::t_9e4a0cf62db214 1-6
+src/main/resources/static/init.js
+  s_57a377e744b95c::t_a2845052f8fe00 49,74,76-84
+src/main/resources/static/reviewai/api.js
+  s_57a377e744b95c::t_0e2a1ab71eb20f 11,18-19
+src/main/resources/static/reviewai/reviewAgent/reviewAgent.js
+  s_57a377e744b95c::t_d9ee6fdc24369c 6,10-13,23-26,33-39,41-61,75-76,78,112,121-122,129-141,209-219,309,315-316,352,362
+src/main/resources/static/reviewai/reviewAgent/reviewAgentCodeContext.js
+  s_57a377e744b95c::t_91d3a682c7759b 1-345
+src/main/resources/static/reviewai/reviewAgent/reviewAgentConversationTurns.js
+  s_57a377e744b95c::t_ce5ce54d7b466a 10-12,15-29,31-32,35
+src/test/java/com/googlesource/gerrit/plugins/reviewai/PluginDataTest.java
+  s_57a377e744b95c::t_51f1e849dd907e 22,27,29-32,250,276-328
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/gerrit/GerritCodeContextTest.java
+  s_57a377e744b95c::t_91540f9cf03ad9 1-217
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiHistoryTest.java
+  s_57a377e744b95c::t_4ad6fba2034071 28,89,133,154,176,203,234
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiPromptFactoryTest.java
+  s_57a377e744b95c::t_c91d0c54dadd6d 21,39,51,86,153,172,191,193,212,214,236,247-248,365,424,612,614,634,636,794-797,826,829,848,851,870,873,891,895-905,909,914,917-918,922-941
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiPromptSuggestRequestTest.java
+  s_57a377e744b95c::t_8c3f9c10d4ff73 19,21,23,25,30,32,36,38,42-65
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/GerritUiPromptRule.java
+  s_57a377e744b95c::t_176aeb225aeb08 1-61
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/ReviewAgentPromptMigrationTest.java
+  s_57a377e744b95c::t_eb1d1dd04ce902 1-131
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/ReviewFollowUpSkillsTest.java
+  s_57a377e744b95c::t_93e087664a4395 1-102
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/ReviewOrchestrationPromptMigrationTest.java
+  s_57a377e744b95c::t_0020599591c722 1-165
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/SharedPromptMigrationTest.java
+  s_57a377e744b95c::t_d272cab75f4dcb 1-132
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level0/singleagent/AiPromptReviewSkillTest.java
+  s_57a377e744b95c::t_cc9867cf25a86b 1-138
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/concerns/AiPromptConcernReviewTest.java
+  s_57a377e744b95c::t_e330dcbbb245c4 1-58
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/skills/ReviewAgentSkillsJarTest.java
+  s_57a377e744b95c::t_fba3ad0d430885 1-83
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/skills/ReviewAgentSkillsTest.java
+  s_57a377e744b95c::t_d277693b716ae4 1-180
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/LangChainClientTest.java
+  s_57a377e744b95c::t_c2146b32ed65db 34,48,51,91-140,427,440,453,464,472-488,1182-1185,1198-1202,1240-1244
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/agents/level2/LangChainSpecializedAgentReviewClientTest.java
+  s_57a377e744b95c::t_eec9dbd478175f 642
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/openai/OpenAiLangChainProviderTest.java
+  s_57a377e744b95c::t_55a6bb5d7dd0be 37,45-46,49,55-56,59-60,71-154,158,194,216-242,283,309,378,409,504,509-512
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/openai/OpenAiLangChainReviewTestBase.java
+  s_57a377e744b95c::t_e9bab2c838c6a4 39,47,49,62,70-71,83-99
+src/test/java/com/googlesource/gerrit/plugins/reviewai/listener/EventHandlerTypePatchSetReviewTest.java
+  s_57a377e744b95c::t_0537624b330b78 20-21,24,26,29-30,161-169,187-188,212-272,291,315
+src/test/java/com/googlesource/gerrit/plugins/reviewai/listener/ReviewAgentEventRequestStatusUpdaterTest.java
+  s_57a377e744b95c::t_eeae645f18c382 1-131
+src/test/java/com/googlesource/gerrit/plugins/reviewai/metrics/cost/AiCostCalculatorTest.java
+  s_57a377e744b95c::t_f3d51d22debfdb 33,36,41,44,64,67,70,74-87,138-139
+src/test/java/com/googlesource/gerrit/plugins/reviewai/review/PatchSetReviewConversationRecorderTest.java
+  s_57a377e744b95c::t_d5cc2af6d118c2 29,34,49,52-59,94-95,99-144
+src/test/js/reviewAgentCodeContext.browser.test.cjs
+  s_57a377e744b95c::t_ce923915bc7c31 1-198
+src/test/js/reviewAgentCodeContext.test.cjs
+  s_57a377e744b95c::t_7a2373b2c12649 1-272
+src/test/js/reviewAgentResponse.test.cjs
+  s_57a377e744b95c::t_05f823b4784ea6 1-138
+src/test/resources/__files/commands/dumpConfig.txt
+  s_57a377e744b95c::t_a24b9e076d99f3 15,21
+src/test/resources/__files/langchain/openAiChatCompletionsSuccess.json
+  s_57a377e744b95c::t_04dac4fe76caad 2-20
+src/test/resources/__files/langchain/openAiResponsesUsageWithoutInputTokens.json
+  s_57a377e744b95c::t_eb19e80187e7e6 1-26
+src/test/resources/__files/reviewagent/code-context.json
+  s_57a377e744b95c::t_8488ba4e2d7517 1-6
+src/test/resources/__files/reviewagent/context-picker-files.json
+  s_57a377e744b95c::t_6ee40484133cdd 2-8
+src/test/resources/__files/reviewagent/context-picker-versions.json
+  s_57a377e744b95c::t_a5f5838cde213e 1-21
+src/test/resources/__files/reviewagent/context-picker.html
+  s_57a377e744b95c::t_d919609b62a836 1-121
+src/test/resources/__files/reviewagent/sidebar-request.json
+  s_57a377e744b95c::t_f003e8806a58c2 1-9
+src/test/resources/__files/skills/concern-review/input.json
+  s_57a377e744b95c::t_656dedecf51cca 2-19
+src/test/resources/__files/skills/concern-review/request.md
+  s_57a377e744b95c::t_b370d3b696751e 1-5
+src/test/resources/__files/skills/concern-review/system.md
+  s_57a377e744b95c::t_e0b1ff5dee680e 1-15
+src/test/resources/__files/skills/follow-up/context.json
+  s_57a377e744b95c::t_5a1c08afd16612 1-32
+src/test/resources/__files/skills/gerritPrompts.ts
+  s_57a377e744b95c::t_781ded05701367 1-66
+src/test/resources/__files/skills/new-issue-finder/request.md
+  s_57a377e744b95c::t_48475cf2d0474a 1-5
+src/test/resources/__files/skills/new-issue-finder/system.md
+  s_57a377e744b95c::t_95a0bef1e7b336 1-86
+src/test/resources/__files/skills/orchestration/commit-message-follow-up.json
+  s_57a377e744b95c::t_e82f8eda0de261 2-3
+src/test/resources/__files/skills/orchestration/commit-message-specialist.json
+  s_57a377e744b95c::t_79ce5f219904a4 1-4
+src/test/resources/__files/skills/orchestration/conflict-resolution.json
+  s_57a377e744b95c::t_cc770f83c31ac0 1-4
+src/test/resources/__files/skills/orchestration/consolidation.json
+  s_57a377e744b95c::t_63bd45fa9a985c 1-4
+src/test/resources/__files/skills/orchestration/historical-repetition.json
+  s_57a377e744b95c::t_70d5341a566b6c 1-4
+src/test/resources/__files/skills/orchestration/patchset-follow-up.json
+  s_57a377e744b95c::t_d19459e8a16c93 2-3
+src/test/resources/__files/skills/orchestration/retry-request.txt
+  s_57a377e744b95c::t_dd7875cda424b0 1-10
+src/test/resources/__files/skills/orchestration/router.json
+  s_57a377e744b95c::t_701ed6d1495799 2-4
+src/test/resources/__files/skills/orchestration/specialist.json
+  s_57a377e744b95c::t_a3721dba4d1f04 1-4
+src/test/resources/__files/skills/orchestration/triage.json
+  s_57a377e744b95c::t_35629910cb73d8 1-4
+src/test/resources/__files/skills/orchestration/verification.json
+  s_57a377e744b95c::t_a886bea7d450a6 2-3
+src/test/resources/__files/skills/review-feedback/request.md
+  s_57a377e744b95c::t_108a36c09f82e8 1-5
+src/test/resources/__files/skills/review-feedback/system.md
+  s_57a377e744b95c::t_2f5a99c3e2a5f2 1-19
+src/test/resources/__files/skills/review/commit-message.json
+  s_57a377e744b95c::t_aa3daaf0857502 1-5
+src/test/resources/__files/skills/review/patchset.json
+  s_57a377e744b95c::t_1b6bd5d224def5 1-5
+src/test/resources/__files/skills/review/single-agent.json
+  s_57a377e744b95c::t_75331d966447d0 1-5
+src/test/resources/__files/skills/reviewGuidelines.txt
+  s_57a377e744b95c::t_34515723c20a6b 1-11
+src/test/resources/__files/skills/reviewPipelineSections.json
+  s_57a377e744b95c::t_acf19359e64988 2-30
+src/test/resources/__files/skills/reviewSpecialists.json
+  s_57a377e744b95c::t_dee7831f466c0a 1-27
+src/test/resources/__files/skills/sectionBody.md
+  s_57a377e744b95c::t_239badf0604005 1-20
+src/test/resources/__files/skills/sectionTask.md
+  s_57a377e744b95c::t_a872db428f4831 1
+src/test/resources/__files/skills/shared/chat.json
+  s_57a377e744b95c::t_e5038ccbc5f2ff 1-5
+src/test/resources/__files/skills/shared/combined-suggestions.json
+  s_57a377e744b95c::t_8a601446899033 1-5
+src/test/resources/__files/skills/shared/commit-message-suggestions.json
+  s_57a377e744b95c::t_ddcb64c829098f 1-5
+src/test/resources/__files/skills/shared/moderator-chat.json
+  s_57a377e744b95c::t_16bd78d47f0acb 1-5
+src/test/resources/__files/skills/shared/patchset-suggestions.json
+  s_57a377e744b95c::t_ad40a80cab08a6 1-5
+src/test/resources/__files/skills/shared/reply-fields.json
+  s_57a377e744b95c::t_a1768d280939eb 1-13
+src/test/resources/__files/skills/shared/suggest-requests.json
+  s_57a377e744b95c::t_e8a21f34d1b23c 1-6
+src/test/resources/skills/section-parsing/SKILL.md
+  s_57a377e744b95c::t_3ab87cec9f43e4 1-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "dcc04df907635c2921b329aa3c5c6c8b04a14619",
+  "prompts": {},
+  "sessions": {
+    "s_57a377e744b95c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c3832347-43c9-457a-9101-5e5c87df4111",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
