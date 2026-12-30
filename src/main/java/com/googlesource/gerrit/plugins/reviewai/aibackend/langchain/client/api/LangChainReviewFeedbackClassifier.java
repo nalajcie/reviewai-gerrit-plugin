@@ -44,6 +44,7 @@ import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.review.Re
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.review.ReviewFeedbackClassificationResult.ReviewControlOperation;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.review.ReviewFeedbackMemory;
 import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
+import com.googlesource.gerrit.plugins.reviewai.config.Configuration.AgentSpecializationLevel;
 import com.googlesource.gerrit.plugins.reviewai.localization.Localizer;
 import com.googlesource.gerrit.plugins.reviewai.metrics.cost.AiCostTracker;
 import com.googlesource.gerrit.plugins.reviewai.settings.Settings;
@@ -65,6 +66,7 @@ final class LangChainReviewFeedbackClassifier {
   private final ResponseFormat responseFormat;
   private final LangChainExecutor executor;
   private final Localizer localizer;
+  private final boolean specializedAgents;
 
   LangChainReviewFeedbackClassifier(
       Configuration config,
@@ -72,6 +74,9 @@ final class LangChainReviewFeedbackClassifier {
       Localizer localizer,
       Function<ResponseFormat, ResponseFormat> providerResponseFormat) {
     this.localizer = localizer;
+    specializedAgents =
+        config != null
+            && config.getAgentSpecializationLevel() == AgentSpecializationLevel.SPECIALIZED_AGENTS;
     responseFormat =
         new LangChainStructuredResponseFactory(RESPONSE_SCHEMA_RESOURCE)
             .loadStructuredResponseFormat();
@@ -93,7 +98,10 @@ final class LangChainReviewFeedbackClassifier {
       RequestExecutor requestExecutor)
       throws Exception {
     ReviewFeedbackClassificationInput input = buildInput(changeSetData, clientData, currentMemory);
-    if (input.getComments().isEmpty() && !hasConditionLabels(changeSetData)) {
+    // Without comments, the request only recomputes which specialized agents the condition labels
+    // exclude; the other agent levels have none.
+    if (input.getComments().isEmpty()
+        && (!hasConditionLabels(changeSetData) || !specializedAgents)) {
       return input.getCurrentMemory();
     }
 

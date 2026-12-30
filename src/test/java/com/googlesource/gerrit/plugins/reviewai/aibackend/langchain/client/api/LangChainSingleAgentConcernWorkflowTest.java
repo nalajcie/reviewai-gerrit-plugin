@@ -291,7 +291,7 @@ public class LangChainSingleAgentConcernWorkflowTest {
   }
 
   @Test
-  public void level0ClassifiesConditionLabelsWithoutComments() throws Exception {
+  public void conditionLabelsAloneNeedNoClassifierWithoutSpecializedAgents() throws Exception {
     TestClient client = new TestClient();
     ChangeSetData data = new ChangeSetData(1);
     data.setPreviousReviewConcernLedger(previousLedger());
@@ -302,17 +302,8 @@ public class LangChainSingleAgentConcernWorkflowTest {
     client.ask(data, change(false), readTestResource(FULL_PATCH));
 
     assertEquals(
-        List.of(
-            ReviewAssistantStage.CLASSIFY_REVIEW_FEEDBACK,
-            ReviewAssistantStage.REVIEW_CONCERNS,
-            ReviewAssistantStage.FIND_NEW_ISSUES),
+        List.of(ReviewAssistantStage.REVIEW_CONCERNS, ReviewAssistantStage.FIND_NEW_ISSUES),
         client.stages);
-    assertTrue(client.feedbackData.getReviewFeedbackClassificationInput().getComments().isEmpty());
-    assertEquals(
-        Set.of("CORRECTNESS"), data.getReviewFeedbackMemory().getDisabledSpecializedAgents());
-    assertEquals(
-        Set.of("CORRECTNESS"),
-        data.getReviewFeedbackMemory().getConditionLabelDisabledSpecializedAgents());
   }
 
   @Test
