@@ -23,6 +23,18 @@
     "expectedShortText": "Gemini (gemini-2.5-flash)",
     "expectedFullText": "Gemini (gemini-2.5-flash)"
   },
+  "smallAgentsOnly": {
+    "models": ["Gemini/gemini-2.5-flash", "Anthropic/claude-haiku-5-5", "OpenAI/gpt-4.1"],
+    "selectedModel": "Gemini/gemini-2.5-flash",
+    "agentModels": {
+      "COMMIT_MESSAGE": "Anthropic/claude-haiku-5-5",
+      "FEEDBACK_CLASSIFIER": "REQUEST"
+    },
+    "customizedModels": null,
+    "expectedDefaultModel": "Gemini/gemini-2.5-flash",
+    "expectedShortText": "Gemini (gemini-2.5-flash)",
+    "expectedFullText": "Gemini (gemini-2.5-flash)"
+  },
   "hiddenMockAssignment": {
     "models": ["OpenAI/gpt-4.1"],
     "selectedModel": "OpenAI/mock-ai",

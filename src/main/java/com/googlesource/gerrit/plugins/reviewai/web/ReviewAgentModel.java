@@ -27,10 +27,16 @@ import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
 import com.googlesource.gerrit.plugins.reviewai.permissions.AiAction;
 import com.googlesource.gerrit.plugins.reviewai.permissions.AiRolePolicy;
 import com.googlesource.gerrit.plugins.reviewai.permissions.AiRoleResolver;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class ReviewAgentModel implements RestReadView<ChangeResource> {
+  /** Agents whose assigned model does not replace the model that reviews the code. */
+  private static final Set<AiAgentRole> SMALL_AGENTS =
+      EnumSet.of(AiAgentRole.COMMIT_MESSAGE, AiAgentRole.FEEDBACK_CLASSIFIER, AiAgentRole.ROUTER);
+
   private final ConfigCreator configCreator;
   private final AiReviewPermission aiReviewPermission;
   private final AiRoleResolver roleResolver;
@@ -76,7 +82,8 @@ public class ReviewAgentModel implements RestReadView<ChangeResource> {
 
   private List<Model> getCustomizedModels(Configuration config, List<String> models) {
     Map<AiAgentRole, String> assignments = config.getAiAgentModels();
-    if (assignments.isEmpty()) {
+    // The code reviewer still uses the model chosen in the panel, so the choice stays available.
+    if (SMALL_AGENTS.containsAll(assignments.keySet())) {
       return null;
     }
     return models.stream()
@@ -103,7 +110,8 @@ public class ReviewAgentModel implements RestReadView<ChangeResource> {
   public static class Output {
     public final List<Model> models;
     public final String defaultModelId;
-    // Null means no agent assignments; an empty list still selects the single-entry menu.
+    // Null means no agent assignments, or only of the small agents; an empty list still selects the
+    // single-entry menu.
     public final List<Model> customizedModels;
     public final String agentModelsError;
     public final Boolean canAiReview;
