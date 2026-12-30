@@ -1,0 +1,21 @@
+README.md
+  s_6f94c9c56be1af::t_30abd0fa561ff7 22-25,42
+docs/configuration.md
+  s_6f94c9c56be1af::t_efa28ba8872022 351,380-382,560-562,599-601,761-765
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "60c183cc3a6d07ac3577d13a07030e21cfeb7407",
+  "prompts": {},
+  "sessions": {
+    "s_6f94c9c56be1af": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2d4740cb-eaf3-4441-ad54-e86ffc8868d8",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
