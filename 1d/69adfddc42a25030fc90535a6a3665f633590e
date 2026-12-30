@@ -1,0 +1,37 @@
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/git/GitRepoFiles.java
+  s_6f94c9c56be1af::t_4d1e0e5bfa5feb 206,211-216,220-223,226-236,239-242,246-247,249-254,256-263,265,268-297,300-358,360-367,386-391,405,413
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/code/context/ondemand/OnDemandCodeContextTools.java
+  s_6f94c9c56be1af::t_0deff3859903c5 24,39,44-45,89-115,215-218,220-229,368-532,600-617,619-623,635-655,659-665,667-673
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/code/context/ondemand/WholeFileResults.java
+  s_6f94c9c56be1af::t_7602e8ba6e2987 19,49-54,72-75,79,85-88
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainClient.java
+  s_6f94c9c56be1af::t_3e4df3efd71443 1023
+src/main/resources/config/getContentTool.json
+  s_6f94c9c56be1af::t_b9194fa8268c21 4,9-31,35
+src/main/resources/config/grepTool.json
+  s_6f94c9c56be1af::t_aabbe33ac4a06f 4,9-14,19-22,26
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/api/git/GitRepoFilesTest.java
+  s_6f94c9c56be1af::t_d029d6facb3783 39,247,251,267,280-305
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/code/context/ondemand/OnDemandCodeContextToolsTest.java
+  s_6f94c9c56be1af::t_45550ce1c2f382 141,143-146,151,161-162,177-179,185-262
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/code/context/ondemand/WholeFileResultsTest.java
+  s_6f94c9c56be1af::t_0b2c2f69bc2c3e 76-94
+src/test/java/com/googlesource/gerrit/plugins/reviewai/review/ReviewContextPreviewTest.java
+  s_6f94c9c56be1af::t_4522c87eddee45 71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1d69adfddc42a25030fc90535a6a3665f633590e",
+  "prompts": {},
+  "sessions": {
+    "s_6f94c9c56be1af": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2d4740cb-eaf3-4441-ad54-e86ffc8868d8",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
