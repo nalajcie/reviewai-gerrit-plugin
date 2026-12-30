@@ -67,8 +67,8 @@ public final class LangChainAgentModelRouting {
 
   /**
    * Runs the request on the model assigned to the role. When that model fails (an outage, a
-   * spending limit), the request's own model answers instead: one small agent must not cost the
-   * whole review.
+   * spending limit) or answers nothing (it spent its output limit on thinking), the request's own
+   * model answers instead: one small agent must not cost the whole review.
    */
   private <T> T executeAssigned(AiAgentRole role, RoutedRequest<T> request) throws Exception {
     AiModelRoute route = agentModels.get(role);
@@ -76,11 +76,18 @@ public final class LangChainAgentModelRouting {
       return execute(null, request);
     }
     try {
-      return execute(route, request);
+      T answer = execute(route, request);
+      if (answer != null || isRequestModel(route)) {
+        return answer;
+      }
+      log.warn(
+          "The {} agent got no answer from {}; using the model of the request instead",
+          role,
+          route.modelRoute());
     } catch (AiRequestSupersededException | CancellationException | InterruptedException e) {
       throw e;
     } catch (Exception e) {
-      if (route.modelRoute().equals(config.getSelectedAiModelRoute().modelRoute())) {
+      if (isRequestModel(route)) {
         throw e;
       }
       log.warn(
@@ -88,8 +95,12 @@ public final class LangChainAgentModelRouting {
           role,
           route.modelRoute(),
           e.toString());
-      return execute(null, request);
     }
+    return execute(null, request);
+  }
+
+  private boolean isRequestModel(AiModelRoute route) {
+    return route.modelRoute().equals(config.getSelectedAiModelRoute().modelRoute());
   }
 
   private <T> T execute(AiModelRoute route, RoutedRequest<T> request) throws Exception {

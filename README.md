@@ -21,7 +21,7 @@
 | `commitMessageReviewTools = false` | The commit-message agent answers in one request, without tools; with them it could spend all its tool rounds reading sources. |
 | `directive = "[*.c, *.h] ..."` | File-scoped directives: a rule that starts with globs in brackets is sent only when the patch changes a matching file. |
 | Grouped tools | `grep` takes several strings and context lines, `get_content` several files with line ranges and an index of definitions for long files, so the model needs fewer rounds and reads less. |
-| `aiAgentModels` fallback | When the model assigned to an agent role fails, the review's own model answers for that role instead of failing the review. |
+| `aiAgentModels` fallback | When the model assigned to an agent role fails or answers nothing, the review's own model answers for that role. If the commit-message agent still has no answer, the code review is published without it. |
 | Feedback classifier | Not called without comments, unless the specialized agents are on: with a label in `aiReviewApplicableIf` every review sent one such request for nothing. |
 | Repeated tool calls | A `get_content` or `grep` on a file that `get_content` already returned whole gets a pointer to that result: the model ran 9 searches in a file it already had. |
 | `patchFullFileMaxBytes` | Changed text files up to this size go into the patch with their whole content, instead of `patchContextLines` around each hunk; `get_content` for them points back to the patch. Off by default. The model otherwise saw 3 lines around each hunk and spent its tool rounds fetching the changed files. |

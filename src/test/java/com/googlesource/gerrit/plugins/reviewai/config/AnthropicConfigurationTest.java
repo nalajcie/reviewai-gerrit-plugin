@@ -77,6 +77,15 @@ public class AnthropicConfigurationTest {
   }
 
   @Test
+  public void haikuDefaultsToLessThinkingAndASmallerOutputLimit() {
+    Map<String, String[]> haiku = Map.of("aiModels", new String[] {"Anthropic/claude-haiku-5-5"});
+
+    assertEquals("medium", config(haiku, Map.of()).getAnthropicEffort());
+    assertEquals(12000, config(haiku, Map.of()).getAnthropicMaxTokens());
+    assertEquals("low", config(haiku, Map.of("anthropicEffort", "low")).getAnthropicEffort());
+  }
+
+  @Test
   public void appliesTheClaudeRelevanceThresholdOnlyToClaude() {
     Map<String, String> values = Map.of("filterCommentsRelevanceThreshold", "0.6");
     Configuration claude =

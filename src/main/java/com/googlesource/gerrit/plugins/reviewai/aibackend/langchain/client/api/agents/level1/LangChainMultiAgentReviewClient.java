@@ -49,6 +49,7 @@ import com.googlesource.gerrit.plugins.reviewai.config.AiAgentRole;
 import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
 import com.googlesource.gerrit.plugins.reviewai.data.PluginDataHandlerProvider;
 import com.googlesource.gerrit.plugins.reviewai.errors.exceptions.AiConnectionFailException;
+import com.googlesource.gerrit.plugins.reviewai.errors.exceptions.AiRequestSupersededException;
 import com.googlesource.gerrit.plugins.reviewai.interfaces.aibackend.common.client.api.ai.IAiClient;
 import com.googlesource.gerrit.plugins.reviewai.interfaces.aibackend.common.client.code.context.ICodeContextPolicy;
 import com.googlesource.gerrit.plugins.reviewai.interfaces.aibackend.langchain.provider.ILangChainProvider;
@@ -284,17 +285,39 @@ public class LangChainMultiAgentReviewClient extends LangChainClient implements 
     ReviewRequestResult latestReviewRequest = null;
     try {
       for (int i = 0; i < reviewRequestFutures.size(); i++) {
-        ReviewRequestResult reviewRequestResult = reviewRequestFutures.get(i).join();
-        latestReviewRequest = reviewRequestResult;
         // Only reviews publish commit-message comments; chat replies and suggestions keep the
         // filenames they were given.
         boolean review =
             !Boolean.TRUE.equals(change.getIsCommentEvent())
                 || Boolean.TRUE.equals(changeSetData.getForcedReview());
-        if (assistantStages.get(i) == ReviewAssistantStage.REVIEW_COMMIT_MESSAGE
-            && review
-            && !changeSetData.getSuggestMode()
-            && !changeSetData.isSuggestionReviewPass()) {
+        boolean commitMessageReview =
+            assistantStages.get(i) == ReviewAssistantStage.REVIEW_COMMIT_MESSAGE
+                && review
+                && !changeSetData.getSuggestMode()
+                && !changeSetData.isSuggestionReviewPass();
+        ReviewRequestResult reviewRequestResult;
+        try {
+          reviewRequestResult = reviewRequestFutures.get(i).join();
+          if (reviewRequestResult == null) {
+            throw new CompletionException(
+                new JsonSyntaxException("The AI gave no answer for " + assistantStages.get(i)));
+          }
+        } catch (CompletionException e) {
+          // The code review is done and paid for: publish it without the commit-message part.
+          if (!commitMessageReview
+              || aiResponseContents.isEmpty()
+              || e.getCause() instanceof AiRequestSupersededException) {
+            throw e;
+          }
+          log.warn(
+              "The commit message of change {} was not reviewed; publishing the code review",
+              change.getFullChangeId(),
+              e.getCause());
+          noteCommitMessageNotReviewed(changeSetData);
+          continue;
+        }
+        latestReviewRequest = reviewRequestResult;
+        if (commitMessageReview) {
           CommitMessageReplies.pin(
               reviewRequestResult.getResponseContent(),
               change,
@@ -316,6 +339,16 @@ public class LangChainMultiAgentReviewClient extends LangChainClient implements 
     AiResponseContent merged = AiResponseContentMerger.merge(aiResponseContents);
     preserveUnchangedReviewerConcerns(changeSetData, change, merged);
     return merged;
+  }
+
+  private void noteCommitMessageNotReviewed(ChangeSetData changeSetData) {
+    String notice =
+        localizer == null ? null : localizer.getText("message.review.commit.message.failed");
+    if (notice != null) {
+      String current = changeSetData.getReviewNoticeMessage();
+      changeSetData.setReviewNoticeMessage(
+          current == null || current.isBlank() ? notice : current + "\n\n" + notice);
+    }
   }
 
   private List<ReviewAssistantStage> filterDisabledReviewStages(

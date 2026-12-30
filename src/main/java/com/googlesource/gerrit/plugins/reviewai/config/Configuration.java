@@ -126,7 +126,9 @@ public class Configuration extends ConfigCore {
   private static final int DEFAULT_OLLAMA_RESPONSE_LENGTH = -1;
   private static final boolean DEFAULT_OLLAMA_THINK = false;
   private static final String DEFAULT_ANTHROPIC_EFFORT = "high";
+  private static final String DEFAULT_ANTHROPIC_HAIKU_EFFORT = "medium";
   private static final int DEFAULT_ANTHROPIC_MAX_TOKENS = 32000;
+  private static final int DEFAULT_ANTHROPIC_HAIKU_MAX_TOKENS = 12000;
   private static final boolean DEFAULT_ANTHROPIC_FALLBACK = true;
   private static final boolean DEFAULT_ANTHROPIC_THINK_FIRST = true;
   private static final double DEFAULT_ANTHROPIC_RELEVANCE_THRESHOLD = 0.4;
@@ -701,12 +703,27 @@ public class Configuration extends ConfigCore {
 
   /** Claude {@code output_config.effort}: low, medium, high, xhigh or max. */
   public String getAnthropicEffort() {
-    return getString(KEY_ANTHROPIC_EFFORT, DEFAULT_ANTHROPIC_EFFORT);
+    return getString(
+        KEY_ANTHROPIC_EFFORT,
+        isHaiku() ? DEFAULT_ANTHROPIC_HAIKU_EFFORT : DEFAULT_ANTHROPIC_EFFORT);
   }
 
   /** Claude {@code max_tokens}, thinking included. */
   public int getAnthropicMaxTokens() {
-    return Math.max(1, getInt(KEY_ANTHROPIC_MAX_TOKENS, DEFAULT_ANTHROPIC_MAX_TOKENS));
+    return Math.max(
+        1,
+        getInt(
+            KEY_ANTHROPIC_MAX_TOKENS,
+            isHaiku() ? DEFAULT_ANTHROPIC_HAIKU_MAX_TOKENS : DEFAULT_ANTHROPIC_MAX_TOKENS));
+  }
+
+  /**
+   * Haiku runs the small agents. At high effort it once spent 32000 output tokens on thinking about
+   * the commit messages of six changes and gave no answer.
+   */
+  private boolean isHaiku() {
+    String model = getAiModel();
+    return model != null && model.startsWith("claude-haiku");
   }
 
   /** Server-side refusal fallback ({@code fallbacks: "default"}) on the models that have one. */

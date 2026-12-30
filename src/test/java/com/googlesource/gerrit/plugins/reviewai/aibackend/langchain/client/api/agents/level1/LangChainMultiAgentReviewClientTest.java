@@ -21,11 +21,13 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.google.gson.JsonSyntaxException;
 import com.googlesource.gerrit.plugins.reviewai.TestResourceLoader;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritChange;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritClient;
@@ -114,6 +116,39 @@ public class LangChainMultiAgentReviewClientTest {
     assertEquals(
         List.of("PATCHSET", "COMMIT_MESSAGE"),
         ledger.getReviewers().stream().map(entry -> entry.getReviewer().getName()).toList());
+  }
+
+  @Test
+  public void theCodeReviewIsPublishedWhenTheCommitMessageAgentGivesNoAnswer() throws Exception {
+    for (boolean fails : new boolean[] {false, true}) {
+      RecordingLangChainMultiAgentReviewClient client =
+          new RecordingLangChainMultiAgentReviewClient();
+      client.stageWithoutAnswer = ReviewAssistantStage.REVIEW_COMMIT_MESSAGE;
+      client.failStageWithoutAnswer = fails;
+      GerritChange change = mock(GerritChange.class);
+      when(change.getIsCommentEvent()).thenReturn(false);
+      when(change.getFullChangeId()).thenReturn("change~1");
+
+      AiResponseContent response = client.ask(new ChangeSetData(1), change, "patch");
+
+      assertEquals(
+          List.of("REVIEW_CODE"),
+          response.getReplies().stream().map(AiReplyItem::getReply).toList());
+      assertEquals("body-REVIEW_CODE", client.getRequestBody());
+    }
+  }
+
+  @Test
+  public void aReviewWithoutAnAnswerOfTheCodeAgentFailsAsUnreadable() {
+    RecordingLangChainMultiAgentReviewClient client =
+        new RecordingLangChainMultiAgentReviewClient();
+    client.stageWithoutAnswer = ReviewAssistantStage.REVIEW_CODE;
+    GerritChange change = mock(GerritChange.class);
+    when(change.getIsCommentEvent()).thenReturn(false);
+    when(change.getFullChangeId()).thenReturn("change~1");
+
+    assertThrows(
+        JsonSyntaxException.class, () -> client.ask(new ChangeSetData(1), change, "patch"));
   }
 
   @Test
@@ -1116,6 +1151,8 @@ public class LangChainMultiAgentReviewClientTest {
     private boolean existingReviewContext;
     private int feedbackCalls;
     private int routeCalls;
+    private ReviewAssistantStage stageWithoutAnswer;
+    private boolean failStageWithoutAnswer;
 
     RecordingLangChainMultiAgentReviewClient() {
       this((GerritClient) null);
@@ -1138,6 +1175,12 @@ public class LangChainMultiAgentReviewClientTest {
       recordedSuggestModes.add(changeSetData.getSuggestMode());
       recordedPatchSets.add(patchSet);
       recordedFeedback.add(changeSetData.getReviewFeedbackMemory());
+      if (stage == stageWithoutAnswer) {
+        if (failStageWithoutAnswer) {
+          throw new IllegalStateException("overloaded");
+        }
+        return null;
+      }
 
       AiResponseContent response = new AiResponseContent("");
       if (changeSetData.getSuggestMode()) {

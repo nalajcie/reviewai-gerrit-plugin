@@ -238,6 +238,24 @@ public class LangChainAgentModelRoutingTest {
   }
 
   @Test
+  public void anEmptyAnswerOfAnAssignedModelIsReplacedByTheRequestModel() throws Exception {
+    Configuration config = configuration(false);
+    LangChainAgentModelRouting routing = new LangChainAgentModelRouting(config);
+    List<String> routes = new ArrayList<>();
+
+    String answer =
+        routing.execute(
+            AiAgentRole.COMMIT_MESSAGE,
+            () -> {
+              routes.add(config.getSelectedAiModelRoute().modelRoute());
+              return routes.size() == 1 ? null : "answer";
+            });
+
+    assertEquals("answer", answer);
+    assertEquals(List.of("DeepSeek/deepseek-v4-flash", "OpenAI/gpt-4.1"), routes);
+  }
+
+  @Test
   public void requestAssignmentUsesSelectedRequestModelAndAssignmentsAreSnapshotted()
       throws Exception {
     Configuration config = configuration(true);

@@ -378,7 +378,7 @@ when that reviewer reassesses stored concerns or finds new issues; concern owner
 Project assignments override global assignments by role, retaining assignments for other roles. To make a role inherit
 the request's model instead of a global assignment, configure `aiAgentModels = SECURITY=REQUEST` in the project.
 Unassigned roles also inherit the request's selected model, which falls back to `aiModelsDefault`. When the assigned
-model fails (an outage, a spending limit), the request's own model answers that role instead (fork), so a small agent
+model fails (an outage, a spending limit) or gives an empty answer, the request's own model answers that role instead (fork), so a small agent
 on a cheap provider cannot lose the whole review; this is logged at WARN. Assignments are
 captured when the review client is created and applied independently within each parallel invocation and its tool loop.
 Token estimators use each provider's fixed estimator model and are cached separately by provider.
