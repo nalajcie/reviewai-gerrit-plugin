@@ -738,6 +738,9 @@ public class GerritClientReviewTest {
     comment.id = "ai-concern";
     comment.tag = "reviewai:concerns:review-1";
     comment.line = 42;
+    comment.range = new com.google.gerrit.extensions.client.Comment.Range();
+    comment.range.startLine = 40;
+    comment.range.endLine = 42;
     comment.unresolved = true;
     when(changeApi.commentsRequest()).thenReturn(commentsRequest);
     when(commentsRequest.get()).thenReturn(Map.of("src/Example.java", List.of(comment)));
@@ -759,6 +762,7 @@ public class GerritClientReviewTest {
     ReviewInput.CommentInput resolution = reviewInput.comments.get("src/Example.java").getFirst();
     assertEquals("ai-concern", resolution.inReplyTo);
     assertEquals(Integer.valueOf(42), resolution.line);
+    assertEquals(comment.range, resolution.range);
     assertFalse(resolution.unresolved);
     assertAiFlagWhenSupported(resolution);
     assertEquals(

@@ -289,9 +289,31 @@ public class GerritClientComments extends GerritClientAccount {
           targetComments == null ? 0 : targetComments.size());
       if (targetComments != null) {
         sourceChangeMessageId = targetChangeMessageId;
+        targetComments.forEach(this::inheritThreadLocation);
       }
       return targetComments;
     }
+  }
+
+  /**
+   * Gives a reply without a line or range the position of its thread. Replies posted over the REST
+   * API can lack them, and the answer copies the position of the comment it answers: Gerrit's UI
+   * before 3.15 shows the second reply without a range as a thread of its own.
+   */
+  private void inheritThreadLocation(GerritComment comment) {
+    if (comment.getInReplyTo() == null || comment.getRange() != null) {
+      return;
+    }
+    commentThreadIndex
+        .nearestAncestor(comment, ancestor -> ancestor.getRange() != null)
+        .filter(ancestor -> Objects.equals(ancestor.getFilename(), comment.getFilename()))
+        .filter(
+            ancestor -> comment.getLine() == null || comment.getLine().equals(ancestor.getLine()))
+        .ifPresent(
+            ancestor -> {
+              comment.setLine(ancestor.getLine());
+              comment.setRange(ancestor.getRange());
+            });
   }
 
   private void addComments(GerritChange change, AiRole userRole, String requestedChangeMessageId) {

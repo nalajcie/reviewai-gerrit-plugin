@@ -179,6 +179,7 @@ public class GerritClientReview extends GerritClientAccount {
         resolution.message = resolutionMessage(concern);
         resolution.inReplyTo = comment.id;
         resolution.line = comment.line;
+        resolution.range = comment.range;
         resolution.unresolved = false;
         resolutionComments.computeIfAbsent(filename, unused -> new ArrayList<>()).add(resolution);
       }

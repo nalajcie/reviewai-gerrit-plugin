@@ -37,6 +37,7 @@ import com.google.gerrit.extensions.api.GerritApi;
 import com.google.gerrit.extensions.api.changes.ChangeApi;
 import com.google.gerrit.extensions.api.changes.ChangeApi.CommentsRequest;
 import com.google.gerrit.extensions.api.changes.Changes;
+import com.google.gerrit.extensions.client.Comment;
 import com.google.gerrit.extensions.common.CommentInfo;
 import com.google.gerrit.json.OutputFormat;
 import com.google.gerrit.server.account.AccountCache;
@@ -49,6 +50,7 @@ import com.google.gerrit.server.permissions.RefPermission;
 import com.google.gerrit.server.util.ManualRequestContext;
 import com.googlesource.gerrit.plugins.reviewai.TestResourceLoader;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.account.ProjectUserMentionResolver;
+import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.api.gerrit.GerritComment;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.ChangeSetData;
 import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
 import com.googlesource.gerrit.plugins.reviewai.data.PluginDataHandlerProvider;
@@ -208,6 +210,51 @@ public class GerritClientCommentsTest {
 
     assertTrue(client.retrieveComments(change, AiRole.USER));
     assertEquals("latest-reply", client.getCommentProperties().getFirst().getId());
+  }
+
+  @Test
+  public void aReplyWithoutARangeGetsThePositionOfItsThread() {
+    // A reply posted over the REST API without a range: the answer copies its position, and a
+    // second reply without a range is shown as a thread of its own by Gerrit's UI before 3.15.
+    CommentInfo root =
+        comments.get("src/Test.java").stream()
+            .filter(comment -> "ai-parent".equals(comment.id))
+            .findFirst()
+            .orElseThrow();
+    Comment.Range range = new Comment.Range();
+    range.startLine = 573;
+    range.startCharacter = 8;
+    range.endLine = 575;
+    range.endCharacter = 18;
+    root.line = 575;
+    root.range = range;
+    latestComment().inReplyTo = "ai-parent";
+    latestComment().line = 575;
+    latestComment().range = null;
+
+    assertTrue(client.retrieveComments(change, AiRole.USER));
+
+    GerritComment reply = client.getCommentProperties().getFirst();
+    assertEquals(Integer.valueOf(575), reply.getLine());
+    assertEquals(573, reply.getRange().getStartLine());
+    assertEquals(18, reply.getRange().getEndCharacter());
+  }
+
+  @Test
+  public void aReplyOnAnotherLineKeepsItsPosition() {
+    CommentInfo root = comments.get("src/Test.java").getFirst();
+    root.line = 575;
+    root.range = new Comment.Range();
+    root.range.startLine = 575;
+    root.range.endLine = 575;
+    latestComment().line = 12;
+    latestComment().range = null;
+
+    client.retrieveComments(change, AiRole.USER);
+
+    assertEquals(
+        List.of(),
+        client.getCommentProperties().stream().filter(c -> c.getRange() != null).toList());
   }
 
   @Test
