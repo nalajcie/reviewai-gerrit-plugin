@@ -47,6 +47,7 @@ import com.googlesource.gerrit.plugins.reviewai.aibackend.langchain.provider.Lan
 import com.googlesource.gerrit.plugins.reviewai.config.AiAgentRole;
 import com.googlesource.gerrit.plugins.reviewai.config.AiModelRoute;
 import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
+import com.googlesource.gerrit.plugins.reviewai.errors.exceptions.AiRequestSupersededException;
 import com.googlesource.gerrit.plugins.reviewai.interfaces.aibackend.common.client.prompt.IAiPrompt;
 import com.googlesource.gerrit.plugins.reviewai.interfaces.aibackend.langchain.provider.ILangChainProvider;
 import com.googlesource.gerrit.plugins.reviewai.metrics.ReviewAiMetrics;
@@ -183,7 +184,7 @@ public class LangChainAgentModelRoutingTest {
           executor.submit(
               () -> {
                 assertThrows(
-                    IllegalStateException.class,
+                    AiRequestSupersededException.class,
                     () ->
                         routing.execute(
                             AiAgentRole.COMMIT_MESSAGE,
@@ -192,7 +193,7 @@ public class LangChainAgentModelRoutingTest {
                               assertEquals(
                                   "DeepSeek/deepseek-v4-flash",
                                   config.getSelectedAiModelRoute().modelRoute());
-                              throw new IllegalStateException();
+                              throw mock(AiRequestSupersededException.class);
                             }));
                 return config.getSelectedAiModelRoute().modelRoute();
               });
@@ -202,6 +203,38 @@ public class LangChainAgentModelRoutingTest {
     } finally {
       executor.shutdownNow();
     }
+  }
+
+  @Test
+  public void aFailedAssignedModelIsReplacedByTheRequestModel() throws Exception {
+    Configuration config = configuration(false);
+    LangChainAgentModelRouting routing = new LangChainAgentModelRouting(config);
+    List<String> routes = new ArrayList<>();
+
+    String answer =
+        routing.execute(
+            AiAgentRole.COMMIT_MESSAGE,
+            () -> {
+              routes.add(config.getSelectedAiModelRoute().modelRoute());
+              if (routes.size() == 1) {
+                throw new IllegalStateException("credit balance is too low");
+              }
+              return "answer";
+            });
+
+    assertEquals("answer", answer);
+    assertEquals(List.of("DeepSeek/deepseek-v4-flash", "OpenAI/gpt-4.1"), routes);
+    routes.clear();
+    assertThrows(
+        IllegalStateException.class,
+        () ->
+            routing.execute(
+                AiAgentRole.CODE,
+                () -> {
+                  routes.add(config.getSelectedAiModelRoute().modelRoute());
+                  throw new IllegalStateException();
+                }));
+    assertEquals(List.of("OpenAI/gpt-4.1"), routes);
   }
 
   @Test

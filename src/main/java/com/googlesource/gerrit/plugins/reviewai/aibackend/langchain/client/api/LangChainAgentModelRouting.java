@@ -21,10 +21,14 @@ import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.review.Co
 import com.googlesource.gerrit.plugins.reviewai.config.AiAgentRole;
 import com.googlesource.gerrit.plugins.reviewai.config.AiModelRoute;
 import com.googlesource.gerrit.plugins.reviewai.config.Configuration;
+import com.googlesource.gerrit.plugins.reviewai.errors.exceptions.AiRequestSupersededException;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CancellationException;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 public final class LangChainAgentModelRouting {
   private final Configuration config;
   private final Map<AiAgentRole, AiModelRoute> agentModels;
@@ -48,18 +52,44 @@ public final class LangChainAgentModelRouting {
       AiModelRoute explicitRoute,
       RoutedRequest<T> request)
       throws Exception {
-    AiModelRoute route = explicitRoute;
-    if (route == null
+    if (explicitRoute == null
         && !agentModels.isEmpty()
         && !Boolean.TRUE.equals(data.getSuggestMode())
         && !useConversationHistory) {
-      route = agentModels.get(roleForRequest(data));
+      return executeAssigned(roleForRequest(data), request);
     }
-    return execute(route, request);
+    return execute(explicitRoute, request);
   }
 
   public <T> T execute(AiAgentRole role, Callable<T> request) throws Exception {
-    return execute(agentModels.get(role), routeOverridden -> request.call());
+    return executeAssigned(role, routeOverridden -> request.call());
+  }
+
+  /**
+   * Runs the request on the model assigned to the role. When that model fails (an outage, a
+   * spending limit), the request's own model answers instead: one small agent must not cost the
+   * whole review.
+   */
+  private <T> T executeAssigned(AiAgentRole role, RoutedRequest<T> request) throws Exception {
+    AiModelRoute route = agentModels.get(role);
+    if (route == null) {
+      return execute(null, request);
+    }
+    try {
+      return execute(route, request);
+    } catch (AiRequestSupersededException | CancellationException | InterruptedException e) {
+      throw e;
+    } catch (Exception e) {
+      if (route.modelRoute().equals(config.getSelectedAiModelRoute().modelRoute())) {
+        throw e;
+      }
+      log.warn(
+          "The {} agent failed on {}; using the model of the request instead: {}",
+          role,
+          route.modelRoute(),
+          e.toString());
+      return execute(null, request);
+    }
   }
 
   private <T> T execute(AiModelRoute route, RoutedRequest<T> request) throws Exception {
