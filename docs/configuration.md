@@ -348,7 +348,7 @@ used-up Claude credits. Every automatic review would then fail with the same err
   selected model's provider is paused, automatic reviews use the fallback model directly instead of being skipped.
   The review message then says "Reviewed with <fallback> because <model> was unavailable (spending limit)" (or
   "overloaded"). Requested reviews and chat replies never fall back. Roles routed with `aiAgentModels` keep their
-  model; the comment relevance threshold stays that of the selected model's provider. A fallback that fails too is
+  model (unless it fails, see below); the comment relevance threshold stays that of the selected model's provider. A fallback that fails too is
   logged, and the review reports the first failure.
 
 ## Per-Agent Models
@@ -377,7 +377,9 @@ when that reviewer reassesses stored concerns or finds new issues; concern owner
 
 Project assignments override global assignments by role, retaining assignments for other roles. To make a role inherit
 the request's model instead of a global assignment, configure `aiAgentModels = SECURITY=REQUEST` in the project.
-Unassigned roles also inherit the request's selected model, which falls back to `aiModelsDefault`. Assignments are
+Unassigned roles also inherit the request's selected model, which falls back to `aiModelsDefault`. When the assigned
+model fails (an outage, a spending limit), the request's own model answers that role instead (fork), so a small agent
+on a cheap provider cannot lose the whole review; this is logged at WARN. Assignments are
 captured when the review client is created and applied independently within each parallel invocation and its tool loop.
 Token estimators use each provider's fixed estimator model and are cached separately by provider.
 
@@ -555,8 +557,9 @@ repository is reviewed on its own, so the AI never sees the other half of such a
 - `aiCommentTemperature`: Specifies the temperature setting for AI when replying to a comment, with a default setting of
   1.0. Not sent to models that do not support temperature (see `aiReviewTemperature`).
 - `geminiThinkingLevel` (fork): Gemini `thinking_level` of the review and chat models: `LOW`, `MEDIUM` or `HIGH`
-  (case does not matter). Unset, the default, sends none, so each model thinks at its own default level. It applies to Gemini 3 and later (by major version, e.g. `gemini-4-hydrogen`) and is ignored for
-  older models. The level is the same on every request of a conversation, tool rounds included, because Gemini's
+  (case does not matter). Unset, the default, sends none, so each model thinks at its own default level (3.8 Flash at
+  medium, Gemini 4 and Helium at high). It applies to Gemini 3 and later, names without a version such as
+  `gemini-helium` included, and is ignored for older models. The level is the same on every request of a conversation, tool rounds included, because Gemini's
   implicit cache is keyed on the thinking configuration: a request with another level is billed at the full input
   price. Only the tool-free final-answer retries after the tool budget use `LOW`. Gemini 4 caches only implicitly;
   the plugin creates no explicit caches. An unknown value is reported like other unknown settings and ignored.
@@ -593,6 +596,9 @@ repository is reviewed on its own, so the AI never sees the other half of such a
   administrator-only details with the Development build. If this option is not set, or the configured group does not
   exist in Gerrit, the plugin falls back to the Gerrit Administrators group.
 - `directive`: Directives are mandatory instructions written in plain English that AI must adhere to during its reviews.
+  A directive can be limited to files (fork): `directive = "[*.c, *.h] Conditions must be boolean."` is sent only when
+  the patch changes a file that matches one of the globs, so a Python project does not get the rules of the C code. A
+  glob without a slash matches the file name in any directory; `[osd/**]` matches a directory.
   You can provide a single directive or multiple directives.
 
   Example of multiple directive configuration:
@@ -752,6 +758,11 @@ codeContextProject = platform/headers:release-2.0
   `get_content` already returned whole is answered with a pointer to that earlier result instead of a new one.
   A `grep` call may pass upstream's `scope` argument (`change` or `project`) to override this setting for that call;
   the fork's tool description does not advertise it, so the model normally uses the configured scope.
+- Tool arguments (fork): `grep` takes several `strings` (at most 10) in one call, each with its own result section, and
+  `context` lines around the matches (0 to 10). `get_content` takes several `files`, each with an optional
+  `start_line`/`end_line`, and returns numbered lines. Without a range, a file of up to 300 lines is returned whole; of a
+  longer one the model gets the first 60 lines and an index of its definitions with line numbers. Whole files were
+  about three quarters of all the tool output before. The older arguments `string` and `file_path` still work.
 - `aiReviewUsageInMessage` (fork): When `true`, the review message ends with one line listing the models, the number of
   AI requests, the input and output tokens (thinking included) and the estimated cost of that review. A review group
   reports it once. The default value is `false`.
