@@ -1,0 +1,21 @@
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainAgentModelRouting.java
+  s_6f94c9c56be1af::t_2804a594a6afdf 24,28-29,31,55,59,61,65-92
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/client/api/LangChainAgentModelRoutingTest.java
+  s_6f94c9c56be1af::t_c5df99ba3c1996 50,187,196,208-239
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4a536da5dc8f366fec095c1c56d96c2980ff1187",
+  "prompts": {},
+  "sessions": {
+    "s_6f94c9c56be1af": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2d4740cb-eaf3-4441-ad54-e86ffc8868d8",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
