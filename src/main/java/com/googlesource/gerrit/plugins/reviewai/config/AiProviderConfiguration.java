@@ -37,7 +37,7 @@ final class AiProviderConfiguration {
   static final String DEFAULT_DEEPSEEK_AI_MODEL = "deepseek-v4-flash";
   static final String DEFAULT_MOONSHOT_AI_MODEL = "moonshot-v1-8k";
   static final String DEFAULT_OLLAMA_AI_MODEL = "llama3.2";
-  static final String DEFAULT_ANTHROPIC_AI_MODEL = "claude-sonnet-5-5";
+  static final String DEFAULT_ANTHROPIC_AI_MODEL = "claude-sonnet-5-6";
   static final String DEFAULT_OPENAI_ESTIMATOR_MODEL = "gpt-4o";
   static final String DEFAULT_GEMINI_ESTIMATOR_MODEL = "gemini-2.5-flash";
   static final String DEFAULT_DEEPSEEK_ESTIMATOR_MODEL = DEFAULT_DEEPSEEK_AI_MODEL;
@@ -73,7 +73,7 @@ final class AiProviderConfiguration {
       List.of("kimi-k2.6", "kimi-k2.7-code", "kimi-k3", DEFAULT_MOONSHOT_AI_MODEL);
   static final List<String> DEFAULT_OLLAMA_AI_MODELS = List.of(DEFAULT_OLLAMA_AI_MODEL);
   static final List<String> DEFAULT_ANTHROPIC_AI_MODELS =
-      List.of("claude-opus-5-5", DEFAULT_ANTHROPIC_AI_MODEL, "claude-haiku-5-5");
+      List.of("claude-opus-5-6", DEFAULT_ANTHROPIC_AI_MODEL, "claude-haiku-5-5");
 
   static final String KEY_AI_TOKENS = "aiTokens";
   static final String KEY_AI_MODELS = "aiModels";

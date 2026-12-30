@@ -188,14 +188,14 @@ API), behind the same LangChain4j tool loop as the other providers.
 # gerrit.config
 [plugin "reviewai-gerrit-plugin"]
     aiProviders = Anthropic
-    aiModels = Anthropic/claude-sonnet-5-5
-    aiModelsDefault = Anthropic/claude-sonnet-5-5
+    aiModels = Anthropic/claude-sonnet-5-6
+    aiModelsDefault = Anthropic/claude-sonnet-5-6
     anthropicEffort = high
     anthropicMaxTokens = 32000
     anthropicFallback = true
 ```
 
-Without `aiModels`, the provider offers `Anthropic/claude-opus-5-5`, `Anthropic/claude-sonnet-5-5` and
+Without `aiModels`, the provider offers `Anthropic/claude-opus-5-6`, `Anthropic/claude-sonnet-5-6` and
 `Anthropic/claude-haiku-5-5`. The endpoint is `https://api.anthropic.com`; `aiDomain` replaces it only when it is not
 another provider's default endpoint (a proxy URL with or without `/v1`). `aiConnectionTimeout` is the SDK request
 timeout and `aiConnectionMaxRetryAttempts` its retry count (the SDK retries 429, 529 and 5xx with backoff).
@@ -214,14 +214,14 @@ timeout and `aiConnectionMaxRetryAttempts` its retry count (the SDK retries 429,
   the Review Agent panel or as `aiModelsDefault` uses it; an agent routed to Claude only through `aiAgentModels` keeps
   the default provider's threshold.
 - `anthropicFallback`: server-side refusal fallback (`fallbacks: "default"`, beta header
-  `server-side-fallback-2026-07-01`) on Opus 5.x, Sonnet 5.5 and Fable 5.x; Haiku has none. When a safety classifier
+  `server-side-fallback-2026-07-01`) on Opus 5.x, Sonnet 5.5 and 5.6 and Fable 5.x; Haiku has none. When a safety classifier
   declines a request, the API runs it on the model Anthropic recommends for that category and returns that answer
   (logged at INFO with the serving model). The default is `true`. A refusal that is not retried (or a refusal by the
   fallback model too) is logged at WARN with its category and gives no answer, like an unreadable one.
 
 Requests:
 
-- `tool_choice` is `auto` (or `none`): forced tool use (`any`/`tool`) returns 400 on Opus 5.5 and Sonnet 5.5.
+- `tool_choice` is `auto` (or `none`): forced tool use (`any`/`tool`) returns 400 on the 5.5 and 5.6 models.
 - Prompt caching: one `cache_control` breakpoint on the system prompt (tools render before it) plus top-level automatic
   caching, so every tool round reads the prefix the previous round wrote. The system prompt and the tool definitions
   are the same bytes in every round. Cache entries live 5 minutes. Only requests that can be continued get the
@@ -231,7 +231,8 @@ Requests:
 - Structured answers: a request without tools gets the JSON schema as `output_config.format`; with tools the JSON answer
   is read from the text, as for Gemini. An answer without a readable JSON object in the required format (also one whose
   answer object is broken while an object inside it reads) is asked for once more without tools, with the schema as
-  `output_config.format`. Forced tool use is not an option: Opus 5.5 and Sonnet 5.5 reject it.
+  `output_config.format`. Forced tool use is not an option: the 5.5 and 5.6 models reject it. An answer of a 5.6 model that never
+  matched the schema (`stop_reason: schema_enforcement_failed`) counts as no answer.
 - Thinking blocks (and their signatures) are sent back unchanged within a review's tool loop. The thinking blocks of
   earlier turns (before the last user message, for example a stored chat history) are left out, because Claude rejects
   a thinking block once anything before it changed, and the plugin's chat memory drops its oldest messages beyond
@@ -247,8 +248,8 @@ lines, with the 5-minute cache write at 1.25x input and Haiku's price above 100K
 
 ```ini
 [plugin "reviewai-gerrit-plugin"]
-    aiPricing = Anthropic/claude-opus-5-5,input=4,cachedInput=0.20,cacheWrite=5,output=20
-    aiPricing = Anthropic/claude-sonnet-5-5,input=2,cachedInput=0.10,cacheWrite=2.50,output=10
+    aiPricing = Anthropic/claude-opus-5-6,input=4,cachedInput=0.20,cacheWrite=5,output=20
+    aiPricing = Anthropic/claude-sonnet-5-6,input=2,cachedInput=0.10,cacheWrite=2.50,output=10
     aiPricing = Anthropic/claude-haiku-5-5,input=0.10,cachedInput=0.01,cacheWrite=0.125,output=0.50,longThreshold=100000,longInput=0.50,longCachedInput=0.05,longCacheWrite=0.625,longOutput=2.50
 ```
 
@@ -341,7 +342,7 @@ used-up Claude credits. Every automatic review would then fail with the same err
   never paused; they report the error. The pause is held in memory, per provider, and a restart clears it.
 - A failed automatic review posts its error message once per patch set, whatever the error; later automatic attempts
   on the same patch set only log it. Requested reviews always get the error message.
-- `aiFallbackModel`: a `provider/model` route (for example `Anthropic/claude-sonnet-5-5`) whose provider has a token
+- `aiFallbackModel`: a `provider/model` route (for example `Anthropic/claude-sonnet-5-6`) whose provider has a token
   in `aiTokens`. Unset by default (no fallback). When an automatic review fails because its model is unavailable (a
   spending limit, used-up credits, or HTTP 429/5xx after the retries), it runs once more with this model, unless the
   fallback's provider is paused too or a budget (see [AI Budgets](#ai-budgets)) stops automatic requests. While the

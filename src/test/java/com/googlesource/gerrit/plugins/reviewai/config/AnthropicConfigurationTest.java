@@ -60,8 +60,8 @@ public class AnthropicConfigurationTest {
 
     assertEquals(
         List.of(
-            "Anthropic/claude-opus-5-5",
-            "Anthropic/claude-sonnet-5-5",
+            "Anthropic/claude-opus-5-6",
+            "Anthropic/claude-sonnet-5-6",
             "Anthropic/claude-haiku-5-5"),
         config.getAiModels(false));
   }

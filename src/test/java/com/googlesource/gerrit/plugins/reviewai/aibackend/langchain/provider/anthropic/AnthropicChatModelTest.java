@@ -264,6 +264,9 @@ public class AnthropicChatModelTest {
             .getAsString());
     assertTrue(sonnet.getHeader("anthropic-beta").contains("server-side-fallback-2026-07-01"));
 
+    model("claude-sonnet-5-6").chat(UserMessage.from("Hi"));
+    assertTrue(lastBody().has("fallbacks"));
+
     model("claude-haiku-5-5").chat(UserMessage.from("Hi"));
     LoggedRequest haiku = lastRequest();
     assertFalse(JsonParser.parseString(haiku.getBodyAsString()).getAsJsonObject().has("fallbacks"));
@@ -458,6 +461,54 @@ public class AnthropicChatModelTest {
     assertFalse(response.aiMessage().hasToolExecutionRequests());
     assertEquals(FinishReason.CONTENT_FILTER, response.finishReason());
     assertEquals(Integer.valueOf(100), response.tokenUsage().inputTokenCount());
+  }
+
+  @Test
+  public void returnsNoAnswerWhenTheSchemaWasNotMatched() {
+    stub(
+        200,
+        """
+        {"id":"msg_6","type":"message","role":"assistant","model":"claude-sonnet-5-6",
+         "content":[{"type":"text","text":"{\\"replies\\":[{\\"reply\\":\\"cut"}],
+         "stop_reason":"schema_enforcement_failed","stop_sequence":null,
+         "usage":{"input_tokens":100,"output_tokens":30}}
+        """);
+
+    ChatResponse response = model("claude-sonnet-5-6").chat(UserMessage.from("Hi"));
+
+    assertNull(response.aiMessage().text());
+    assertFalse(response.aiMessage().hasToolExecutionRequests());
+    assertEquals(Integer.valueOf(30), response.tokenUsage().outputTokenCount());
+  }
+
+  @Test
+  public void sendsTheFallbackMarkerBackInTheToolLoop() {
+    stub(
+        200,
+        """
+        {"id":"msg_7","type":"message","role":"assistant","model":"claude-opus-5-5",
+         "content":[{"type":"thinking","thinking":"","signature":"sig-1"},
+                    {"type":"fallback","from":{"model":"claude-opus-5-6"},
+                     "to":{"model":"claude-opus-5-5"}},
+                    {"type":"tool_use","id":"toolu_1","name":"get_content",
+                     "input":{"path":"src/a.c"}}],
+         "stop_reason":"tool_use","stop_sequence":null,
+         "usage":{"input_tokens":10,"output_tokens":2}}
+        """);
+    AnthropicChatModel model = model("claude-opus-5-6");
+    List<ChatMessage> messages = new ArrayList<>(List.of(UserMessage.from("Review this.")));
+    AiMessage first = model.chat(toolRequest(ToolChoice.AUTO, messages)).aiMessage();
+    messages.add(first);
+    messages.add(
+        ToolExecutionResultMessage.from(first.toolExecutionRequests().getFirst(), "int a;"));
+
+    model.chat(toolRequest(ToolChoice.AUTO, messages));
+
+    JsonArray assistant = content(lastBody().getAsJsonArray("messages"), 1);
+    assertEquals(3, assistant.size());
+    assertEquals("thinking", type(assistant, 0));
+    assertEquals("fallback", type(assistant, 1));
+    assertEquals("tool_use", type(assistant, 2));
   }
 
   @Test

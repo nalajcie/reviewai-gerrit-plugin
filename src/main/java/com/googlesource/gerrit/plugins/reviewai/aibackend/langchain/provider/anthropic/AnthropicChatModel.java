@@ -94,6 +94,9 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public class AnthropicChatModel implements ChatModel {
+  /** Not yet a constant of the SDK. */
+  private static final String SCHEMA_ENFORCEMENT_FAILED = "schema_enforcement_failed";
+
   static final String CONTENT_ATTRIBUTE = "anthropic.content";
   private static final JsonMapper JSON_MAPPER = ObjectMappers.jsonMapper();
   private static final String EMPTY_TOOL_RESULT = "(no output)";
@@ -254,11 +257,14 @@ public class AnthropicChatModel implements ChatModel {
     return messages != null && messages.stream().anyMatch(AiMessage.class::isInstance);
   }
 
-  /** Opus 5.x, Sonnet 5.5 and Fable 5.x have a server-side refusal fallback; Haiku has none. */
+  /**
+   * Opus 5.x, Sonnet 5.5 and later, and Fable 5.x have a server-side refusal fallback; Haiku has
+   * none, and neither has the first Sonnet 5.
+   */
   static boolean supportsServerSideFallback(String model) {
     return model != null
         && (model.startsWith("claude-opus-5")
-            || model.startsWith("claude-sonnet-5-5")
+            || model.startsWith("claude-sonnet-5-")
             || model.startsWith("claude-fable-5"));
   }
 
@@ -365,15 +371,18 @@ public class AnthropicChatModel implements ChatModel {
 
   /**
    * The assistant turn as Claude returned it, when the message holds its content blocks; otherwise
-   * (history from Gerrit or another provider) its text and tool calls. Thinking blocks are kept
-   * only for the current turn, after the last user message.
+   * (history from Gerrit or another provider) its text and tool calls. Thinking blocks and fallback
+   * markers are kept only for the current turn, after the last user message.
    */
   private static List<BetaContentBlockParam> assistantBlocks(
       AiMessage aiMessage, boolean currentTurn) {
     Optional<List<BetaContentBlockParam>> stored = storedContent(aiMessage);
     if (stored.isPresent()) {
       return stored.get().stream()
-          .filter(block -> currentTurn || !(block.isThinking() || block.isRedactedThinking()))
+          .filter(
+              block ->
+                  currentTurn
+                      || !(block.isThinking() || block.isRedactedThinking() || block.isFallback()))
           .toList();
     }
     List<BetaContentBlockParam> blocks = new ArrayList<>();
@@ -499,6 +508,23 @@ public class AnthropicChatModel implements ChatModel {
           .build();
     }
 
+    if (stopReason.isPresent() && SCHEMA_ENFORCEMENT_FAILED.equals(stopReason.get().asString())) {
+      // Opus 5.6 and Sonnet 5.6: HTTP 200 with JSON that was cut off because it never matched the
+      // schema. No answer, so that the callers ask again or fall back.
+      log.warn(
+          "Claude's answer did not match the response schema (stop_reason={}, model={});"
+              + " returning no answer",
+          SCHEMA_ENFORCEMENT_FAILED,
+          model);
+      return ChatResponse.builder()
+          .aiMessage(AiMessage.builder().build())
+          .id(message.id())
+          .modelName(model)
+          .tokenUsage(tokenUsage)
+          .finishReason(FinishReason.OTHER)
+          .build();
+    }
+
     boolean truncated =
         stopReason.isPresent() && BetaStopReason.MAX_TOKENS.equals(stopReason.get());
     List<BetaContentBlock> content = new ArrayList<>(message.content());
@@ -525,8 +551,9 @@ public class AnthropicChatModel implements ChatModel {
                 .name(toolUse.name())
                 .arguments(toJson(toolUse._input()))
                 .build());
-      } else if (!block.isRedactedThinking()) {
-        // fallback markers and server tool blocks are not sent back
+      } else if (!block.isRedactedThinking() && !block.isFallback()) {
+        // Server tool blocks are not sent back. A fallback marker is: the 5.6 models check that
+        // the history around their thinking blocks is unchanged.
         continue;
       }
       storedBlocks.add(toJson(block.toParam()));
