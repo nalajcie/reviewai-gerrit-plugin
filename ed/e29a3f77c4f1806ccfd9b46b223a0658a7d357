@@ -1,0 +1,29 @@
+docs/configuration.md
+  s_6f94c9c56be1af::t_86fcd1df33e1a0 191-192,198,217,224,234-235,251-252,345
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/anthropic/AnthropicChatModel.java
+  s_6f94c9c56be1af::t_0318c1f2cd9333 97-99,260-263,267,374-375,382-385,511-527,554-556
+src/main/java/com/googlesource/gerrit/plugins/reviewai/config/AiProviderConfiguration.java
+  s_6f94c9c56be1af::t_6d2f8d9cd6105c 40,76
+src/main/resources/config/aiPricing.json
+  s_6f94c9c56be1af::t_c69cb299bcaaf3 303-318
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/langchain/provider/anthropic/AnthropicChatModelTest.java
+  s_6f94c9c56be1af::t_8dc494dce84fe1 267-269,466-513
+src/test/java/com/googlesource/gerrit/plugins/reviewai/config/AnthropicConfigurationTest.java
+  s_6f94c9c56be1af::t_24a5b24be8fcd3 63-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ede29a3f77c4f1806ccfd9b46b223a0658a7d357",
+  "prompts": {},
+  "sessions": {
+    "s_6f94c9c56be1af": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2d4740cb-eaf3-4441-ad54-e86ffc8868d8",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
