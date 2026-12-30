@@ -36,6 +36,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -243,11 +244,11 @@ public class GitRepoFilesTest extends TestBase {
     try (Git git = createRepository()) {
       Path workTree = git.getRepository().getWorkTree().toPath();
       Files.createDirectories(workTree.resolve("src"));
-      // 5 matches in one file: 3 are kept; 12 files x 3 = 36 > 30 in total
+      // 7 matches in one file: 5 are kept; 12 files x 5 = 60 > 30 in total
       for (int i = 0; i < 12; i++) {
         Files.writeString(
             workTree.resolve("src/f" + i + ".c"),
-            "upsert a\nupsert b\nupsert c\nupsert d\nupsert e\n");
+            "upsert a\nupsert b\nupsert c\nupsert d\nupsert e\nupsert f\nupsert g\n");
       }
       Files.writeString(workTree.resolve("long.c"), "upsert " + "x".repeat(400) + "\n");
       Files.write(workTree.resolve("loader.c"), new byte[] {'u', 'p', 's', 'e', 'r', 't', 0, 1});
@@ -263,7 +264,7 @@ public class GitRepoFilesTest extends TestBase {
               .grepPatchSetRepository(config, change, "long.c", "upsert");
 
       assertEquals(GitRepoFiles.REPOSITORY_GREP_MAX_MATCHES, all.matches().size());
-      assertEquals(12 * 5 + 1 - GitRepoFiles.REPOSITORY_GREP_MAX_MATCHES, all.omittedMatches());
+      assertEquals(12 * 7 + 1 - GitRepoFiles.REPOSITORY_GREP_MAX_MATCHES, all.omittedMatches());
       assertTrue(
           all.matches().stream()
               .noneMatch(m -> m.startsWith("loader.c") || m.startsWith("data.json")));
@@ -273,6 +274,32 @@ public class GitRepoFilesTest extends TestBase {
       assertEquals(1, one.matches().size());
       assertTrue(one.matches().get(0).endsWith(" [...]"));
       assertTrue(one.matches().get(0).length() <= GitRepoFiles.REPOSITORY_GREP_MAX_LINE_LENGTH + 6);
+    }
+  }
+
+  @Test
+  public void repositoryGrepFindsSeveralStringsWithMergedContext() throws Exception {
+    try (Git git = createRepository()) {
+      Path workTree = git.getRepository().getWorkTree().toPath();
+      Files.writeString(
+          workTree.resolve("a.c"), "one\nopen(p);\nthree\nopen(q);\nfive\nsix\nclose(p);\n");
+      GerritChange change = commitPatchSet(git, "Several strings");
+
+      Map<String, GitRepoFiles.BoundedGrep> results =
+          new GitRepoFiles(patchSetRepositoryManager(git))
+              .grepPatchSetRepository(
+                  configWithExtensions("c"),
+                  change,
+                  null,
+                  List.of("open(", "close(", "missing"),
+                  1);
+
+      assertEquals(
+          List.of("a.c-1- one\na.c:2: open(p);\na.c-3- three\na.c:4: open(q);\na.c-5- five"),
+          results.get("open(").matches());
+      assertEquals(
+          List.of("a.c-6- six\na.c:7: close(p);\na.c-8- "), results.get("close(").matches());
+      assertTrue(results.get("missing").matches().isEmpty());
     }
   }
 

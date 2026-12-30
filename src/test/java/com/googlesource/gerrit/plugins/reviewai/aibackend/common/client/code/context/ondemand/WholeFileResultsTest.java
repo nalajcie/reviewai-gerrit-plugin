@@ -74,6 +74,25 @@ public class WholeFileResultsTest {
   }
 
   @Test
+  public void filesShownWholeByACallForSeveralFilesAreRecorded() {
+    WholeFileResults results = new WholeFileResults();
+    results.record(
+        GET_CONTENT,
+        "{\"files\":[{\"path\":\"a.c\"},{\"path\":\"b.c\",\"start_line\":5}]}",
+        "## a.c lines 1-2 of 2 (not changed by this patch set)\n1 x\n2 y\n\n## b.c lines 5-6 of 6\n5 z",
+        3);
+
+    assertEquals(
+        Optional.of(String.format(WholeFileResults.ALREADY_SHOWN, "a.c", 3)),
+        results.answer(GET_CONTENT, "{\"files\":[{\"path\":\"a.c\",\"start_line\":1}]}"));
+    assertTrue(results.answer(GET_CONTENT, "{\"files\":[{\"path\":\"b.c\"}]}").isEmpty());
+    assertTrue(
+        results
+            .answer(GET_CONTENT, "{\"files\":[{\"path\":\"a.c\"},{\"path\":\"b.c\"}]}")
+            .isEmpty());
+  }
+
+  @Test
   public void firstRoundIsKept() {
     WholeFileResults results = new WholeFileResults();
     results.record(GET_CONTENT, "{\"file_path\":\"a.c\"}", "x", 2);

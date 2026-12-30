@@ -138,14 +138,17 @@ public class OnDemandCodeContextToolsTest extends TestBase {
   public void repositoryScopeGrepSearchesTheWholeRepositoryWithBoundedOutput() throws Exception {
     when(config.getCodeContextSearchScope()).thenReturn(CodeContextSearchScope.REPOSITORY);
     tools = new OnDemandCodeContextTools(config, change, gitRepoFiles);
-    when(gitRepoFiles.grepPatchSetRepository(config, change, "", "def upsert"))
+    when(gitRepoFiles.grepPatchSetRepository(config, change, "", List.of("def upsert"), 0))
         .thenReturn(
-            new GitRepoFiles.BoundedGrep(List.of("lib/db.py:103: def upsert(cur):"), 4, false));
+            Map.of(
+                "def upsert",
+                new GitRepoFiles.BoundedGrep(
+                    List.of("lib/db.py:103: def upsert(cur):"), 4, false)));
 
     String output = tools.execute("grep", "{\"string\":\"def upsert\"}");
 
     assertEquals(
-        "lib/db.py:103: def upsert(cur):\n[4 more matches not shown: at most 30 matches, 3 per"
+        "lib/db.py:103: def upsert(cur):\n[4 more matches not shown: at most 30 matches, 5 per"
             + " file. Narrow the search with a longer string or a `path`.]",
         output);
     verify(gitRepoFiles, never()).getPatchSetChangedFiles(change);
@@ -155,8 +158,8 @@ public class OnDemandCodeContextToolsTest extends TestBase {
   public void repositoryScopeGrepReportsNoMatch() throws Exception {
     when(config.getCodeContextSearchScope()).thenReturn(CodeContextSearchScope.REPOSITORY);
     tools = new OnDemandCodeContextTools(config, change, gitRepoFiles);
-    when(gitRepoFiles.grepPatchSetRepository(config, change, "src", "missing"))
-        .thenReturn(new GitRepoFiles.BoundedGrep(List.of(), 0, false));
+    when(gitRepoFiles.grepPatchSetRepository(config, change, "src", List.of("missing"), 0))
+        .thenReturn(Map.of("missing", new GitRepoFiles.BoundedGrep(List.of(), 0, false)));
 
     assertTrue(
         tools
@@ -171,14 +174,92 @@ public class OnDemandCodeContextToolsTest extends TestBase {
     tools =
         new OnDemandCodeContextTools(
             config, change, gitRepoFiles, Map.of("reviewai-topic-change-2/core-libs/", coreLibs));
-    when(gitRepoFiles.grepPatchSetRepository(config, coreLibs, "src", "span"))
-        .thenReturn(new GitRepoFiles.BoundedGrep(List.of("src/span.h:1: span"), 0, false));
+    when(gitRepoFiles.grepPatchSetRepository(config, coreLibs, "src", List.of("span"), 0))
+        .thenReturn(
+            Map.of("span", new GitRepoFiles.BoundedGrep(List.of("src/span.h:1: span"), 0, false)));
 
     assertEquals(
         "reviewai-topic-change-2/core-libs/src/span.h:1: span",
         tools.execute(
             "grep", "{\"string\":\"span\",\"path\":\"reviewai-topic-change-2/core-libs/src\"}"));
-    verify(gitRepoFiles, never()).grepPatchSetRepository(config, change, "", "span");
+    verify(gitRepoFiles, never()).grepPatchSetRepository(config, change, "", List.of("span"), 0);
+  }
+
+  @Test
+  public void grepAnswersSeveralStringsInOneCallWithContext() throws Exception {
+    when(config.getCodeContextSearchScope()).thenReturn(CodeContextSearchScope.REPOSITORY);
+    tools = new OnDemandCodeContextTools(config, change, gitRepoFiles);
+    when(gitRepoFiles.grepPatchSetRepository(config, change, "src", List.of("open(", "close("), 2))
+        .thenReturn(
+            Map.of(
+                "open(",
+                new GitRepoFiles.BoundedGrep(List.of("src/a.c:2: open(p);"), 0, false),
+                "close(",
+                new GitRepoFiles.BoundedGrep(List.of(), 0, false)));
+
+    String output =
+        tools.execute(
+            "grep",
+            "{\"strings\":[\"open(\",\"close(\",\"open(\",\"\"],\"path\":\"src\",\"context\":2}");
+
+    assertTrue(output, output.startsWith("## open(\nsrc/a.c:2: open(p);\n\n## close(\nNo match"));
+  }
+
+  @Test
+  public void getContentReturnsSeveralFilesAndRangesWithLineNumbers() throws Exception {
+    String longFile =
+        "static int first(void)\n{\n"
+            + "\tx();\n".repeat(400)
+            + "}\nint second(int a)\n{\n}\nint declared(void);\n";
+    mockFile("long.c", longFile);
+    mockFile("short.h", "#define A 1\n#define B 2\n");
+    when(gitRepoFiles.getPatchSetFileForTool(
+            change, "missing.c", GitRepoFiles.CONTEXT_MAX_FILE_BYTES))
+        .thenThrow(new java.io.FileNotFoundException("missing.c"));
+    when(gitRepoFiles.getPatchSetChangedFiles(change)).thenReturn(Set.of("long.c"));
+
+    String output =
+        tools.execute(
+            "get_content",
+            "{\"files\":[{\"path\":\"short.h\"},{\"path\":\"long.c\",\"start_line\":404,\"end_line\":405},"
+                + "{\"path\":\"missing.c\"},{\"path\":\"long.c\"}]}");
+
+    assertTrue(
+        output,
+        output.startsWith(
+            "## short.h lines 1-2 of 2 (not changed by this patch set)\n1 #define A 1\n2 #define B 2"
+                + "\n\n## long.c lines 404-405 of 407\n404 int second(int a)\n405 {\n\n"
+                + "## missing.c\nNo such file."));
+    assertTrue(output, output.contains("## long.c lines 1-60 of 407\n1 static int first(void)"));
+    assertTrue(
+        output,
+        output.endsWith("Definitions:]\n1: static int first(void)\n404: int second(int a)"));
+    assertEquals(List.of("short.h"), OnDemandCodeContextTools.wholeFilePaths(output));
+  }
+
+  @Test
+  public void getContentBoundsRangesAndTheWholeOutput() throws Exception {
+    mockFile("big.c", ("x".repeat(100) + "\n").repeat(3000));
+    when(gitRepoFiles.getPatchSetChangedFiles(change)).thenReturn(null);
+
+    String range =
+        tools.execute("get_content", "{\"files\":[{\"path\":\"big.c\",\"start_line\":2900}]}");
+    String many =
+        tools.execute(
+            "get_content",
+            "{\"files\":["
+                + "{\"path\":\"big.c\",\"start_line\":1,\"end_line\":3000},".repeat(3)
+                + "{\"path\":\"big.c\",\"end_line\":5}]}");
+
+    assertTrue(range, range.startsWith("## big.c lines 2900-3000 of 3000\n"));
+    assertTrue(many.contains("## big.c lines 1-400 of 3000\n"));
+    assertTrue(many.length() < GitRepoFiles.TOOL_MAX_FILE_BYTES + 200);
+    assertTrue(many, many.contains("[Output limit of 64 KB reached. Not shown: big.c"));
+  }
+
+  private void mockFile(String path, String text) throws Exception {
+    when(gitRepoFiles.getPatchSetFileForTool(change, path, GitRepoFiles.CONTEXT_MAX_FILE_BYTES))
+        .thenReturn(new GitRepoFiles.ToolFileContent(text, text.length(), false, false));
   }
 
   @Test

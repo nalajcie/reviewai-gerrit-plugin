@@ -1020,7 +1020,7 @@ public class LangChainClient extends AiClientBase implements IAiClient {
           case OnDemandCodeContextTools.GREP ->
               repository
                   ? "Scope: all text files of the repository at this patch set. Results are"
-                      + " bounded (at most 30 matches, 3 per file, long lines cut); use a specific"
+                      + " bounded (per string at most 30 matches, 5 per file, long lines cut); use a specific"
                       + " string or `path` for common words."
                   : "Scope: ONLY the files changed by this patch set, not the rest of the"
                       + " repository. To read another file, call get_content with its path.";

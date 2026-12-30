@@ -16,6 +16,7 @@
 
 package com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.code.context.ondemand;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.HashMap;
@@ -45,8 +46,12 @@ public class WholeFileResults {
 
   /** Remembers a get_content result that holds the whole file. */
   public void record(String toolName, String arguments, String output, int round) {
-    if (!OnDemandCodeContextTools.GET_CONTENT.equals(toolName)
-        || !OnDemandCodeContextTools.isWholeFileContent(output)) {
+    if (!OnDemandCodeContextTools.GET_CONTENT.equals(toolName)) {
+      return;
+    }
+    OnDemandCodeContextTools.wholeFilePaths(output)
+        .forEach(path -> roundByPath.putIfAbsent(normalize(path), round));
+    if (!OnDemandCodeContextTools.isWholeFileContent(output)) {
       return;
     }
     filePath(toolName, arguments).ifPresent(path -> roundByPath.putIfAbsent(path, round));
@@ -64,13 +69,21 @@ public class WholeFileResults {
     try {
       JsonObject object = OnDemandCodeContextTools.parseArguments(arguments);
       JsonElement value = object.get(key);
+      if (value == null && object.get("files") instanceof JsonArray files && files.size() == 1) {
+        // Only a call for one file can be answered as a whole
+        value = files.get(0) instanceof JsonObject file ? file.get("path") : files.get(0);
+      }
       if (value == null || !value.isJsonPrimitive()) {
         return Optional.empty();
       }
-      String path = value.getAsString().strip().replaceAll("^/+", "");
+      String path = normalize(value.getAsString());
       return path.isEmpty() ? Optional.empty() : Optional.of(path);
     } catch (RuntimeException e) {
       return Optional.empty();
     }
+  }
+
+  private static String normalize(String path) {
+    return path.strip().replaceAll("^/+", "");
   }
 }

@@ -21,6 +21,7 @@ import static com.googlesource.gerrit.plugins.reviewai.utils.JsonUtils.getNonBla
 import static com.googlesource.gerrit.plugins.reviewai.utils.JsonUtils.getString;
 import static com.googlesource.gerrit.plugins.reviewai.utils.StringUtils.cutString;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.ClientBase;
@@ -35,10 +36,13 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -81,6 +85,33 @@ public class OnDemandCodeContextTools extends ClientBase {
   private static final String TRUNCATED_FILE =
       "\n\n[File truncated: showing the first %d KB of %d KB. Use grep with a string from the"
           + " part you need to locate it.]";
+
+  /** Files requested without a range are returned whole up to this many lines. */
+  static final int WHOLE_FILE_MAX_LINES = 300;
+
+  /** Lines shown of a longer file, before its function index. */
+  static final int LONG_FILE_HEAD_LINES = 60;
+
+  /** Maximum number of lines per requested range. */
+  static final int RANGE_MAX_LINES = 400;
+
+  static final int MAX_FILES_PER_CALL = 12;
+  static final int MAX_STRINGS_PER_CALL = 10;
+  private static final int MAX_LINE_LENGTH = 300;
+  private static final int MAX_INDEX_ENTRIES = 120;
+  private static final int MAX_INDEX_ENTRY_LENGTH = 110;
+  // A top-level definition of C-like code, shell or Python, by its first line
+  private static final Pattern DEFINITION =
+      Pattern.compile(
+          "^(static |(?:[A-Za-z_]\\w*[\\s*]+)+\\w+\\(|def |class | {4}def |\\w+\\(\\) *\\{).*");
+  private static final String FILE_HEADER = "## %s lines %d-%d of %d%s";
+  private static final Pattern WHOLE_FILE_HEADER =
+      Pattern.compile("^## (.+) lines 1-(\\d+) of \\2(?: \\(.*\\))?$", Pattern.MULTILINE);
+  private static final String NO_SUCH_FILE = "No such file. Find its path with grep or tree.";
+  private static final String FUNCTION_INDEX =
+      "[%d lines in total; the rest is not shown. Request the line ranges you need. Definitions:]";
+  private static final String OUTPUT_LIMIT =
+      "[Output limit of %d KB reached. Not shown: %s. Request smaller ranges.]";
 
   private final GerritChange change;
   private final CodeContextSearchScope searchScope;
@@ -181,12 +212,21 @@ public class OnDemandCodeContextTools extends ClientBase {
       response =
           switch (toolName) {
             case TREE -> tree(getString(argumentObject, "subdir"));
-            case GET_CONTENT -> getContent(getString(argumentObject, "file_path"));
+            case GET_CONTENT ->
+                argumentObject.has("files")
+                    ? getContents(fileRequests(argumentObject.get("files")))
+                    : getContent(getString(argumentObject, "file_path"));
             case GREP ->
-                grep(
-                    getString(argumentObject, "string"),
-                    getString(argumentObject, "path"),
-                    grepScope(getNonBlankString(argumentObject, "scope")));
+                argumentObject.has("strings")
+                    ? grep(
+                        searchStrings(argumentObject.get("strings")),
+                        getString(argumentObject, "path"),
+                        intValue(argumentObject, "context", 0),
+                        grepScope(getNonBlankString(argumentObject, "scope")))
+                    : grep(
+                        getString(argumentObject, "string"),
+                        getString(argumentObject, "path"),
+                        grepScope(getNonBlankString(argumentObject, "scope")));
             default -> "";
           };
     } catch (FileNotFoundException e) {
@@ -325,6 +365,171 @@ public class OnDemandCodeContextTools extends ClientBase {
     return content;
   }
 
+  /** One file of a get_content call; {@code start} or {@code end} are 0 when not given. */
+  private record FileRequest(String path, int start, int end) {
+    boolean hasRange() {
+      return start > 0 || end > 0;
+    }
+  }
+
+  private static List<FileRequest> fileRequests(JsonElement files) {
+    List<FileRequest> requests = new ArrayList<>();
+    if (files.isJsonArray()) {
+      files.getAsJsonArray().forEach(file -> addFileRequest(requests, file));
+    } else {
+      addFileRequest(requests, files);
+    }
+    return requests;
+  }
+
+  private static void addFileRequest(List<FileRequest> requests, JsonElement file) {
+    if (file.isJsonPrimitive()) {
+      requests.add(new FileRequest(file.getAsString(), 0, 0));
+    } else if (file.isJsonObject()) {
+      JsonObject object = file.getAsJsonObject();
+      requests.add(
+          new FileRequest(
+              getString(object, "path"),
+              intValue(object, "start_line", 0),
+              intValue(object, "end_line", 0)));
+    }
+  }
+
+  private static List<String> searchStrings(JsonElement strings) {
+    List<String> values = new ArrayList<>();
+    if (strings.isJsonArray()) {
+      strings.getAsJsonArray().forEach(string -> values.add(string.getAsString()));
+    } else {
+      values.add(strings.getAsString());
+    }
+    return values.stream()
+        .filter(string -> !string.isEmpty())
+        .distinct()
+        .limit(MAX_STRINGS_PER_CALL)
+        .toList();
+  }
+
+  private static int intValue(JsonObject object, String name, int defaultValue) {
+    JsonElement value = object.get(name);
+    if (value == null || !value.isJsonPrimitive()) {
+      return defaultValue;
+    }
+    try {
+      return (int) value.getAsDouble();
+    } catch (NumberFormatException e) {
+      return defaultValue;
+    }
+  }
+
+  /** Several files, or line ranges of files, with line numbers. */
+  private String getContents(List<FileRequest> requests) {
+    if (requests.isEmpty()) {
+      return CONTEXT_NOT_PROVIDED;
+    }
+    List<String> parts = new ArrayList<>();
+    int length = 0;
+    for (int i = 0; i < requests.size(); i++) {
+      String part = i < MAX_FILES_PER_CALL ? getContentPart(requests.get(i)) : null;
+      if (part == null || length > 0 && length + part.length() > GitRepoFiles.TOOL_MAX_FILE_BYTES) {
+        parts.add(
+            String.format(
+                OUTPUT_LIMIT,
+                GitRepoFiles.TOOL_MAX_FILE_BYTES / 1024,
+                requests.subList(i, requests.size()).stream()
+                    .map(FileRequest::path)
+                    .collect(Collectors.joining(", "))));
+        break;
+      }
+      parts.add(part);
+      length += part.length();
+    }
+    return String.join("\n\n", parts);
+  }
+
+  private String getContentPart(FileRequest request) {
+    String path = request.path();
+    if (path == null || path.isBlank() || isCommitMessagePath(path)) {
+      return "## " + path + "\n" + CONTEXT_NOT_PROVIDED;
+    }
+    try {
+      String origin = "";
+      String text;
+      Optional<ContextPath> contextPath = resolveContextPath(path);
+      if (contextPath.isPresent()) {
+        CodeContextProject project = contextPath.get().project();
+        text =
+            gitRepoFiles.getRepositoryFileContent(
+                project.project(), project.commitId(), contextPath.get().path());
+        origin = " (read-only context project, not part of the change)";
+      } else {
+        ResolvedPath resolvedPath = resolve(path);
+        GitRepoFiles.ToolFileContent file =
+            gitRepoFiles.getPatchSetFileForTool(
+                resolvedPath.change(), resolvedPath.path(), GitRepoFiles.CONTEXT_MAX_FILE_BYTES);
+        if (isShownInFullInPatch(resolvedPath, file)
+            && !isShortenedInPatch(path, resolvedPath.path())) {
+          return String.format(SHOWN_IN_FULL, path);
+        }
+        if (file.binary()) {
+          return "## " + path + "\n" + String.format(BINARY_FILE, file.sizeBytes());
+        }
+        text = file.text();
+        Set<String> changed = changedFiles(resolvedPath.change());
+        if (changed != null && !changed.contains(resolvedPath.path())) {
+          origin = " (not changed by this patch set)";
+        }
+      }
+      return formatRange(path, text, request, origin);
+    } catch (FileNotFoundException e) {
+      return "## " + path + "\n" + NO_SUCH_FILE;
+    }
+  }
+
+  private static String formatRange(String path, String text, FileRequest request, String origin) {
+    String[] lines = text.split("\\R", -1);
+    int total =
+        lines.length > 1 && lines[lines.length - 1].isEmpty() ? lines.length - 1 : lines.length;
+    boolean head = !request.hasRange() && total > WHOLE_FILE_MAX_LINES;
+    int start = Math.max(1, Math.min(request.start(), total));
+    int end;
+    if (head) {
+      end = LONG_FILE_HEAD_LINES;
+    } else if (!request.hasRange()) {
+      end = total;
+    } else {
+      int requestedEnd = request.end() > 0 ? request.end() : start + RANGE_MAX_LINES - 1;
+      end = Math.min(total, Math.min(Math.max(start, requestedEnd), start + RANGE_MAX_LINES - 1));
+    }
+    StringBuilder out = new StringBuilder();
+    out.append(String.format(FILE_HEADER, path, start, end, total, origin));
+    for (int i = start; i <= end; i++) {
+      out.append('\n').append(i).append(' ').append(cutString(lines[i - 1], MAX_LINE_LENGTH));
+    }
+    if (head) {
+      out.append("\n\n").append(String.format(FUNCTION_INDEX, total));
+      definitions(lines, total).forEach(entry -> out.append('\n').append(entry));
+    }
+    return out.toString();
+  }
+
+  private static List<String> definitions(String[] lines, int total) {
+    List<String> entries = new ArrayList<>();
+    for (int i = 0; i < total && entries.size() < MAX_INDEX_ENTRIES; i++) {
+      String line = cutString(lines[i], MAX_INDEX_ENTRY_LENGTH);
+      if (!lines[i].stripTrailing().endsWith(";") && DEFINITION.matcher(line).matches()) {
+        entries.add((i + 1) + ": " + line);
+      }
+    }
+    return entries;
+  }
+
+  /** The paths whose whole content a get_content result with {@code files} shows. */
+  static List<String> wholeFilePaths(String output) {
+    return output == null
+        ? List.of()
+        : WHOLE_FILE_HEADER.matcher(output).results().map(match -> match.group(1)).toList();
+  }
+
   /**
    * Whether the reviewed patch already has this file with its whole content
    * (patchFullFileMaxBytes).
@@ -392,7 +597,30 @@ public class OnDemandCodeContextTools extends ClientBase {
     return String.join("\n", matches);
   }
 
+  /** Searches for several strings; each gets its own section in the result. */
+  private String grep(List<String> strings, String path, int context, CodeContextSearchScope scope)
+      throws IOException {
+    if (strings.isEmpty()) {
+      return CONTEXT_NOT_PROVIDED;
+    }
+    List<String> sections = new ArrayList<>();
+    if (scope == CodeContextSearchScope.REPOSITORY && resolveContextPath(path).isEmpty()) {
+      grepRepository(strings, path, context)
+          .forEach((string, result) -> sections.add("## " + string + "\n" + result));
+    } else {
+      for (String string : strings) {
+        sections.add("## " + string + "\n" + grep(string, path, scope));
+      }
+    }
+    return String.join("\n\n", sections);
+  }
+
   private String grepRepository(String string, String path) throws IOException {
+    return grepRepository(List.of(string), path, 0).get(string);
+  }
+
+  private Map<String, String> grepRepository(List<String> strings, String path, int context)
+      throws IOException {
     List<ResolvedPath> targets = new ArrayList<>();
     if (path != null && !path.isBlank()) {
       targets.add(resolve(path));
@@ -404,17 +632,45 @@ public class OnDemandCodeContextTools extends ClientBase {
         }
       }
     }
+    List<Map<String, GitRepoFiles.BoundedGrep>> results = new ArrayList<>();
+    for (ResolvedPath target : targets) {
+      results.add(
+          gitRepoFiles.grepPatchSetRepository(
+              config,
+              target.change(),
+              target.path() == null ? "" : target.path(),
+              strings,
+              context));
+    }
+    Map<String, String> outputs = new LinkedHashMap<>();
+    for (String string : strings) {
+      outputs.put(string, formatGrep(string, targets, results));
+    }
+    return outputs;
+  }
+
+  private static String formatGrep(
+      String string,
+      List<ResolvedPath> targets,
+      List<Map<String, GitRepoFiles.BoundedGrep>> results) {
     List<String> lines = new ArrayList<>();
     int omitted = 0;
     boolean fileLimitReached = false;
-    for (ResolvedPath target : targets) {
-      GitRepoFiles.BoundedGrep result =
-          gitRepoFiles.grepPatchSetRepository(
-              config, target.change(), target.path() == null ? "" : target.path(), string);
-      int room = GitRepoFiles.REPOSITORY_GREP_MAX_MATCHES - lines.size();
+    for (int i = 0; i < targets.size(); i++) {
+      GitRepoFiles.BoundedGrep result = results.get(i).get(string);
+      if (result == null) {
+        continue;
+      }
+      String prefix = targets.get(i).prefix();
+      int room = Math.max(0, GitRepoFiles.REPOSITORY_GREP_MAX_MATCHES - lines.size());
       List<String> matches = result.matches();
-      matches.stream().limit(Math.max(0, room)).forEach(m -> lines.add(target.prefix() + m));
-      omitted += result.omittedMatches() + Math.max(0, matches.size() - Math.max(0, room));
+      matches.stream()
+          .limit(room)
+          .forEach(
+              match ->
+                  lines.add(
+                      prefix + (prefix.isEmpty() ? match : match.replace("\n", "\n" + prefix))));
+      omitted += result.omittedMatches() + Math.max(0, matches.size() - room);
       fileLimitReached |= result.fileLimitReached();
     }
     if (lines.isEmpty() && omitted == 0) {

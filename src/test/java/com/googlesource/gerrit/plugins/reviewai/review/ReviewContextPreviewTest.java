@@ -68,7 +68,7 @@ public class ReviewContextPreviewTest extends OpenAiLangChainReviewTestBase {
         List.of("tree", "get_content", "grep"),
         request.tools().stream().map(AiRequestPreview.Tool::name).toList());
     assertTrue(request.tools().get(2).description().startsWith("Scope: ONLY the files changed"));
-    assertTrue(request.tools().get(1).parameters().contains("file_path"));
+    assertTrue(request.tools().get(1).parameters().contains("files"));
 
     WireMock.verify(0, WireMock.postRequestedFor(WireMock.anyUrl()));
     verify(revisionApiMock, never()).review(any());

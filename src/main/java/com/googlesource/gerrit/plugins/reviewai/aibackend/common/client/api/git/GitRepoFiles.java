@@ -203,69 +203,168 @@ public class GitRepoFiles {
   public static final int REPOSITORY_GREP_MAX_MATCHES = 30;
 
   /** Maximum number of matches per file in the repository-wide patch set grep. */
-  public static final int REPOSITORY_GREP_MAX_MATCHES_PER_FILE = 3;
+  public static final int REPOSITORY_GREP_MAX_MATCHES_PER_FILE = 5;
 
   /** Matching lines longer than this are cut in the repository-wide patch set grep. */
   public static final int REPOSITORY_GREP_MAX_LINE_LENGTH = 160;
 
+  /** Maximum number of context lines before and after a match. */
+  public static final int REPOSITORY_GREP_MAX_CONTEXT = 10;
+
+  /** Maximum number of characters returned for one search string. */
+  public static final int REPOSITORY_GREP_MAX_CHARS = 9000;
+
   /** Maximum part of a file that the get_content tool returns. */
   public static final int TOOL_MAX_FILE_BYTES = 64 * 1024;
 
-  /** Matches of a bounded search, and how many more matches there were. */
+  /**
+   * Matches of a bounded search, and how many more matches there were. With context lines, an entry
+   * of {@code matches} is a block of lines around one or more matches.
+   */
   public record BoundedGrep(List<String> matches, int omittedMatches, boolean fileLimitReached) {}
 
-  /**
-   * Searches the text files of the repository at the change's patch set, below {@code subdir} when
-   * given, for a literal string. Unlike {@link #grepPatchSet} it is not limited to the changed
-   * files, so the output is bounded: {@link #REPOSITORY_GREP_MAX_MATCHES} matches, {@link
-   * #REPOSITORY_GREP_MAX_MATCHES_PER_FILE} per file, lines cut at {@link
-   * #REPOSITORY_GREP_MAX_LINE_LENGTH}, at most {@link #CONTEXT_MAX_GREP_FILES} files searched.
-   * Binary, LFS and files above {@link #CONTEXT_MAX_FILE_BYTES} are skipped, as are file types the
-   * configuration excludes.
-   */
+  /** Searches for one literal string without context lines; see the other overload. */
   public BoundedGrep grepPatchSetRepository(
       Configuration config, GerritChange change, String subdir, String searchString)
       throws IOException {
     if (searchString == null || searchString.isEmpty()) {
       return new BoundedGrep(List.of(), 0, false);
     }
+    return grepPatchSetRepository(config, change, subdir, List.of(searchString), 0)
+        .get(searchString);
+  }
+
+  /**
+   * Searches the text files of the repository at the change's patch set, below {@code subdir} when
+   * given, for literal strings, in one pass over the tree. Unlike {@link #grepPatchSet} it is not
+   * limited to the changed files, so the output of each string is bounded: {@link
+   * #REPOSITORY_GREP_MAX_MATCHES} matches, {@link #REPOSITORY_GREP_MAX_MATCHES_PER_FILE} per file,
+   * {@link #REPOSITORY_GREP_MAX_CHARS} characters, lines cut at {@link
+   * #REPOSITORY_GREP_MAX_LINE_LENGTH}, at most {@link #CONTEXT_MAX_GREP_FILES} files searched.
+   * Binary, LFS and files above {@link #CONTEXT_MAX_FILE_BYTES} are skipped, as are file types the
+   * configuration excludes.
+   *
+   * @return the result of each non-empty search string, in the given order
+   */
+  public Map<String, BoundedGrep> grepPatchSetRepository(
+      Configuration config,
+      GerritChange change,
+      String subdir,
+      List<String> searchStrings,
+      int contextLines)
+      throws IOException {
+    Map<String, BoundedSearch> searches = new LinkedHashMap<>();
+    for (String searchString : searchStrings) {
+      if (searchString != null && !searchString.isEmpty()) {
+        searches.putIfAbsent(searchString, new BoundedSearch());
+      }
+    }
+    if (searches.isEmpty()) {
+      return Map.of();
+    }
+    int context = Math.max(0, Math.min(contextLines, REPOSITORY_GREP_MAX_CONTEXT));
     FileSelection selection = FileSelection.from(config);
     String normalizedSubdir = normalizePath(subdir);
-    return withRepositoryTreeReader(
-        change,
-        this::getPatchSetRevTree,
-        (repository, tree, reader) -> {
-          List<String> matches = new ArrayList<>();
-          int omitted = 0;
-          int searchedFiles = 0;
-          try (TreeWalk treeWalk = newRecursiveTreeWalk(repository, tree, normalizedSubdir)) {
-            while (treeWalk.next()) {
-              String path = treeWalk.getPathString();
-              if (!selection.accepts(path)) {
-                continue;
-              }
-              if (searchedFiles >= CONTEXT_MAX_GREP_FILES) {
-                return new BoundedGrep(matches, omitted, true);
-              }
-              String content = readContextFile(reader, treeWalk);
-              if (content == null) {
-                continue;
-              }
-              searchedFiles++;
-              List<String> fileMatches = new ArrayList<>();
-              addGrepMatches(fileMatches, path, content, searchString);
-              for (int i = 0; i < fileMatches.size(); i++) {
-                if (i < REPOSITORY_GREP_MAX_MATCHES_PER_FILE
-                    && matches.size() < REPOSITORY_GREP_MAX_MATCHES) {
-                  matches.add(cutLine(fileMatches.get(i)));
-                } else {
-                  omitted++;
+    boolean fileLimitReached =
+        withRepositoryTreeReader(
+            change,
+            this::getPatchSetRevTree,
+            (repository, tree, reader) -> {
+              int searchedFiles = 0;
+              try (TreeWalk treeWalk = newRecursiveTreeWalk(repository, tree, normalizedSubdir)) {
+                while (treeWalk.next()) {
+                  String path = treeWalk.getPathString();
+                  if (!selection.accepts(path)) {
+                    continue;
+                  }
+                  if (searchedFiles >= CONTEXT_MAX_GREP_FILES) {
+                    return true;
+                  }
+                  String content = readContextFile(reader, treeWalk);
+                  if (content == null) {
+                    continue;
+                  }
+                  searchedFiles++;
+                  String[] lines = null;
+                  for (Map.Entry<String, BoundedSearch> search : searches.entrySet()) {
+                    if (!content.contains(search.getKey())) {
+                      continue;
+                    }
+                    if (lines == null) {
+                      lines = content.split("\\R", -1);
+                    }
+                    search.getValue().add(path, lines, search.getKey(), context);
+                  }
                 }
               }
-            }
+              return false;
+            });
+    Map<String, BoundedGrep> results = new LinkedHashMap<>();
+    searches.forEach(
+        (searchString, search) ->
+            results.put(
+                searchString, new BoundedGrep(search.matches, search.omitted, fileLimitReached)));
+    return results;
+  }
+
+  /** Collects the bounded result of one search string. */
+  private static final class BoundedSearch {
+    final List<String> matches = new ArrayList<>();
+    int count;
+    int chars;
+    int omitted;
+
+    void add(String path, String[] lines, String searchString, int context) {
+      List<Integer> hits = new ArrayList<>();
+      for (int i = 0; i < lines.length; i++) {
+        if (!lines[i].contains(searchString)) {
+          continue;
+        }
+        if (hits.size() < REPOSITORY_GREP_MAX_MATCHES_PER_FILE
+            && count < REPOSITORY_GREP_MAX_MATCHES
+            && chars < REPOSITORY_GREP_MAX_CHARS) {
+          hits.add(i);
+          count++;
+          chars += Math.min(lines[i].length(), REPOSITORY_GREP_MAX_LINE_LENGTH) + path.length();
+        } else {
+          omitted++;
+        }
+      }
+      if (context == 0) {
+        hits.forEach(i -> matches.add(cutLine(matchLine(path, i, lines[i]))));
+        return;
+      }
+      // Overlapping contexts become one block, in the format of "git grep -C"
+      int next = 0;
+      while (next < hits.size()) {
+        int start = Math.max(0, hits.get(next) - context);
+        int end = Math.min(lines.length - 1, hits.get(next) + context);
+        Set<Integer> blockHits = new HashSet<>(Set.of(hits.get(next)));
+        next++;
+        while (next < hits.size() && hits.get(next) - context <= end + 1) {
+          end = Math.min(lines.length - 1, hits.get(next) + context);
+          blockHits.add(hits.get(next));
+          next++;
+        }
+        List<String> block = new ArrayList<>();
+        for (int i = start; i <= end; i++) {
+          String line =
+              cutLine(
+                  blockHits.contains(i)
+                      ? matchLine(path, i, lines[i])
+                      : path + "-" + (i + 1) + "- " + lines[i]);
+          block.add(line);
+          if (!blockHits.contains(i)) {
+            chars += line.length();
           }
-          return new BoundedGrep(matches, omitted, false);
-        });
+        }
+        matches.add(String.join("\n", block));
+      }
+    }
+
+    private static String matchLine(String path, int lineIndex, String line) {
+      return path + ":" + (lineIndex + 1) + ": " + line;
+    }
   }
 
   private static String cutLine(String line) {
@@ -284,6 +383,12 @@ public class GitRepoFiles {
    */
   public ToolFileContent getPatchSetFileForTool(GerritChange change, String path)
       throws FileNotFoundException {
+    return getPatchSetFileForTool(change, path, TOOL_MAX_FILE_BYTES);
+  }
+
+  /** Like the other overload, with the text cut at {@code maxBytes} (for reads of line ranges). */
+  public ToolFileContent getPatchSetFileForTool(GerritChange change, String path, int maxBytes)
+      throws FileNotFoundException {
     try {
       ToolFileContent content =
           withRepositoryTreeReader(
@@ -297,9 +402,7 @@ public class GitRepoFiles {
                   ObjectLoader loader = reader.open(treeWalk.getObjectId(0));
                   long size = loader.getSize();
                   byte[] bytes =
-                      size <= TOOL_MAX_FILE_BYTES
-                          ? loader.getBytes()
-                          : readPrefix(loader, TOOL_MAX_FILE_BYTES);
+                      size <= maxBytes ? loader.getBytes() : readPrefix(loader, maxBytes);
                   if (RawText.isBinary(bytes)) {
                     return new ToolFileContent("", size, true, false);
                   }
@@ -307,7 +410,7 @@ public class GitRepoFiles {
                   if (text.startsWith(LFS_POINTER_PREFIX)) {
                     return new ToolFileContent("", size, true, false);
                   }
-                  return new ToolFileContent(text, size, false, size > TOOL_MAX_FILE_BYTES);
+                  return new ToolFileContent(text, size, false, size > maxBytes);
                 }
               });
       if (content == null) {

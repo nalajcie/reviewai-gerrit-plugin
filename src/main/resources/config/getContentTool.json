@@ -1,18 +1,38 @@
 {
   "type": "function",
   "name": "get_content",
-  "description": "Return the content of a file by path relative to the git project root. When the patch merges several changes, a path may start with the ReviewAI origin prefix of a change (`reviewai-topic-change-<N>/<project>/`) to address that change's repository at its current patch set; paths without a prefix address the primary change. Read-only code context projects, when configured, are listed at the root as `reviewai-context/<project>/...`; paths that start with `reviewai-context/<project>/` address that project at its configured ref. Binary files are reported without their content; files larger than 64 KB are cut, so grep for the part you need.",
+  "description": "Read files, or line ranges of files, with line numbers. Pass every file and range you need in one call. Without a range, a file of up to 300 lines is returned whole; of a longer file you get the first 60 lines and an index of its definitions with line numbers, so that you can request the ranges you need (at most 400 lines each). When the patch merges several changes, a path may start with the ReviewAI origin prefix of a change (`reviewai-topic-change-<N>/<project>/`) to address that change's repository at its current patch set; paths without a prefix address the primary change. Read-only code context projects, when configured, are addressed with paths that start with `reviewai-context/<project>/`. Binary files are reported without their content.",
   "strict": false,
   "parameters": {
     "type": "object",
     "properties": {
-      "file_path": {
-        "type": "string",
-        "description": "Repository-tracked file path relative to the git project root."
+      "files": {
+        "type": "array",
+        "description": "Files to read, at most 12.",
+        "items": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "Repository-tracked file path relative to the git project root."
+            },
+            "start_line": {
+              "type": "integer",
+              "description": "First line of the range (optional)."
+            },
+            "end_line": {
+              "type": "integer",
+              "description": "Last line of the range (optional)."
+            }
+          },
+          "required": [
+            "path"
+          ]
+        }
       }
     },
     "required": [
-      "file_path"
+      "files"
     ]
   }
 }
