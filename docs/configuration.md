@@ -201,11 +201,11 @@ another provider's default endpoint (a proxy URL with or without `/v1`). `aiConn
 timeout and `aiConnectionMaxRetryAttempts` its retry count (the SDK retries 429, 529 and 5xx with backoff).
 
 - `anthropicEffort`: `output_config.effort`, how much Claude thinks: `low`, `medium`, `high`, `xhigh` or `max`. The
-  default is `high` (Sonnet 5.5's API default). At `medium`, Sonnet 5.5 answered reviews with no thinking and no tool
+  default is `high` (Sonnet 5.5's API default), for Haiku `medium` (its API default; it runs small agents). At `medium`, Sonnet 5.5 answered reviews with no thinking and no tool
   calls: the model decides per request whether to think, and it often skips thinking before a JSON-only answer at
   `low` and `medium`. Thinking itself is adaptive and always on: the plugin never sends `thinking`, `temperature`, `top_p` or `top_k` (the 5.5 models reject
   sampling parameters and thinking budgets). The fresh requests for the final answer after the tool budget use `low`.
-- `anthropicMaxTokens`: `max_tokens` of every request, thinking included. The default is `32000`. An answer that
+- `anthropicMaxTokens`: `max_tokens` of every request, thinking included. The default is `32000`, for Haiku `12000`. An answer that
   reaches it is logged at WARN; a tool call it cut off is dropped.
 - `anthropicThinkFirst`: end Claude's system prompt with "Think the problem through before you answer.", Anthropic's
   advice for JSON answers that need working out (at `high` it brings accuracy close to `xhigh`). The default is `true`.
