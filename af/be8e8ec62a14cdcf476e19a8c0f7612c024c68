@@ -1,0 +1,45 @@
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/AiPromptRequests.java
+  s_6f94c9c56be1af::t_94dc5664809c13 105
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/FileScopedRules.java
+  s_6f94c9c56be1af::t_d4b61697622ab9 1-66
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/agents/level0/singleagent/AiPromptReview.java
+  s_6f94c9c56be1af::t_ef5700820330a5 25,28,173-176,185-193,275
+src/main/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/model/data/ChangeSetData.java
+  s_6f94c9c56be1af::t_b43b4b9f153e11 103-104,243
+src/main/java/com/googlesource/gerrit/plugins/reviewai/review/PatchSetReviewer.java
+  s_6f94c9c56be1af::t_c79303d8ed3f7d 720
+src/main/java/com/googlesource/gerrit/plugins/reviewai/utils/FileUtils.java
+  s_6f94c9c56be1af::t_8f349e38998fc9 83-87
+src/main/resources/skills/code-review/SKILL.md
+  s_6f94c9c56be1af::t_fb6e1319884d3b 35,39,49-53,61
+src/test/java/com/googlesource/gerrit/plugins/reviewai/aibackend/common/client/prompt/FileScopedRulesTest.java
+  s_6f94c9c56be1af::t_a145eb33376f02 1-63
+src/test/resources/__files/skills/new-issue-finder/system.md
+  s_6f94c9c56be1af::t_ddbd523f1b38de 54,58,62
+src/test/resources/__files/skills/orchestration/specialist.json
+  s_6f94c9c56be1af::t_7b282ec505c354 2
+src/test/resources/__files/skills/orchestration/triage.json
+  s_6f94c9c56be1af::t_415ac7c22f506f 2
+src/test/resources/__files/skills/review/patchset.json
+  s_6f94c9c56be1af::t_01e053392b638d 2-3
+src/test/resources/__files/skills/review/single-agent.json
+  s_6f94c9c56be1af::t_69f850fb3caf06 2-3
+src/test/resources/__files/skills/reviewGuidelines.txt
+  s_6f94c9c56be1af::t_fad7e1e83789fc 1,5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "afbe8e8ec62a14cdcf476e19a8c0f7612c024c68",
+  "prompts": {},
+  "sessions": {
+    "s_6f94c9c56be1af": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2d4740cb-eaf3-4441-ad54-e86ffc8868d8",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
