@@ -42,6 +42,14 @@ public class ModelCompatibilityTest {
   }
 
   @Test
+  public void geminiNamesWithoutAVersionCountAsTheNewest() {
+    assertFalse(ModelCompatibility.supportsTemperature("gemini-helium"));
+    assertFalse(ModelCompatibility.supportsTemperature("gemini-flash-latest"));
+    assertTrue(ModelCompatibility.supportsGeminiThinkingLevel("gemini-helium"));
+    assertTrue(ModelCompatibility.supportsTemperature("gemini-pro"));
+  }
+
+  @Test
   public void olderGeminiAndOtherModelsTakeNoThinkingLevel() {
     assertFalse(ModelCompatibility.supportsGeminiThinkingLevel("gemini-2.5-flash"));
     assertFalse(ModelCompatibility.supportsGeminiThinkingLevel("gpt-6-sol"));

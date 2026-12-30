@@ -62,6 +62,7 @@ final class AiProviderConfiguration {
       List.of(
           "gemini-4-hydrogen",
           "gemini-4-neon",
+          "gemini-helium",
           "gemini-3.1-pro",
           "gemini-3.1-flash",
           "gemini-2.5-pro",

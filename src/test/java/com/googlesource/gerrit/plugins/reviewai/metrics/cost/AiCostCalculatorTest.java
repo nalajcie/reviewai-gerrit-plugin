@@ -146,6 +146,7 @@ public class AiCostCalculatorTest {
             route(AiProviderType.GEMINI, "gemini-4-carbon"),
             route(AiProviderType.GEMINI, "gemini-4-neon"),
             route(AiProviderType.GEMINI, "gemini-4-hydrogen"),
+            route(AiProviderType.GEMINI, "gemini-helium"),
             route(AiProviderType.GEMINI, "gemini-3.8-flash"),
             route(AiProviderType.GEMINI, "gemini-3.1-pro"),
             route(AiProviderType.GEMINI, "gemini-3.1-flash"),

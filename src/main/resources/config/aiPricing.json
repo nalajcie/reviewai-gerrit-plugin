@@ -1,7 +1,7 @@
 {
   "currency": "USD",
   "unit": "perMillionTokens",
-  "verifiedOn": "2026-12-07",
+  "verifiedOn": "2026-12-30",
   "sources": {
     "OpenAI": "https://developers.openai.com/api/docs/pricing",
     "Gemini": "https://ai.google.dev/gemini-api/docs/pricing",
@@ -186,6 +186,13 @@
     {
       "provider": "Gemini",
       "model": "gemini-4-hydrogen",
+      "input": 1.5,
+      "cachedInput": 0.075,
+      "output": 7.5
+    },
+    {
+      "provider": "Gemini",
+      "model": "gemini-helium",
       "input": 1.5,
       "cachedInput": 0.075,
       "output": 7.5

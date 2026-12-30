@@ -28,6 +28,8 @@ public final class ModelCompatibility {
   private static final Set<String> TEMPERATURE_UNSUPPORTED_MODEL_PREFIXES =
       Set.of(GPT_5_5_MODEL_PREFIX, GPT_5_6_MODEL_PREFIX, GPT_6_MODEL_PREFIX, KIMI_K_MODEL_PREFIX);
   private static final Pattern GEMINI_MAJOR_VERSION = Pattern.compile("^gemini-(\\d+)");
+  private static final Pattern GEMINI_WITHOUT_VERSION =
+      Pattern.compile("^gemini-(?!pro(-vision)?$)[a-z]");
   // Gemini 3 and later use fixed sampling (temperature, top_p and top_k have no effect since 3.6
   // Flash), and Google announced that upcoming models reject requests that set them.
   private static final int GEMINI_FIXED_SAMPLING_MAJOR_VERSION = 3;
@@ -51,10 +53,17 @@ public final class ModelCompatibility {
     return geminiMajorVersion(model) >= GEMINI_FIXED_SAMPLING_MAJOR_VERSION;
   }
 
-  /** The major version of a {@code gemini-<major>...} model name, or -1 for other names. */
+  /**
+   * The major version of a {@code gemini-<major>...} model name, or -1 for other names. Names
+   * without a version, such as {@code gemini-helium} or {@code gemini-flash-latest}, count as newer
+   * than the versioned ones (except the original {@code gemini-pro}).
+   */
   private static int geminiMajorVersion(String model) {
     if (model == null) {
       return -1;
+    }
+    if (GEMINI_WITHOUT_VERSION.matcher(model).find()) {
+      return Integer.MAX_VALUE;
     }
     Matcher matcher = GEMINI_MAJOR_VERSION.matcher(model);
     if (!matcher.find()) {
