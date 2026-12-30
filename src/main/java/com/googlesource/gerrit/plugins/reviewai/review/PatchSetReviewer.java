@@ -717,6 +717,7 @@ public class PatchSetReviewer {
       shortenedFiles.addAll(incremental.shortenedFiles().keySet());
     }
     changeSetData.setPatchContextShortenedFiles(Set.copyOf(shortenedFiles));
+    changeSetData.setPatchFiles(Set.copyOf(PatchContextBudget.filePaths(patchSet)));
     String summary =
         ReviewContextSummary.format(
             localizer, config, fitted, changeSetData.getReviewedChangeCount());

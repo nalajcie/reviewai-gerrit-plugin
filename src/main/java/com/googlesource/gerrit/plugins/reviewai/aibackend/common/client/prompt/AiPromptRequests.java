@@ -102,7 +102,7 @@ public class AiPromptRequests extends AiPromptBase implements IAiPrompt {
     }
     List<String> lines = new ArrayList<>();
     lines.add(ReviewAgentSkills.section(SKILL, "Review Directives"));
-    directives.forEach(directive -> lines.add("- " + directive));
+    directives.forEach(directive -> lines.add("- " + FileScopedRules.text(directive)));
     if (!commitMessageDirectives.isEmpty()) {
       lines.add(ReviewAgentSkills.section(SKILL, "Review Commit Message Directives"));
       commitMessageDirectives.forEach(directive -> lines.add("- " + directive));

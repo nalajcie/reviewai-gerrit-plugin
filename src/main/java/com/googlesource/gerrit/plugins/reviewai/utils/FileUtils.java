@@ -80,6 +80,11 @@ public class FileUtils {
    * matches files at the root.
    */
   public static boolean isGeneratedFile(String path, List<String> patterns) {
+    return matchesAnyGlob(path, patterns);
+  }
+
+  /** Whether a repository path matches one of the globs; {@code **&#47;x} also matches x itself. */
+  public static boolean matchesAnyGlob(String path, List<String> patterns) {
     if (path == null || patterns == null || patterns.isEmpty()) {
       return false;
     }

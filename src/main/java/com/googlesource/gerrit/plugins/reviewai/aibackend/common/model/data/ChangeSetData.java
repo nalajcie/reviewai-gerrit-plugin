@@ -100,6 +100,8 @@ public final class ChangeSetData {
   // Changed files whose patch context was shortened to fit patchContextBudgetLines, as their
   // paths appear in the patch; the code context tools return them instead of pointing at the patch
   private transient Set<String> patchContextShortenedFiles = Set.of();
+  // Paths of the changed files as they appear in the patch; select the file-scoped directives
+  private transient Set<String> patchFiles = Set.of();
   // Number of changes whose patches the reviewed patch merges (a review group), null for one
   private transient Integer reviewedChangeCount;
   // Receives notes for the Review Agent panel while the review runs (the pending request's notice)
@@ -238,6 +240,7 @@ public final class ChangeSetData {
     copy.setReviewModelNote(reviewModelNote);
     copy.setReviewContextSummary(reviewContextSummary);
     copy.setPatchContextShortenedFiles(patchContextShortenedFiles);
+    copy.setPatchFiles(patchFiles);
     copy.setReviewedChangeCount(reviewedChangeCount);
     copy.setReviewProgressListener(reviewProgressListener);
     copy.setSuggestionReviewPass(suggestionReviewPass);

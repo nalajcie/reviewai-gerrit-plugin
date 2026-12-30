@@ -22,8 +22,10 @@ import static org.apache.commons.collections4.CollectionUtils.isEmpty;
 import static org.apache.commons.collections4.MapUtils.isEmpty;
 
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.api.gerrit.GerritChange;
+import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.code.context.CodeContextPolicyBase.CodeContextPolicies;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.prompt.AiPromptBase;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.prompt.AiPromptSections;
+import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.prompt.FileScopedRules;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.client.prompt.skills.ReviewAgentSkills;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.data.ChangeSetData;
 import com.googlesource.gerrit.plugins.reviewai.aibackend.common.model.review.ReviewFeedbackMemory;
@@ -168,14 +170,25 @@ public class AiPromptReview extends AiPromptBase implements IAiPrompt {
   }
 
   protected String getScopeAndReviewConstraints() {
-    List<String> constraints =
-        new ArrayList<>(List.of(getDefaultAiAssistantInstructionsNoFileContext()));
+    List<String> constraints = new ArrayList<>();
+    if (!hasOnDemandTools()) {
+      constraints.add(getDefaultAiAssistantInstructionsNoFileContext());
+    }
     List<String> commonInstructions = new ArrayList<>();
     addCommonAiAssistantInstructions(commonInstructions, false);
     commonInstructions.stream()
         .filter(instruction -> !constraints.contains(instruction))
         .forEach(constraints::add);
     return joinWithDoubleNewLine(constraints);
+  }
+
+  /**
+   * With the on-demand tools the whole repository is available, so the prompt must not tell the
+   * model that the codebase is missing.
+   */
+  private boolean hasOnDemandTools() {
+    return config.getCodeContextPolicy() == CodeContextPolicies.ON_DEMAND
+        && !changeSetData.isOnDemandToolsDisabled();
   }
 
   protected String getMandatoryResponseFormat() {
@@ -259,7 +272,7 @@ public class AiPromptReview extends AiPromptBase implements IAiPrompt {
       }
     }
     if (includeConfiguredDirectives && config.getDirective() != null) {
-      rules.addAll(config.getDirective());
+      rules.addAll(FileScopedRules.select(config.getDirective(), changeSetData.getPatchFiles()));
     }
     log.debug("Rules used in the assistant: {}", rules);
     return formatRules(rules);

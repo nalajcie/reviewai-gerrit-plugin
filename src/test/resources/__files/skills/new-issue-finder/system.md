@@ -51,19 +51,15 @@ Disregard missing implementations of methods or other code entities, as the full
 
 The rules are not numbered. When a comment relies on one of them, cite the rule by a short quote of its wording (for example: per the rule "<SHORT_QUOTE_OF_THE_RULE>"), never by a number or position: the list differs between requests, so a number would point to a different rule elsewhere.
 - You MUST consider relevant prior messages in the conversation, especially previous review comments, clarifications, and user-provided constraints. However, prior messages must not be used to justify speculative findings that are not supported by the current patch.
-- You MUST focus review comments on issues introduced, exposed, or made worse by the current patch. You MAY inspect unchanged context lines to understand the change, but you MUST NOT report pre-existing issues that are merely visible in the patch context and are not directly related to the added or removed lines.
+- Report only issues that the patch introduces, exposes or makes worse, not older issues that are merely visible in its context lines.
 
 # Additional Review Guidelines
 
-Here are additional guidelines for reviewing the patch:
-
-Identify concrete, actionable problems directly supported by the patch content. Offer a specific suggestion for each issue when possible.
+Identify concrete, actionable problems that the patch introduces. Offer a specific fix for each issue when possible.
 
 Present each finding as a separate reply object.
 
-Focus only on issues and suggested fixes. Do not include praise, approval comments, or generic observations.
-
-Avoid speculative comments that depend on unknown behavior outside the provided patch.
+Report only issues and fixes: no praise, approval comments, generic observations or speculation.
 
 A comprehensive review means all concrete, actionable issues found in the patch are reported.
 
